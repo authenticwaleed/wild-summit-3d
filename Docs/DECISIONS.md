@@ -61,6 +61,11 @@ Rules: v2 changes need explicit owner approval recorded here. Developer defaults
 | D-53 | **Art pack integration:** pack icons fill the 7 items without art; pack run/map/inventory/cold/heat glyphs, logo and chapter cards integrated. HD versions win where both exist. Pack GLBs (character, animations, props) are not imported until a glTF tool is approved; the Rowan GLB is a temporary prototype only | Owner: HD references are the approved look; pack GLBs are prototypes |
 | D-52 | **Original procedural audio** (`tools/audio/synth_audio.py`) + `AudioDirector`: looping music, chapter ambience, surface footsteps, jump/land/grab, pickup/checkpoint/complete, UI click; Music/Sound volume settings | Owner asked for non-copyright music and jump/grab/running sounds; synthesis guarantees ownership |
 
+## Third-person upgrade, phase 1 (2026-11-30)
+| ID | Decision | Why / owner input |
+|---|---|---|
+| D-57 | **PUBG-style third person is the default; first person stays as an option** (Settings toggle + HUD eye button + V key). Built on the existing motor as a view mode:<br>• camera yaw/pitch independent of the body (right-side drag);<br>• left stick moves relative to the camera at any angle;<br>• body turns smoothly toward the movement (SmoothDampAngle 0.08 s);<br>• sprint in any direction;<br>• new **crouch** (toggle; capsule 1.15 m, half speed, headroom check; jump stands up);<br>• grab/mantle aim from the chest along the camera, then the body facing (same 1.5 m reach);<br>• body faces the wall while climbing.<br>Cameras: **Cinemachine 3.1.8**, third-person follow (shoulder offset, 4.2 m, damping, obstacle avoidance) + first-person eye camera, blended. Body: the owner's **prototype Rowan GLB** as a temporary stand-in (KI-020) with an Animator Controller (locomotion blend, crouch, jump/fall/land, 2D climb, mantle) and authored crouch clips | Owner: "first achieve smooth 360-degree movement and camera rotation, then improve animations and climbing"; spec request for a PUBG-style third-person camera with Cinemachine |
+
 ## Guide, mute and tools (2026-11-30)
 | ID | Decision | Why / owner input |
 |---|---|---|

@@ -42,6 +42,8 @@ namespace WildSummit.Core.Definitions
         public Sprite glyphSpeaker;
         public Sprite glyphSpeakerOff;
         public Sprite glyphArrow;       // navigation pointer (points up)
+        public Sprite glyphCrouch;
+        public Sprite glyphView;        // eye: camera view switch
 
         [Header("Owner art (from the provided references)")]
         public Sprite logo;             // owner art pack 2026-11-30 (DejaVu Sans Bold lettering)

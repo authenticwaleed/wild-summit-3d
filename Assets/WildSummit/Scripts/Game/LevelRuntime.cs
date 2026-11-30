@@ -277,16 +277,20 @@ namespace WildSummit.Game
         // ------------------------------------------------------------------ interaction & items
         private Interactable FindFocus()
         {
-            var cam = _motor.CameraPivot;
-            if (cam == null) return null;
+            if (_motor.CameraPivot == null) return null;
+            Vector3 origin = _motor.AimOrigin, aim = _motor.AimForward;
+            bool tp = _motor.ThirdPerson;
+            Vector3 aimFlat = Vector3.ProjectOnPlane(aim, Vector3.up);
             Interactable best = null; float bestDist = float.MaxValue;
             foreach (var it in _interactables)
             {
                 if (it == null || !it.Available) continue;
-                Vector3 d = it.FocusPoint - cam.position;
+                Vector3 d = it.FocusPoint - origin;
                 float dist = d.magnitude;
                 if (dist > it.range) continue;
-                if (dist > 1.0f && Vector3.Angle(cam.forward, d) > 40f) continue;
+                // first person: within 40° of the crosshair; third person: roughly in the camera's horizontal direction
+                bool facing = tp ? Vector3.Angle(aimFlat, Vector3.ProjectOnPlane(d, Vector3.up)) <= 60f : Vector3.Angle(aim, d) <= 40f;
+                if (dist > 1.0f && !facing) continue;
                 if (dist < bestDist) { bestDist = dist; best = it; }
             }
             return best;
@@ -441,9 +445,9 @@ namespace WildSummit.Game
             bool has = _inv.HasTool(Ids.Tools.Receiver) && !_finished;
             var target = has ? SignalTarget() : null;
             if (target == null || _motor.CameraPivot == null) { _hud.SetSignal(false, 0, null); return; }
-            Vector3 cam = _motor.CameraPivot.position;
+            Vector3 cam = _motor.AimOrigin;
             Vector3 to = Vector3.ProjectOnPlane(target.Value - cam, Vector3.up);
-            Vector3 fwd = Vector3.ProjectOnPlane(_motor.CameraPivot.forward, Vector3.up);
+            Vector3 fwd = Vector3.ProjectOnPlane(_motor.AimForward, Vector3.up);
             float angle = Vector3.SignedAngle(fwd, to, Vector3.up);
             _hud.SetSignal(true, angle, $"{L("hud.signal")} {Mathf.RoundToInt(to.magnitude)} m");
         }

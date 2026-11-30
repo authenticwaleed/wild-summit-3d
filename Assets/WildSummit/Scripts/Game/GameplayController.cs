@@ -20,6 +20,7 @@ namespace WildSummit.Game
         private PlayerMotor _motor;
         private PlayerVitals _vitals;
         private Camera _camera;
+        private PlayerCameraRig _rig;
         private LevelRuntime _level;
         private Coroutine _fade;
         private string _nextLevel;
@@ -31,6 +32,7 @@ namespace WildSummit.Game
         public Overlays Overlays => _ov;
         public bool IsPaused => _paused;
         public Camera ViewCamera => _camera;
+        public PlayerCameraRig CameraRig => _rig;
 
         private void Start()
         {
@@ -64,18 +66,26 @@ namespace WildSummit.Game
             _motor = go.AddComponent<PlayerMotor>();
             _vitals = new PlayerVitals(t);
             _motor.Initialize(t, _root.Clock, _root.Input, _vitals);
-            var camGo = new GameObject("MainCamera", typeof(Camera)) { tag = "MainCamera" };   // AudioDirector owns the only AudioListener
-            camGo.transform.SetParent(_motor.CameraPivot, false);
-            _camera = camGo.GetComponent<Camera>();
-            _camera.nearClipPlane = 0.05f;
-            _camera.fieldOfView = 70f;
-            _camera.farClipPlane = 650f;
+            // cameras (Cinemachine): third person behind Rowan by default, first person optional (D-57)
+            _rig = PlayerCameraRig.Build(_motor);
+            _camera = _rig.Camera;
+            GameObject armsGo = null;
             if (_root.Db.firstPersonArms != null)
             {
-                var arms = Instantiate(_root.Db.firstPersonArms, _camera.transform, false);
-                arms.name = "FirstPersonArms";
-                arms.GetComponent<FirstPersonArms>()?.Bind(_motor);
+                armsGo = Instantiate(_root.Db.firstPersonArms, _camera.transform, false);
+                armsGo.name = "FirstPersonArms";
+                armsGo.GetComponent<FirstPersonArms>()?.Bind(_motor);
             }
+            ThirdPersonAnimator body = null;
+            if (_root.Db.playerBody != null)
+            {
+                var bodyGo = Instantiate(_root.Db.playerBody, go.transform, false);
+                bodyGo.name = "Body";
+                body = bodyGo.GetComponent<ThirdPersonAnimator>();
+                body?.Bind(_motor);
+            }
+            _rig.Attach(armsGo, body);
+            _rig.SetThirdPerson(_root.Settings.thirdPerson, instant: true);
             _root.Audio?.Bind(_motor);
         }
 
@@ -96,6 +106,7 @@ namespace WildSummit.Game
             _ov.OnResultsMenu = QuitToMenu;
             _ov.OnToggleMute = () => { _root.ToggleMute(); _ov.SetMuted(_root.Muted); };
             _hud.OnMap = OpenMap;
+            _hud.OnToggleView = ToggleView;
             _ov.SetFade(1f, _root.L("game.title"));
         }
 
@@ -106,6 +117,7 @@ namespace WildSummit.Game
             _hud.Touch.Look.Sensitivity = s.lookSensitivity;
             _hud.Touch.Look.InvertY = s.invertY;
             _hud.SetSprintVisible(s.showSprintButton);
+            if (_rig != null && _rig.ThirdPerson != s.thirdPerson) _rig.SetThirdPerson(s.thirdPerson);
         }
 
         private void OnLevelLoaded(string sceneName)
@@ -130,6 +142,9 @@ namespace WildSummit.Game
             if (_root == null) return;
             _hud.Tick();
             var f = _root.Input.Current;
+
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && kb.vKey.wasPressedThisFrame && !_paused && !_ov.AnyModalOpen) ToggleView();
 
             if (f.PausePressed)
             {
@@ -180,6 +195,13 @@ namespace WildSummit.Game
             _root.Input.Suspended = false;
             _root.State.Set(GameState.Playing);
             _root.Events.RaisePause(false);
+        }
+
+        /// <summary>HUD eye button / V key: swap third ↔ first person and remember it.</summary>
+        public void ToggleView()
+        {
+            _root.Settings.thirdPerson = !_root.Settings.thirdPerson;
+            _root.ApplySettings();
         }
 
         /// <summary>Map button: pause, render the level from above once, show it with markers. Closing resumes.</summary>

@@ -134,7 +134,7 @@ namespace WildSummit.UI
     {
         public VirtualStick Stick;
         public LookArea Look;
-        public HoldButton Grab, Jump, Use, Sprint, Pause, Inventory;
+        public HoldButton Grab, Jump, Use, Sprint, Pause, Inventory, Crouch;
         public HoldButton[] Slots = new HoldButton[4];
 
         public void Sample(ref RawInput raw)
@@ -147,6 +147,7 @@ namespace WildSummit.UI
             if (Sprint) raw.SprintDown |= Sprint.Held;
             if (Pause) raw.PausePressed |= Pause.ConsumePress();
             if (Inventory) raw.InventoryPressed |= Inventory.ConsumePress();
+            if (Crouch) raw.CrouchPressed |= Crouch.ConsumePress();
             for (int i = 0; i < Slots.Length; i++) if (Slots[i] && Slots[i].ConsumePress()) raw.UseSlot = i;
         }
 
@@ -154,7 +155,7 @@ namespace WildSummit.UI
         {
             if (Stick) Stick.Release();
             if (Look) Look.Release();
-            foreach (var b in new[] { Grab, Jump, Use, Sprint, Pause, Inventory }) if (b) b.Release();
+            foreach (var b in new[] { Grab, Jump, Use, Sprint, Pause, Inventory, Crouch }) if (b) b.Release();
             foreach (var s in Slots) if (s) s.Release();
         }
     }

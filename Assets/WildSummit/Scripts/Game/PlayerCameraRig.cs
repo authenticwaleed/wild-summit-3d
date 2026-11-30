@@ -1,0 +1,113 @@
+using System.Collections;
+using Unity.Cinemachine;
+using UnityEngine;
+using WildSummit.Core;
+using WildSummit.Player;
+
+namespace WildSummit.Game
+{
+    /// <summary>
+    /// Player cameras (D-57), built with Cinemachine 3:
+    /// - Third person (default): camera behind Rowan's right shoulder, orbiting with the camera target's yaw/pitch
+    ///   (right-side drag), smooth follow damping, and obstacle avoidance so it never goes through rock walls.
+    /// - First person: a virtual camera locked to the eye pivot (original view, arms visible).
+    /// Switching blends smoothly. The Unity camera carries the CinemachineBrain.
+    /// </summary>
+    public sealed class PlayerCameraRig : MonoBehaviour
+    {
+        public Camera Camera { get; private set; }
+        public bool ThirdPerson { get; private set; }
+        public CinemachineCamera ThirdPersonCam => _tp;
+        public CinemachineThirdPersonFollow Follow => _follow;
+
+        private CinemachineBrain _brain;
+        private CinemachineCamera _fp, _tp;
+        private CinemachineThirdPersonFollow _follow;
+        private PlayerMotor _motor;
+        private GameObject _arms;
+        private ThirdPersonAnimator _body;
+
+        public static PlayerCameraRig Build(PlayerMotor motor)
+        {
+            var camGo = new GameObject("MainCamera", typeof(Camera)) { tag = "MainCamera" };   // AudioDirector owns the only AudioListener
+            var rig = camGo.AddComponent<PlayerCameraRig>();
+            rig._motor = motor;
+            rig.Camera = camGo.GetComponent<Camera>();
+            rig.Camera.transform.SetPositionAndRotation(motor.CameraPivot.position, motor.CameraPivot.rotation);
+            rig._brain = camGo.AddComponent<CinemachineBrain>();
+            rig._brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
+
+            // first person: locked to the eye pivot
+            var fpGo = new GameObject("FP_VCam");
+            fpGo.transform.SetParent(motor.CameraPivot, false);
+            rig._fp = fpGo.AddComponent<CinemachineCamera>();
+            var fpLens = LensSettings.Default; fpLens.FieldOfView = 70f; fpLens.NearClipPlane = 0.05f; fpLens.FarClipPlane = 650f;
+            rig._fp.Lens = fpLens;
+
+            // third person: over-the-shoulder follow with collision
+            var tpGo = new GameObject("TP_VCam");
+            rig._tp = tpGo.AddComponent<CinemachineCamera>();
+            rig._tp.Target.TrackingTarget = motor.CameraTarget;
+            var tpLens = LensSettings.Default; tpLens.FieldOfView = 62f; tpLens.NearClipPlane = 0.1f; tpLens.FarClipPlane = 650f;
+            rig._tp.Lens = tpLens;
+            rig._follow = tpGo.AddComponent<CinemachineThirdPersonFollow>();
+            // framing: Rowan sits slightly left of centre and above the bottom HUD (quick slots, labels)
+            rig._follow.ShoulderOffset = new Vector3(0.45f, 0.25f, 0f);
+            rig._follow.VerticalArmLength = 0.4f;
+            rig._follow.CameraSide = 1f;
+            rig._follow.CameraDistance = 4.2f;
+            rig._follow.Damping = new Vector3(0.05f, 0.25f, 0.15f);
+            var avoid = rig._follow.AvoidObstacles;
+            avoid.Enabled = true;
+            avoid.CollisionFilter = ObstacleMask();
+            avoid.IgnoreTag = "";
+            avoid.CameraRadius = 0.22f;
+            avoid.DampingIntoCollision = 0.05f;
+            avoid.DampingFromCollision = 0.45f;
+            rig._follow.AvoidObstacles = avoid;
+            var rot = tpGo.AddComponent<CinemachineRotateWithFollowTarget>();
+            rot.Damping = 0f;
+
+            motor.Teleported += rig.OnTeleported;
+            return rig;
+        }
+
+        /// <summary>Everything solid except the player, triggers' layer and UI.</summary>
+        public static LayerMask ObstacleMask()
+        {
+            int mask = ~0;
+            int player = LayerMask.NameToLayer(Ids.Layers.Player); if (player >= 0) mask &= ~(1 << player);
+            mask &= ~(1 << 2);   // Ignore Raycast
+            int ui = LayerMask.NameToLayer("UI"); if (ui >= 0) mask &= ~(1 << ui);
+            return mask;
+        }
+
+        public void Attach(GameObject firstPersonArms, ThirdPersonAnimator body) { _arms = firstPersonArms; _body = body; }
+
+        /// <summary>Switch view. Smooth blend after the first frame of a level; instant on level start.</summary>
+        public void SetThirdPerson(bool thirdPerson, bool instant = false)
+        {
+            ThirdPerson = thirdPerson;
+            _motor.SetViewMode(thirdPerson);
+            _tp.Priority = thirdPerson ? 20 : 0;
+            _fp.Priority = thirdPerson ? 0 : 20;
+            if (_arms) _arms.SetActive(!thirdPerson);
+            if (_body) _body.SetFirstPerson(!thirdPerson);
+            if (instant) { _tp.PreviousStateIsValid = false; _brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f); StartCoroutine(EnableBlendNextFrames()); }
+        }
+
+        private IEnumerator EnableBlendNextFrames()
+        {
+            yield return null; yield return null;
+            _brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, 0.35f);
+        }
+
+        private void OnTeleported()
+        {
+            // respawn/checkpoint: snap the follow camera instead of sweeping across the level
+            if (_tp != null) _tp.PreviousStateIsValid = false;
+        }
+
+        private void OnDestroy() { if (_motor != null) _motor.Teleported -= OnTeleported; }
+    }
+}

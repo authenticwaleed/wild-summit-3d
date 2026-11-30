@@ -56,6 +56,27 @@ Bots drive input only (move/look/grab/use) and run at 3× time scale. They are t
 **Bugs found on the emulator and fixed (re-verified on device):** main-menu title overlapped the first button on 20:9 screens; level-select Back button covered level 2 and Credits Back covered the text (layout rect height not synced: `UiKit.Layout`); quick-slot label wrapped as "Bandag/e"; modal cards let the menu show through (now opaque); Back never paused with predictive back enabled (D-49); Android save emitted an SELinux `link` denial on every write (Android now uses the move-based replace directly).
 **Limits:** emulator FPS (~60) uses the Mac GPU and is **not** phone performance; touch was injected with `adb input` (single-finger), so two-finger climbing feel is unverified. A physical phone test is still required (M1-36).
 
+## Third-person phase 1 (2026-11-30)
+**Automated:** EditMode **56/56** (job f545c4f9). PlayMode **30/30** (job cbb92ace). All route bots (L1–L3 climbing, mantling, pickups, save/continue, fail/retry) now run in **third person by default**. Console clean.
+
+New tests:
+
+| Test | Requirement checked |
+|---|---|
+| `ThirdPerson_MoveAndOrbitCamera_Simultaneously` | Stick + right-side look at the same time: camera turns 70–90°, player moves and runs toward the camera direction |
+| `ThirdPerson_BodyTurnsSmoothlyTowardMovement_CameraStays` | Turn is smoothed, not instant; ends facing the movement direction (±5°); camera unchanged |
+| `Crouch_TogglesHeightAndSpeed_ThenStandsUp` | Capsule < 1.3 m; speed ≈ half walk; stands back up |
+| `ThirdPerson_CameraCollision_StaysInsideTheCanyon` | Back to the cliff: camera stays in front of the rock and the follow distance shortens |
+| `ViewToggle_SwitchesFirstAndThirdPerson` | Arms hidden in third person, shown in first; choice saved |
+| `ThirdPerson_AnimatorFollowsRunAndStop` | Sprint speed reaches the Animator; returns to idle |
+
+**Rig QA:** pose captures in `Docs/QA/Captures/rowan/` (idle, walk, run, crouch idle/walk, jump, climb, mantle). The first captures were wrong because edit-mode skinning was stale; fixed by baking the pose. Skinning verified: all 604 lower-leg vertices are weighted to leg/foot bones.
+
+**Emulator (Android 15):**
+- Autoplay L1→L3 in third person: **PASS**, 0 exceptions.
+- Manual: a right-side swipe orbits the camera 90° independently of Rowan; then the joystick runs Rowan in the camera direction and he turns to face it.
+- 0 exceptions.
+
 ## Guide, map, mute, 360° movement (2026-11-30)
 **Automated:** EditMode **56/56** (job bf047d5e). PlayMode **24/24** (job 5862fabd, run with the Editor *unfocused* after the harness fix, KI-022). Console clean (the audio-listener warnings are gone).
 

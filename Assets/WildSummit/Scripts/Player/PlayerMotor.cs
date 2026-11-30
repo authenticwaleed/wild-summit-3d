@@ -10,8 +10,11 @@ namespace WildSummit.Player
     public enum MotorState { Grounded, Airborne, Climbing, Mantling, Incapacitated, Respawning }
 
     /// <summary>
-    /// First-person CharacterController with explicit states (master §6, Guide §6.1–6.2).
-    /// Pivot is at the feet. All timing uses the pausable game clock; no Rigidbody player motion.
+    /// CharacterController with explicit states (master §6, Guide §6.1–6.2). Pivot is at the feet. All timing uses the
+    /// pausable game clock; no Rigidbody player motion.
+    /// View modes (D-57): first person (body yaw = view yaw, camera at the eye pivot) or third person (independent
+    /// camera yaw/pitch on <see cref="CameraTarget"/>; movement is camera-relative and the body turns toward it).
+    /// Climbing, mantling, stamina and damage are identical in both modes.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     [DefaultExecutionOrder(-100)]
@@ -28,6 +31,8 @@ namespace WildSummit.Player
 
         private Vector3 _velocity;
         private float _pitch;
+        private float _camYaw, _yawVel;           // third person: camera yaw independent of the body
+        private Transform _camTarget;
         private float _lastGroundedAt = -10f, _jumpQueuedAt = -10f, _grabCooldownUntil;
         private bool _jumpedSinceGrounded;
         private float _maxFallSpeed;
@@ -53,6 +58,20 @@ namespace WildSummit.Player
         public Vector3 Velocity => _velocity;
         public float ChestHeight => _t.controllerHeight * _t.chestHeightFraction;
 
+        // ---- view mode (D-57)
+        public bool ThirdPerson { get; private set; }
+        public bool Crouching { get; private set; }
+        /// <summary>Climb stick input this frame (x = sideways, y = up), zero when not climbing (animation).</summary>
+        public Vector2 ClimbInput { get; private set; }
+        /// <summary>Yaw the player is looking along (camera yaw in third person, body yaw in first person).</summary>
+        public float ViewYaw => ThirdPerson ? _camYaw : transform.eulerAngles.y;
+        /// <summary>Third-person camera follow target (shoulder height; rotation = camera yaw/pitch).</summary>
+        public Transform CameraTarget => _camTarget;
+        /// <summary>Origin for interaction/aim: chest in third person, eye in first person.</summary>
+        public Vector3 AimOrigin => ThirdPerson || cameraPivot == null ? transform.position + Vector3.up * (CurrentHeight * _t.chestHeightFraction) : cameraPivot.position;
+        public Vector3 AimForward => Quaternion.Euler(_pitch, ViewYaw, 0f) * Vector3.forward;
+        private float CurrentHeight => Crouching ? _t.crouchHeight : _t.controllerHeight;
+
         /// <summary>Extra drain/recovery multipliers from hazards/temperature (1 = none). Set by gameplay systems.</summary>
         public float ExtraDrainMultiplier { get; set; } = 1f;
         public float ExtraRecoveryMultiplier { get; set; } = 1f;
@@ -64,6 +83,7 @@ namespace WildSummit.Player
         public event Action<bool> Released;                // true = forced (stamina)
         public event Action MantleStarted;
         public event Action MantleFinished;
+        public event Action Teleported;
 
         public void Initialize(PlayerTuning tuning, IClock clock, InputHub input, PlayerVitals vitals)
         {
@@ -83,6 +103,13 @@ namespace WildSummit.Player
                 cameraPivot = pivot;
             }
             cameraPivot.localPosition = new Vector3(0f, _t.eyeHeight, 0f);
+            if (_camTarget == null)
+            {
+                _camTarget = new GameObject("CameraTarget").transform;
+                _camTarget.SetParent(transform, false);
+                _camTarget.localPosition = new Vector3(0f, _t.tpTargetHeight, 0f);
+            }
+            _camYaw = transform.eulerAngles.y;
 
             int climbLayer = LayerMask.NameToLayer(Ids.Layers.Climbable);
             int playerLayer = LayerMask.NameToLayer(Ids.Layers.Player);
@@ -111,10 +138,12 @@ namespace WildSummit.Player
         {
             _cc.enabled = false;
             transform.SetPositionAndRotation(feet, Quaternion.Euler(0f, yaw, 0f));
+            if (Crouching) SetCrouch(false);
             _cc.enabled = true;
-            _pitch = 0f; ApplyPitch();
+            _pitch = ThirdPerson ? 10f : 0f; _camYaw = yaw; _yawVel = 0f; ApplyPitch();
             _velocity = Vector3.zero; _maxFallSpeed = 0f; _attaching = false; _surface = null;
             State = MotorState.Airborne;
+            Teleported?.Invoke();
         }
 
         public void SetIncapacitated(bool on)
@@ -125,6 +154,24 @@ namespace WildSummit.Player
 
         public void ForceRelease() { if (State == MotorState.Climbing) Release(forced: true); }
 
+        /// <summary>Switch first/third person, keeping the view direction continuous.</summary>
+        public void SetViewMode(bool thirdPerson)
+        {
+            if (_t == null || thirdPerson == ThirdPerson) return;
+            if (thirdPerson)
+            {
+                _camYaw = transform.eulerAngles.y;
+                _pitch = Mathf.Clamp(_pitch, _t.tpPitchMin, _t.tpPitchMax);
+            }
+            else
+            {
+                if (State != MotorState.Climbing && State != MotorState.Mantling) transform.rotation = Quaternion.Euler(0f, _camYaw, 0f);
+                _pitch = Mathf.Clamp(_pitch, _t.pitchMin, _t.pitchMax);
+            }
+            ThirdPerson = thirdPerson;
+            ApplyPitch();
+        }
+
         // ------------------------------------------------------------------ frame
         private void Update()
         {
@@ -134,6 +181,7 @@ namespace WildSummit.Player
             var f = _input.Current;
             if (State != MotorState.Incapacitated && State != MotorState.Respawning) ApplyLook(f.Look);
             if (f.JumpPressed) _jumpQueuedAt = _clock.Time;
+            if (State != MotorState.Climbing) ClimbInput = Vector2.zero;
 
             switch (State)
             {
@@ -148,24 +196,90 @@ namespace WildSummit.Player
         private void ApplyLook(Vector2 look)
         {
             if (look.sqrMagnitude <= 0f) return;
-            transform.Rotate(0f, look.x, 0f, Space.Self);
-            _pitch = Mathf.Clamp(_pitch - look.y, _t.pitchMin, _t.pitchMax);
+            if (ThirdPerson)
+            {
+                // camera orbits independently of the body (simultaneous move + look)
+                _camYaw = Mathf.Repeat(_camYaw + look.x, 360f);
+                _pitch = Mathf.Clamp(_pitch - look.y, _t.tpPitchMin, _t.tpPitchMax);
+            }
+            else
+            {
+                transform.Rotate(0f, look.x, 0f, Space.Self);
+                _pitch = Mathf.Clamp(_pitch - look.y, _t.pitchMin, _t.pitchMax);
+            }
             ApplyPitch();
         }
 
         private void ApplyPitch() { if (cameraPivot) cameraPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f); }
 
-        private Vector3 WishDir(Vector2 move) => Vector3.ClampMagnitude(transform.right * move.x + transform.forward * move.y, 1f);
+        private void LateUpdate()
+        {
+            if (_t == null || _camTarget == null) return;
+            if (!ThirdPerson) _camYaw = transform.eulerAngles.y;
+            float h = Crouching ? _t.tpTargetHeight - (_t.controllerHeight - _t.crouchHeight) : _t.tpTargetHeight;
+            float k = 1f - Mathf.Exp(-12f * Mathf.Max(Time.deltaTime, 0f));
+            _camTarget.localPosition = Vector3.Lerp(_camTarget.localPosition, new Vector3(0f, h, 0f), k);
+            _camTarget.rotation = Quaternion.Euler(_pitch, _camYaw, 0f);
+        }
+
+        /// <summary>Stick → world direction: camera-relative in third person, body-relative in first person.</summary>
+        private Vector3 WishDir(Vector2 move)
+        {
+            if (ThirdPerson) return Vector3.ClampMagnitude(Quaternion.Euler(0f, _camYaw, 0f) * new Vector3(move.x, 0f, move.y), 1f);
+            return Vector3.ClampMagnitude(transform.right * move.x + transform.forward * move.y, 1f);
+        }
+
+        /// <summary>Third person: smoothly turn the body toward a world direction.</summary>
+        private void FaceDirection(Vector3 dir, float smoothTime, float dt)
+        {
+            if (!ThirdPerson) return;
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.0025f) return;
+            float target = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            float y = Mathf.SmoothDampAngle(transform.eulerAngles.y, target, ref _yawVel, smoothTime, Mathf.Infinity, dt);
+            transform.rotation = Quaternion.Euler(0f, y, 0f);
+        }
+
+        // ------------------------------------------------------------------ crouch
+        private void SetCrouch(bool on)
+        {
+            Crouching = on;
+            float h = on ? _t.crouchHeight : _t.controllerHeight;
+            _cc.height = h;
+            _cc.center = new Vector3(0f, h * 0.5f, 0f);
+            if (cameraPivot) cameraPivot.localPosition = new Vector3(0f, on ? _t.crouchEyeHeight : _t.eyeHeight, 0f);
+        }
+
+        /// <summary>Stand up if there is headroom; returns false (still crouched) under a low ceiling.</summary>
+        private bool TryStand()
+        {
+            if (!Crouching) return true;
+            float r = _cc.radius * 0.95f;
+            Vector3 bottom = transform.position + Vector3.up * (r + 0.05f);
+            Vector3 top = transform.position + Vector3.up * (_t.controllerHeight - r);
+            if (Physics.CheckCapsule(bottom, top, r, _blockMask | _climbMask, QueryTriggerInteraction.Ignore)) return false;
+            SetCrouch(false);
+            return true;
+        }
 
         private void UpdateGrounded(in PlayerInputFrame f, float dt)
         {
+            if (f.CrouchPressed) { if (Crouching) TryStand(); else SetCrouch(true); }
             if (f.GrabPressed && (TryStartGroundMantle() || TryGrab())) return;
 
             Vector3 wish = WishDir(f.Move);
-            Sprinting = f.SprintHeld && f.Move.y > 0.1f && _vitals.Stamina > 0f && wish.sqrMagnitude > 0.01f;
-            float speed = Sprinting ? _t.sprintSpeed : _t.walkSpeed;
+            bool moving = wish.sqrMagnitude > 0.01f;
+            bool sprintDir = ThirdPerson ? wish.magnitude > 0.3f : f.Move.y > 0.1f;   // third person: sprint in any direction (body faces it)
+            Sprinting = f.SprintHeld && !Crouching && sprintDir && _vitals.Stamina > 0f && moving;
+            float speed = Crouching ? _t.walkSpeed * _t.crouchSpeedMultiplier : Sprinting ? _t.sprintSpeed : _t.walkSpeed;
             _velocity.x = wish.x * speed; _velocity.z = wish.z * speed;
+            if (moving) FaceDirection(wish, _t.tpTurnSmoothTime, dt);
 
+            if (_clock.Time - _jumpQueuedAt <= _t.jumpBuffer && Crouching)
+            {
+                _jumpQueuedAt = -10f;   // jump while crouched = stand up (PUBG-style)
+                TryStand();
+            }
             if (_clock.Time - _jumpQueuedAt <= _t.jumpBuffer)
             {
                 _jumpQueuedAt = -10f; _jumpedSinceGrounded = true;
@@ -198,7 +312,9 @@ namespace WildSummit.Player
                 _jumpQueuedAt = -10f; _jumpedSinceGrounded = true; _velocity.y = _t.JumpVelocity; Jumped?.Invoke();
             }
 
+            if (Crouching) TryStand();
             Vector3 wish = WishDir(f.Move) * _t.walkSpeed;
+            if (wish.sqrMagnitude > 0.01f) FaceDirection(wish, _t.tpAirTurnSmoothTime, dt);
             float accel = 10f * _t.airControl * dt;
             _velocity.x = Mathf.MoveTowards(_velocity.x, wish.x, accel);
             _velocity.z = Mathf.MoveTowards(_velocity.z, wish.z, accel);
@@ -233,8 +349,8 @@ namespace WildSummit.Player
         private bool TryGrab()
         {
             if (_vitals.Stamina < _t.minGrabStamina || _clock.Time < _grabCooldownUntil || cameraPivot == null) return false;
-            if (!ClimbQuery.TryFindGrab(cameraPivot.position, cameraPivot.forward, _t.reach, _t.grabSphereRadius,
-                                        _climbMask, _blockMask, _t.minWallAngle, _t.maxWallAngle, out var hit)) return false;
+            if (Crouching && !TryStand()) return false;
+            if (!FindGrab(out var hit)) return false;
 
             Vector3 target = WallPose(hit.Point, hit.Normal);
             if ((target - transform.position).magnitude > _t.reach + 0.6f) return false;   // anti-teleport
@@ -246,6 +362,21 @@ namespace WildSummit.Player
             _velocity = Vector3.zero; Sprinting = false;
             Grabbed?.Invoke();
             return true;
+        }
+
+        /// <summary>
+        /// First person: along the crosshair from the eye (unchanged). Third person: from the chest along the camera
+        /// direction (downward pitch limited so it still meets walls), then along the body's facing. Same 1.5 m reach.
+        /// </summary>
+        private bool FindGrab(out GrabHit hit)
+        {
+            if (!ThirdPerson)
+                return ClimbQuery.TryFindGrab(cameraPivot.position, cameraPivot.forward, _t.reach, _t.grabSphereRadius,
+                                              _climbMask, _blockMask, _t.minWallAngle, _t.maxWallAngle, out hit);
+            Vector3 chest = transform.position + Vector3.up * ChestHeight;
+            Vector3 camDir = Quaternion.Euler(Mathf.Clamp(_pitch, -60f, 15f), _camYaw, 0f) * Vector3.forward;
+            if (ClimbQuery.TryFindGrab(chest, camDir, _t.reach, _t.grabSphereRadius, _climbMask, _blockMask, _t.minWallAngle, _t.maxWallAngle, out hit)) return true;
+            return ClimbQuery.TryFindGrab(chest, transform.forward, _t.reach, _t.grabSphereRadius, _climbMask, _blockMask, _t.minWallAngle, _t.maxWallAngle, out hit);
         }
 
         /// <summary>Feet position that puts the hands (chest) at <paramref name="point"/> with the body clear of the wall.</summary>
@@ -261,6 +392,7 @@ namespace WildSummit.Player
             if (!f.GrabHeld) { Release(forced: false); return; }
             if (f.JumpPressed) { _jumpQueuedAt = -10f; Release(forced: false); return; }
 
+            FaceDirection(-_wallNormal, 0.06f, dt);   // third person: body faces the wall while climbing
             if (_attaching)
             {
                 _attachT = Mathf.Min(1f, _attachT + dt / Mathf.Max(0.01f, _t.attachDuration));
@@ -272,6 +404,7 @@ namespace WildSummit.Player
 
             Vector2 m = f.Move;
             if (_surface != null && _surface.VerticalOnly) m.x = 0f;
+            ClimbInput = m;
             if (m.sqrMagnitude < 0.0025f) return;
 
             Vector3 up = Vector3.ProjectOnPlane(Vector3.up, _wallNormal).normalized;
@@ -333,9 +466,17 @@ namespace WildSummit.Player
         private bool TryStartGroundMantle()
         {
             if (cameraPivot == null) return false;
-            Vector3 fwd = Vector3.ProjectOnPlane(cameraPivot.forward, Vector3.up);
+            if (!ThirdPerson) return TryGroundMantleAlong(cameraPivot.forward);
+            // third person: the camera's direction first, then the body's facing
+            return TryGroundMantleAlong(Quaternion.Euler(0f, _camYaw, 0f) * Vector3.forward) || TryGroundMantleAlong(transform.forward);
+        }
+
+        private bool TryGroundMantleAlong(Vector3 dir)
+        {
+            Vector3 fwd = Vector3.ProjectOnPlane(dir, Vector3.up);
             if (fwd.sqrMagnitude < 1e-3f) return false;
             fwd.Normalize();
+            if (Crouching && !TryStand()) return false;
             Vector3 waist = transform.position + Vector3.up * 0.5f;
             if (!Physics.Raycast(waist, fwd, out var wall, _t.reach, _blockMask | _climbMask, QueryTriggerInteraction.Ignore)) return false;
             if (Mathf.Abs(wall.normal.y) > 0.3f || Vector3.Dot(fwd, -wall.normal) < 0.5f) return false;

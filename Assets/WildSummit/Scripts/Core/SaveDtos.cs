@@ -100,6 +100,7 @@ namespace WildSummit.Core.Data
         public bool musicOn = true;      // quick mute (owner request 2026-11-30)
         public bool soundOn = true;
         public bool guideMarkers = true; // objective waypoint arrow + map marker
+        public bool thirdPerson = true;  // PUBG-style camera behind Rowan (D-57); false = first person
         public int qualityLevel = -1;   // -1 = platform default
     }
 }

@@ -146,6 +146,113 @@ namespace WildSummit.Tests.PlayMode
             Assert.IsFalse(_gc.IsPaused, "closing the map resumes");
         }
 
+        // ------------------------------------------------------------------ third person (D-57)
+        [UnityTest]
+        public IEnumerator ThirdPerson_MoveAndOrbitCamera_Simultaneously()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            Assert.IsTrue(_gc.CameraRig.ThirdPerson && _gc.Motor.ThirdPerson, "third person is the default");
+            var motor = _gc.Motor;
+            motor.Teleport(new Vector3(0f, 0.05f, 7f), 0f);
+            yield return null; yield return null;
+            Vector3 start = motor.transform.position;
+            float yaw0 = motor.ViewYaw;
+            for (int i = 0; i < 40; i++) { _bot.Move = Vector2.up; _bot.Look = new Vector2(2f, 0f); yield return null; }   // left stick + right drag together
+            _bot.Move = Vector2.zero;
+            float turned = Mathf.DeltaAngle(yaw0, motor.ViewYaw);
+            Assert.That(turned, Is.InRange(70f, 90f), "camera orbited while moving");
+            Assert.Greater(Vector3.Distance(start, motor.transform.position), 1.0f, "moved while orbiting");
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(motor.transform.eulerAngles.y, motor.ViewYaw)), 30f, "running forward = toward the camera direction");
+        }
+
+        [UnityTest]
+        public IEnumerator ThirdPerson_BodyTurnsSmoothlyTowardMovement_CameraStays()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            var motor = _gc.Motor;
+            motor.Teleport(new Vector3(0f, 0.05f, 7f), 0f);
+            yield return null; yield return null;
+            _bot.Move = Vector2.right;                    // stick right while the camera looks north
+            yield return null;
+            float firstFrame = Mathf.Abs(Mathf.DeltaAngle(motor.transform.eulerAngles.y, 90f));
+            Assert.Greater(firstFrame, 20f, "turn is smoothed, not instant");
+            float end = Time.time + 1.0f;
+            while (Time.time < end && Mathf.Abs(Mathf.DeltaAngle(motor.transform.eulerAngles.y, 90f)) > 5f) yield return null;
+            _bot.Move = Vector2.zero;
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(motor.transform.eulerAngles.y, 90f)), 5f, "body faces the movement direction");
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(motor.ViewYaw, 0f)), 0.5f, "camera did not turn");
+        }
+
+        [UnityTest]
+        public IEnumerator Crouch_TogglesHeightAndSpeed_ThenStandsUp()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            var motor = _gc.Motor;
+            var cc = motor.GetComponent<CharacterController>();
+            motor.Teleport(new Vector3(0f, 0.05f, 6f), 0f);
+            yield return new WaitForSecondsRealtime(0.2f);
+            _bot.PressCrouch(); yield return null; yield return null;
+            Assert.IsTrue(motor.Crouching, "crouched");
+            Assert.Less(cc.height, 1.3f, "capsule lowered");
+            float t0 = Time.time; Vector3 p0 = motor.transform.position;
+            while (Time.time - t0 < 0.8f) { _bot.Move = Vector2.up; yield return null; }
+            _bot.Move = Vector2.zero;
+            float speed = new Vector2(motor.transform.position.x - p0.x, motor.transform.position.z - p0.z).magnitude / (Time.time - t0);
+            Assert.That(speed, Is.InRange(1.2f, 2.2f), $"crouch speed ≈ half walk (got {speed:0.00} m/s)");
+            _bot.PressCrouch(); yield return null; yield return null;
+            Assert.IsFalse(motor.Crouching, "stood up");
+            Assert.Greater(cc.height, 1.7f, "capsule restored");
+        }
+
+        [UnityTest]
+        public IEnumerator ThirdPerson_CameraCollision_StaysInsideTheCanyon()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            var motor = _gc.Motor;
+            motor.Teleport(new Vector3(-7.2f, 0.05f, 9f), 90f);   // back to the west cliff (inner face x = -8)
+            for (int i = 0; i < 30; i++) yield return null;
+            Vector3 cam = _gc.CameraRig.Camera.transform.position;
+            Assert.Greater(cam.x, -8.0f, $"camera pulled in front of the rock wall (camera x = {cam.x:0.00})");
+            Assert.Less(Vector3.Distance(cam, motor.CameraTarget.position), 3.0f, "follow distance shortened by the wall");
+        }
+
+        [UnityTest]
+        public IEnumerator ViewToggle_SwitchesFirstAndThirdPerson()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            var arms = _gc.CameraRig.Camera.transform.Find("FirstPersonArms");
+            Assert.IsNotNull(arms, "arms exist under the camera");
+            Assert.IsFalse(arms.gameObject.activeSelf, "arms hidden in third person");
+            _gc.ToggleView(); yield return null;
+            Assert.IsFalse(_gc.CameraRig.ThirdPerson); Assert.IsFalse(_gc.Motor.ThirdPerson); Assert.IsTrue(arms.gameObject.activeSelf, "first person shows arms");
+            _gc.ToggleView(); yield return null;
+            Assert.IsTrue(_gc.CameraRig.ThirdPerson); Assert.IsTrue(_root.Settings.thirdPerson, "choice saved in settings");
+        }
+
+        [UnityTest]
+        public IEnumerator ThirdPerson_AnimatorFollowsRunAndStop()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            var motor = _gc.Motor;
+            var body = motor.GetComponentInChildren<ThirdPersonAnimator>();
+            Assert.IsNotNull(body, "Rowan body spawned");
+            motor.Teleport(new Vector3(0f, 0.05f, 5f), 0f);
+            yield return null;
+            float t0 = Time.time;
+            while (Time.time - t0 < 0.6f) { _bot.Move = Vector2.up; _bot.Sprint = true; yield return null; }
+            Assert.Greater(body.CurrentSpeed, 4f, "sprinting speed reaches the Animator");
+            Assert.Greater(body.animator.GetFloat("Speed"), 2.5f);
+            _bot.Move = Vector2.zero; _bot.Sprint = false;
+            yield return new WaitForSeconds(0.5f);
+            Assert.Less(body.animator.GetFloat("Speed"), 0.5f, "back to idle");
+        }
+
         /// <summary>The game auto-pauses when the Editor loses focus (correct app behaviour); new tests resume first.</summary>
         private void EnsureRunning() { if (_gc != null && _gc.IsPaused) _gc.Resume(); }
 
@@ -181,10 +288,10 @@ namespace WildSummit.Tests.PlayMode
 
         private void LookAt(Vector3 point, bool levelPitch = false)
         {
-            var cam = Motor.CameraPivot.position;
+            var cam = Motor.AimOrigin;
             Vector3 d = point - cam;
             float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
-            float dyaw = Mathf.DeltaAngle(Motor.transform.eulerAngles.y, yaw);
+            float dyaw = Mathf.DeltaAngle(Motor.ViewYaw, yaw);
             float pitch = levelPitch ? 0f : -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
             _bot.Look = new Vector2(dyaw, Motor.Pitch - pitch);
         }
@@ -199,7 +306,7 @@ namespace WildSummit.Tests.PlayMode
                 Vector3 p = Motor.transform.position;
                 Vector2 flat = new Vector2(target.x - p.x, target.z - p.z);
                 if (flat.magnitude <= tolerance) break;
-                LookAt(new Vector3(target.x, Motor.CameraPivot.position.y, target.z), levelPitch: true);
+                LookAt(new Vector3(target.x, Motor.AimOrigin.y, target.z), levelPitch: true);
                 _bot.Move = Vector2.up;
                 yield return null;
             }

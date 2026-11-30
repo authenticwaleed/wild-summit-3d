@@ -57,3 +57,4 @@ Read-only discovery of the development machine and toolchain on 2026-11-30, plus
 ## Art tools (added 2026-11-30, owner-approved, free)
 - **Unity glTFast 6.21.0** (`com.unity.cloud.gltfast`, Unity registry): `.glb/.gltf` import in Unity.
 - **Blender 5.3.0** for macOS arm64: `/Applications/Blender.app`. Downloaded from download.blender.org; SHA-256 `2d802b54…a784720` matched the official checksum file. Headless use: `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python <script> -- <args>`.
+- **Cinemachine 3.1.8** (`com.unity.cinemachine`, Unity registry, added 2026-11-30): third/first-person cameras (D-57).

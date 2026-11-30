@@ -91,6 +91,17 @@ namespace WildSummit.EditorTools.Art
                 { "speaker", p => Mathf.Min(Speaker(p), Mathf.Max(Min(Sdf.Ring(p, V(0.5f, 0.5f), 0.17f, 0.065f), Sdf.Ring(p, V(0.5f, 0.5f), 0.3f, 0.065f)), 0.57f - p.x)) },
                 { "speaker_off", p => Min(Speaker(p), Sdf.Capsule(p, V(0.62f, 0.37f), V(0.86f, 0.63f), 0.05f), Sdf.Capsule(p, V(0.62f, 0.63f), V(0.86f, 0.37f), 0.05f)) },
                 { "arrow", p => Sdf.Polygon(p, V(0.5f, 0.94f), V(0.84f, 0.16f), V(0.5f, 0.36f), V(0.16f, 0.16f)) - 0.015f },
+                // crouching figure (side view): head, bent back, arm, thigh, shin, foot
+                { "crouch", p => Min(Sdf.Circle(p, V(0.56f, 0.8f), 0.1f),
+                                     Sdf.Capsule(p, V(0.52f, 0.64f), V(0.4f, 0.42f), 0.075f),
+                                     Sdf.Capsule(p, V(0.5f, 0.58f), V(0.7f, 0.5f), 0.055f),
+                                     Sdf.Capsule(p, V(0.4f, 0.42f), V(0.66f, 0.36f), 0.07f),
+                                     Sdf.Capsule(p, V(0.66f, 0.36f), V(0.6f, 0.12f), 0.065f),
+                                     Sdf.Capsule(p, V(0.6f, 0.1f), V(0.74f, 0.1f), 0.05f)) },
+                // eye: almond outline with pupil
+                { "view", p => Mathf.Min(Mathf.Max(Mathf.Max(Sdf.Circle(p, V(0.5f, 0.02f), 0.62f), Sdf.Circle(p, V(0.5f, 0.98f), 0.62f)),
+                                                   -Mathf.Max(Mathf.Max(Sdf.Circle(p, V(0.5f, -0.03f), 0.58f), Sdf.Circle(p, V(0.5f, 1.03f), 0.58f)), 0f)),
+                                         Sdf.Circle(p, V(0.5f, 0.5f), 0.13f)) },
             };
             const int G = 128;
             foreach (var kv in glyphs)
@@ -186,6 +197,7 @@ namespace WildSummit.EditorTools.Art
             theme.glyphGear = S(GenFolder, "glyph_gear"); theme.glyphStar = S(GenFolder, "glyph_star"); theme.glyphBack = S(GenFolder, "glyph_back");
             theme.glyphDiamond = S(GenFolder, "glyph_diamond");
             theme.glyphSpeaker = S(GenFolder, "glyph_speaker"); theme.glyphSpeakerOff = S(GenFolder, "glyph_speaker_off"); theme.glyphArrow = S(GenFolder, "glyph_arrow");
+            theme.glyphCrouch = S(GenFolder, "glyph_crouch"); theme.glyphView = S(GenFolder, "glyph_view");
             // art-pack glyphs: the running figure reads better than the generated chevrons; new map/inventory/cold/heat
             theme.glyphRun = S(OwnerFolder, "glyph_pack_run") ?? theme.glyphRun;
             theme.glyphMap = S(OwnerFolder, "glyph_pack_map"); theme.glyphInventory = S(OwnerFolder, "glyph_pack_inventory");

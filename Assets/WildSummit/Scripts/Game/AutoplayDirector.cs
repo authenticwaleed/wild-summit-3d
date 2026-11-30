@@ -188,10 +188,10 @@ namespace WildSummit.Game
 
         private void LookAt(Vector3 point, bool levelPitch)
         {
-            Vector3 d = point - Motor.CameraPivot.position;
+            Vector3 d = point - Motor.AimOrigin;
             float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
             float pitch = levelPitch ? 0f : -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
-            _bot.Look = new Vector2(Mathf.DeltaAngle(Motor.transform.eulerAngles.y, yaw), Motor.Pitch - pitch);
+            _bot.Look = new Vector2(Mathf.DeltaAngle(Motor.ViewYaw, yaw), Motor.Pitch - pitch);
         }
 
         private IEnumerator MoveTo(float x, float y, float z, float tolerance = 0.45f, float timeout = 30f)
@@ -203,7 +203,7 @@ namespace WildSummit.Game
                 if (_gc.Level.Finished) { _bot.Move = Vector2.zero; yield break; }
                 Vector3 p = Motor.transform.position;
                 if (new Vector2(target.x - p.x, target.z - p.z).magnitude <= tolerance) break;
-                LookAt(new Vector3(target.x, Motor.CameraPivot.position.y, target.z), true);
+                LookAt(new Vector3(target.x, Motor.AimOrigin.y, target.z), true);
                 _bot.Move = Vector2.up;
                 yield return null;
             }

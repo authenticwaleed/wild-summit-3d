@@ -21,6 +21,15 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## M1 step 11 — PUBG-style third person, phase 1 (2026-11-30)
+- **Owner plan:** smooth 360° movement + camera rotation first; animations and climbing next.
+- **Done (D-57):**
+  - Cinemachine third-person camera (default) with collision and smooth follow; first person kept as an option.
+  - Camera-relative 360° movement; body turning; sprint any direction; crouch.
+  - Prototype Rowan body with an Animator; grab/mantle from the chest; route bots pass in third person.
+- **Verified:** EditMode 56/56, PlayMode 30/30 (6 new third-person tests); emulator autoplay PASS + manual orbit/move check.
+- **Next (phase 2):** real animation set + climbing hand IK (KI-023); production Rowan model (KI-020).
+
 ## M1 step 10 — guide, map, mute, tools (2026-11-30)
 - **Owner requests:**
   - objective guide: waypoint marker + edge arrow + distance (D-54);

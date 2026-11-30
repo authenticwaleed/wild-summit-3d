@@ -2,6 +2,9 @@
 
 Status: IN PROGRESS · Last updated 2026-11-30 (M1)
 
+## Third-person build (2026-11-30)
+Debug APK: Succeeded, 0 errors / 0 warnings, ≈78 MB (development; adds Cinemachine, glTFast runtime and the prototype Rowan). Installed and verified on the emulator. Release-config size to be re-measured at the next release check.
+
 ## Guide/map/mute build (2026-11-30)
 Debug APK: Succeeded, 0 errors / 0 warnings, **72.2 MB** (development build). Installed and checked on the emulator (TEST_REPORT).
 

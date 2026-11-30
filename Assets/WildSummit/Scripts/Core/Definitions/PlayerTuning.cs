@@ -28,6 +28,20 @@ namespace WildSummit.Core.Definitions
         public float pitchMin = -80f;
         public float pitchMax = 80f;
 
+        [Header("Third person (D-57, †)")]
+        [Tooltip("Seconds for the body to turn toward the movement direction (grounded).")]
+        public float tpTurnSmoothTime = 0.08f;
+        public float tpAirTurnSmoothTime = 0.25f;
+        public float tpPitchMin = -40f;
+        public float tpPitchMax = 70f;
+        [Tooltip("Height of the camera follow target (shoulder) above the feet.")]
+        public float tpTargetHeight = 1.5f;
+
+        [Header("Crouch (D-57, †)")]
+        public float crouchHeight = 1.15f;
+        public float crouchEyeHeight = 1.0f;
+        public float crouchSpeedMultiplier = 0.5f;
+
         [Header("Climbing (reach is spec; rest †)")]
         public float reach = 1.5f;
         public float grabSphereRadius = 0.12f;

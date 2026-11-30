@@ -16,6 +16,7 @@ namespace WildSummit.Core.Input
         public bool SprintHeld;
         public bool PausePressed;
         public bool InventoryPressed;
+        public bool CrouchPressed;    // toggle crouch (D-57)
         public int UseSlot;           // -1 = none, 0..3 quick slots
     }
 
@@ -24,7 +25,7 @@ namespace WildSummit.Core.Input
     {
         public Vector2 Move;
         public Vector2 Look;
-        public bool GrabDown, GrabPressedEdge, JumpPressed, InteractPressed, SprintDown, PausePressed, InventoryPressed;
+        public bool GrabDown, GrabPressedEdge, JumpPressed, InteractPressed, SprintDown, PausePressed, InventoryPressed, CrouchPressed;
         public int UseSlot;
     }
 
@@ -75,6 +76,7 @@ namespace WildSummit.Core.Input
                 f.InteractPressed = raw.InteractPressed;
                 f.SprintHeld = raw.SprintDown;
                 f.InventoryPressed = raw.InventoryPressed;
+                f.CrouchPressed = raw.CrouchPressed;
                 f.UseSlot = raw.UseSlot;
 
                 bool held;
@@ -111,7 +113,7 @@ namespace WildSummit.Core.Input
         public Vector2 Look;
         public bool Grab;
         public bool Sprint;
-        private bool _jump, _interact, _pause, _inventory, _grabEdge;
+        private bool _jump, _interact, _pause, _inventory, _grabEdge, _crouch;
         private int _useSlot = -1;
         private bool _prevGrab;
 
@@ -119,6 +121,7 @@ namespace WildSummit.Core.Input
         public void PressInteract() => _interact = true;
         public void PressPause() => _pause = true;
         public void PressInventory() => _inventory = true;
+        public void PressCrouch() => _crouch = true;
         public void UseSlot(int slot) => _useSlot = slot;
 
         public void Sample(ref RawInput raw)
@@ -134,8 +137,9 @@ namespace WildSummit.Core.Input
             raw.InteractPressed |= _interact;
             raw.PausePressed |= _pause;
             raw.InventoryPressed |= _inventory;
+            raw.CrouchPressed |= _crouch;
             if (_useSlot >= 0) raw.UseSlot = _useSlot;
-            _jump = _interact = _pause = _inventory = _grabEdge = false;
+            _jump = _interact = _pause = _inventory = _grabEdge = _crouch = false;
             _useSlot = -1;
             Look = Vector2.zero; // look is a per-frame delta
         }
@@ -144,7 +148,7 @@ namespace WildSummit.Core.Input
         {
             Move = Look = Vector2.zero;
             Grab = Sprint = false;
-            _jump = _interact = _pause = _inventory = _grabEdge = _prevGrab = false;
+            _jump = _interact = _pause = _inventory = _grabEdge = _prevGrab = _crouch = false;
             _useSlot = -1;
         }
     }

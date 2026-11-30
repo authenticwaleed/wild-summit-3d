@@ -44,7 +44,8 @@ Editor menu equivalents are under **Wild Summit → Setup / Build**.
 
 ## Controls
 **Touch (phone):** left half: move stick · right side: drag to look · **Grab** (hold, or tap in toggle mode) to climb; push the stick up to climb and you'll pull over ledges automatically · **Jump** · **Use** (pick up / read) · **Run** (optional) · quick slots (tap to eat food or use a bandage) · **II** pause. Android back = pause.
-**Editor (keyboard + mouse):** WASD/arrows move · mouse look (cursor locks while playing) · LMB or F grab · Space jump · E use · Left Shift run · 1–4 quick slots · Esc/P pause.
+**Editor (keyboard + mouse):** WASD/arrows move · mouse look (cursor locks while playing) · LMB or F grab · Space jump · E use · Left Shift run · C / Left Ctrl crouch · V switch camera view · 1–4 quick slots · Esc/P pause.
+**Camera:** third person behind Rowan by default (drag on the right side to orbit; the left stick moves relative to the camera). First person is available via the eye button or Settings → Third-person camera.
 Settings: look sensitivity, invert Y, toggle grab, left-handed layout, button size, run button.
 
 ## Play in the editor

@@ -475,6 +475,14 @@
     {
       "key": "button.map",
       "value": "Map"
+    },
+    {
+      "key": "button.crouch",
+      "value": "Crouch"
+    },
+    {
+      "key": "ui.settings.third_person",
+      "value": "Third-person camera"
     }
   ]
 }
