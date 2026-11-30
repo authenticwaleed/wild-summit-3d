@@ -36,8 +36,74 @@ These smoke tests prove that the Unity Test Framework runs in batch mode on 6000
 
 Bots drive input only (move/look/grab/use) and run at 3× time scale. They are traversal **regression evidence, not human playtests**.
 
+## M1 art pass + Android emulator (2026-11-30)
+**Automated (open Editor, MCP runner), final state:** EditMode **54/54** (job 81570a63), PlayMode **17/17** (job c46ba394). Console: 0 errors / 0 warnings.
+
+**Emulator:** Android Emulator 37.3.10, AVD `WS_Pixel6` (Android 15 / API 35, arm64, 1080×2400 landscape), host GPU. Install with `adb install -r` → Success.
+
+| # | Test | Result | Evidence |
+|---|---|---|---|
+| E1 | Cold launch (fresh install, `pm clear`) | PASS: launch 0.4 s to first frame, menu shown, no exceptions | logcat; screenshots |
+| E2 | Autoplay L1→L3 (`--es ws_autoplay 1`, dev build only) | **PASS**: WS001 0:23 token ✓ · WS002 0:34 (1 designed fall, hp 94) · WS003 0:22 token ✓; load ≈1.1 s/level; 0 exceptions; 0 crash entries; PSS 273 MB | logcat `[WS-AUTOPLAY] RESULT PASS` (run twice) |
+| E3 | Manual: New Expedition → walk with touch stick | PASS | screenshots |
+| E4 | Settings: change sensitivity + invert, reopen | PASS: values persist; `settings.json` + `.bak` written | screenshots, `adb shell ls` |
+| E5 | Save on device | PASS: `campaign.json` (CP0, hp 100) + `.bak` | file contents via adb |
+| E6 | Pause button → pause menu → Quit → confirm → menu | PASS | screenshots |
+| E7 | Kill app → relaunch → **Continue** → resumes at checkpoint | PASS | screenshots |
+| E8 | App to background (Home) → return | PASS: auto-paused | screenshot |
+| E9 | Android Back → pause | PARTIAL: 2nd and later presses toggle pause/resume; **1st press after launch is swallowed** (KI-014) | screenshots |
+
+**Bugs found on the emulator and fixed (re-verified on device):** main-menu title overlapped the first button on 20:9 screens; level-select Back button covered level 2 and Credits Back covered the text (layout rect height not synced: `UiKit.Layout`); quick-slot label wrapped as "Bandag/e"; modal cards let the menu show through (now opaque); Back never paused with predictive back enabled (D-49); Android save emitted an SELinux `link` denial on every write (Android now uses the move-based replace directly).
+**Limits:** emulator FPS (~60) uses the Mac GPU and is **not** phone performance; touch was injected with `adb input` (single-finger), so two-finger climbing feel is unverified. A physical phone test is still required (M1-36).
+
+## Guide, map, mute, 360° movement (2026-11-30)
+**Automated:** EditMode **56/56** (job bf047d5e). PlayMode **24/24** (job 5862fabd, run with the Editor *unfocused* after the harness fix, KI-022). Console clean (the audio-listener warnings are gone).
+
+New PlayMode tests:
+
+| Test | What it checks |
+|---|---|
+| `Movement_AnalogStick_MovesAtAnyAngle_360` | Stick at 45°/135°/225°/300° moves within 6° of that angle |
+| `Guide_PointsAtCurrentObjective_AndShowsOnHud` | Targets the receiver in WS001; the setting hides it |
+| `QuickMute_SilencesMusic_AndRestores` | Music volume drops to 0 and comes back |
+| `Map_OpensWithRender_AndClosingResumes` | Map opens with a render; closing resumes the game |
+
+**Emulator (API 35):**
+
+| Check | Result |
+|---|---|
+| Menu mute | Icon changes to muted; `settings.json` saves `musicOn/soundOn: false` |
+| Guide in WS001 | Gold marker "47 m" over the shelter |
+| Map | Top-down render with you / objective / checkpoints / exit + legend; Close resumes play |
+| Pause screen | Mute button present |
+| Exceptions | 0 throughout |
+
+**Tool verification:** glTFast imports `Rowan_FullBody.glb` (GltfImporter: 15,372 tris, 51 bones, 19 clips) and the arms (4,704 tris, 16 clips). Blender 5.3.0 headless import: 51 bones, 19 actions.
+
+## UI polish + art pack + audio (2026-11-30)
+**Automated (MCP runner):** EditMode **56/56** (job b3258775: +2 audio tests), PlayMode **20/20** (job 1c835cca: +2 UI regression tests, +1 audio walk/jump test). Console: 0 errors / 0 warnings.
+**Bugs found and fixed:**
+- **TMP outline on hidden panels threw `NullReferenceException` on device.** The level picker came out empty. TMP's `SetOutlineThickness` uses a field set only in Awake, so the outline is now deferred until the text is first shown (`DeferredTextOutline`). The new `UiTests.LevelPicker_BuiltWhileHidden…` reproduced it in the Editor first.
+- **Android Back didn't close Select Level / Credits.** Fixed.
+- **Button highlight and modal band had hard edges.** Replaced with a rounded fading gloss sprite.
+
+**Emulator (API 35):**
+
+| Test | Result |
+|---|---|
+| Fresh install launch | 0 exceptions; logo, menu and 3D backdrop render |
+| Select Level | Chapter cards, lock icons, scroll; Back closes it |
+| Settings | Two columns + Music/Sound volume |
+| HUD in level | Portrait, icon bars, round controls, HD item icons in slots |
+| Results screen | Renders correctly |
+| Autoplay L1→L3 | **PASS**, 0 exceptions |
+| Audio | Android reports an active AAudio media track from the game (`dumpsys audio`: `state:started`) |
+| Autoplay save isolation | Fresh data → only `autoplay-save/` created |
+
+**Not verified by ear (KI-021).**
+
 ## Not yet run
-- **Human playthroughs (M1-36, 5× L1→L3) and all device/touch tests: BLOCKED (no Android device, KI-001).**
+- **Human playthroughs (M1-36, 5× L1→L3) on a physical phone: BLOCKED (no physical device, KI-001).** Emulator tests above are done.
 - Batch-mode reruns of the M1 suites: the interactive Editor stayed open for MCP work (one Editor per project), so M1 suites ran through the Editor's test runner. The batch command (`tools/run_unity_tests.sh`) was verified in M0.
 
 ## Next action and owner

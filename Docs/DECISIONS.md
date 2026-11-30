@@ -46,6 +46,28 @@ Rules: v2 changes need explicit owner approval recorded here. Developer defaults
 | D-45 | UI built at runtime in code (uGUI + TMP), not prefabs | Reproducible and reviewable as diffs; the art pass restyles without changing structure |
 | D-46 | M1 builds run from the open editor menu (same build method as batch) | MCP blocks programmatic editor quit (KI-011) |
 
+## Art pass and emulator decisions (2026-11-30)
+| ID | Decision | Why / owner input |
+|---|---|---|
+| D-47 | Dev-only **autoplay director** (`AutoplayDirector`, compiled only in development builds/editor) replays the route-bot routes inside the APK when launched with `--es ws_autoplay 1`; uses an isolated save folder | Lets the emulator verify the real Android build end to end; never ships in release builds |
+| D-48 | **Original procedural low-poly art**: a code-built kit (49 prefabs: rocks, palms, jungle plants, camp props, markers, item models, mountains/islands/clouds, Rowan's first-person arms) plus runtime-generated faceted terrain (`FacetedBlockVisual`, no stored meshes). Colliders and triggers are unchanged. Owner chose: keep first-person, free/own art, art pass on L1–3 now | Owner feedback: greybox did not match the design. Kenney's site refused scripted downloads (HTTP 403), so no third-party art was imported |
+| D-49 | Android **predictive back disabled** (`PlayerSettings.Android.predictiveBackSupport = false`, also in ProjectSetup) | With it on, Back never reached the game (emulator test). Android 16 allows this opt-out for now; implement predictive back before release (KI-014) |
+| D-50 | Android Emulator + API 35 arm64 image installed to `~/Library/Android/sdk` (separate from Unity's bundled SDK); AVD `WS_Pixel6` configured by hand (Unity's avdmanager only sees its own SDK) | Owner approved the install; Unity's SDK left untouched |
+
+## UI, art pack and audio decisions (2026-11-30)
+| ID | Decision | Why / owner input |
+|---|---|---|
+| D-51 | **UI polish:** generated UI kit (rounded 9-slice panels, soft gloss, circles/rings, 16 SDF glyphs) + owner art (Rowan HD render and portrait, HD item/hazard icons) via a `UiTheme` asset; live 3D menu backdrop; restyled HUD, touch controls, modals, settings and level picker | Owner: "start the UI polish with existing icons"; layout follows the owner's `ui-guide.png` |
+| D-53 | **Art pack integration:** pack icons fill the 7 items without art; pack run/map/inventory/cold/heat glyphs, logo and chapter cards integrated. HD versions win where both exist. Pack GLBs (character, animations, props) are not imported until a glTF tool is approved; the Rowan GLB is a temporary prototype only | Owner: HD references are the approved look; pack GLBs are prototypes |
+| D-52 | **Original procedural audio** (`tools/audio/synth_audio.py`) + `AudioDirector`: looping music, chapter ambience, surface footsteps, jump/land/grab, pickup/checkpoint/complete, UI click; Music/Sound volume settings | Owner asked for non-copyright music and jump/grab/running sounds; synthesis guarantees ownership |
+
+## Guide, mute and tools (2026-11-30)
+| ID | Decision | Why / owner input |
+|---|---|---|
+| D-54 | **Objective guide:** gold waypoint marker with distance over the current objective target (receiver, marker, reach area, pickup, note; else exit), clamped to the screen edge with an arrow when off-screen. **Map:** top-down render on demand (pauses; no per-frame cost) with you / objective / checkpoints / exit and a legend. Settings → "Guide arrows" turns both markers off. Hidden discovery tokens are never marked | Owner: "show player a guide like map or any arrows" |
+| D-55 | **Quick mute:** speaker button on the main menu and pause card (mutes music + sound together); Settings has separate Music / Sound On-Off + volume. The audio system owns the only AudioListener | Owner: background music must be mutable |
+| D-56 | **Tools installed (owner-approved, free):** Unity glTFast 6.21.0 (registry) and Blender 5.3.0 (blender.org, SHA-256 verified). Prototype Rowan GLBs imported into `Art/Staging/RowanPrototype` for verification only; not used by the game | Owner: "glTFast and Blender ok install"; third-person camera postponed |
+
 ## Pending owner decisions raised in M0
 
 | ID | Question | Recommendation |

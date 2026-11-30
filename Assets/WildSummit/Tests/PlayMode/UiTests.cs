@@ -1,0 +1,68 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using WildSummit.Core.Definitions;
+using WildSummit.UI;
+
+namespace WildSummit.Tests.PlayMode
+{
+    /// <summary>UI polish regressions (D-51) found on the Android emulator.</summary>
+    public class UiTests
+    {
+        private UiTheme _prevTheme;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _prevTheme = UiKit.Theme;
+#if UNITY_EDITOR
+            UiKit.Theme = UnityEditor.AssetDatabase.LoadAssetAtPath<UiTheme>("Assets/WildSummit/Data/UiTheme.asset");
+#endif
+        }
+
+        [TearDown]
+        public void TearDown() => UiKit.Theme = _prevTheme;
+
+        [UnityTest]
+        public IEnumerator LevelPicker_BuiltWhileHidden_CreatesHeadersAndTiles()
+        {
+            Assert.IsNotNull(UiKit.Theme, "UiTheme asset exists (Wild Summit/Art/Build UI Art)");
+            var view = MainMenuView.Build(k => k);
+            // the picker modal is inactive at this point, exactly like on device
+            view.SetLevelTiles(new[]
+            {
+                new LevelTile { Id = "WS001", Number = 1, Name = "Wrecked Shore", Unlocked = true, Completed = true, Chapter = "Beach Camp", Accent = Color.yellow },
+                new LevelTile { Id = "WS002", Number = 2, Name = "Fern Trail", Unlocked = true, Chapter = "Lost Jungle", Accent = Color.green },
+                new LevelTile { Id = "WS003", Number = 3, Name = "Moss Steps", Unlocked = false, Chapter = "Lost Jungle", Accent = Color.green },
+            });
+            yield return null;
+            var list = view.Canvas.transform.Find("LevelSelect/Card/Col/Viewport/List");
+            Assert.IsNotNull(list, "level list exists");
+            Assert.AreEqual(5, list.childCount, "2 chapter headers + 3 tiles");
+            // opening the picker applies the deferred title outlines without errors
+            view.Canvas.transform.Find("LevelSelect").gameObject.SetActive(true);
+            yield return null;
+            var header = list.GetChild(0).GetComponent<TMPro.TextMeshProUGUI>();
+            Assert.Greater(header.outlineWidth, 0f, "deferred outline applied once visible");
+            Object.Destroy(view.Canvas.gameObject);
+        }
+
+        [UnityTest]
+        public IEnumerator Hud_SlotWithIcon_ShowsIconAndCount_EmptySlotHidesBoth()
+        {
+            var hud = HudView.Build(k => k);
+            var icon = UiKit.Theme != null ? UiKit.Theme.glyphStar : null;
+            hud.SetSlot(0, "Food", 2, icon);
+            hud.SetSlot(1, "Bandage", 1, null);
+            hud.SetSlot(2, "", 0, null);
+            yield return null;
+            var s0 = hud.SlotButtons[0].transform;
+            Assert.IsTrue(s0.Find("IconClip/Icon").GetComponent<UnityEngine.UI.Image>().enabled, "icon shown");
+            Assert.IsTrue(s0.Find("Count").gameObject.activeSelf, "count badge shown");
+            StringAssert.Contains("Bandage", hud.SlotButtons[1].GetComponentInChildren<TMPro.TextMeshProUGUI>(true).text, "text fallback without icon");
+            Assert.IsFalse(hud.SlotButtons[2].transform.Find("Count").gameObject.activeSelf, "empty slot has no badge");
+            Object.Destroy(hud.Canvas.gameObject);
+        }
+    }
+}

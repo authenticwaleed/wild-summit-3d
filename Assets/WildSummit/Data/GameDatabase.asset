@@ -147,3 +147,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 335f46ea620fb44259f1effdc53b0c14, type: 2}
   - {fileID: 11400000, guid: 105194aee3d4f4c228d7ef5bbf558a88, type: 2}
   - {fileID: 11400000, guid: 0d97f634fecaf4f00a9a4df9315fd0a4, type: 2}
+  firstPersonArms: {fileID: 8369549568589854367, guid: 29e2d9561063e4b3c8a96681ce1065d5, type: 3}
+  uiTheme: {fileID: 11400000, guid: 43b9bca9e116242aea728232ea3eeee8, type: 2}
+  audio: {fileID: 11400000, guid: a2b5b1ee4d73541bfb551db8ec93b205, type: 2}

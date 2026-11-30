@@ -16,7 +16,9 @@ using WildSummit.Game.Level;
 namespace WildSummit.EditorTools.Levels
 {
     /// <summary>Greybox layout format (Guide §8): one JSON per level in Data/Authored/Layouts.</summary>
-    [Serializable] public sealed class LayoutEnvironment { public string sky = "#9CC7E8"; public string ambient = "#9FB0C2"; public string fog = "#CFE0EA"; public float fogDensity = 0.006f; public float[] sunEuler = { 50, -40, 0 }; }
+    [Serializable] public sealed class LayoutEnvironment { public string theme = "jungle"; public string sky = "#9CC7E8"; public string ambient = "#9FB0C2"; public string fog = ""; public float fogDensity; public float[] sunEuler = { 42, -35, 0 }; }
+    /// <summary>Authored set dressing (art pass): a kit prefab placed at pos/yaw/scale, optionally with its collider.</summary>
+    [Serializable] public sealed class LayoutProp { public string id; public string prefab; public float[] pos; public float yaw; public float scale = 1f; public bool collider; }
     [Serializable] public sealed class LayoutObjective { public string id; public string kind = "Reach"; public string target; public string item; public string text; }
     [Serializable] public sealed class LayoutCapture { public string name; public float[] pos; public float[] lookAt; }
     [Serializable] public sealed class LayoutElement
@@ -28,6 +30,8 @@ namespace WildSummit.EditorTools.Levels
         public string item; public int count = 1; public string objective; public string token;
         public string title; public string body; public string toast; public string cause; public string text; public bool receiver;
         public int order; public string color;
+        public string visual;          // art pass: sand|jungle|rock|moss|dry|cliff|soil|foliage|rail|invisible|prop:<KitPrefab> (inferred when empty)
+        public float altTopFromZ;      // sand ground: local z beyond which the top turns to grass (0 = none)
     }
     [Serializable] public sealed class LevelLayout
     {
@@ -36,6 +40,7 @@ namespace WildSummit.EditorTools.Levels
         public LayoutObjective[] objectives = new LayoutObjective[0];
         public LayoutElement[] elements = new LayoutElement[0];
         public LayoutCapture[] captures = new LayoutCapture[0];
+        public LayoutProp[] props = new LayoutProp[0];
     }
 
     /// <summary>
@@ -89,10 +94,28 @@ namespace WildSummit.EditorTools.Levels
             if (!scene.GetRootGameObjects().Any(g => g.name == AuthoredRoot)) new GameObject(AuthoredRoot);
             var root = new GameObject(GeneratedRoot).transform;
 
-            ApplyEnvironment(layout.environment, root);
+            LevelDresser.ApplyEnvironment(layout.environment, root);
             var surfaces = db.surfaces.Where(s => s).ToDictionary(s => s.id, s => s);
             int count = 0;
-            foreach (var e in layout.elements) { Build(e, root, surfaces, db); count++; }
+            var blocks = new List<(LayoutElement e, Vector3 pos, Vector3 size)>();
+            var blockObjects = new List<GameObject>();
+            var avoid = new List<LevelDresser.Avoid>();
+            foreach (var e in layout.elements)
+            {
+                var go = Build(e, root, surfaces, db);
+                count++;
+                if (e.type == "block") { blocks.Add((e, V(e.pos), V(e.size, Vector3.one))); blockObjects.Add(go); }
+                else if (e.type != "prompt" && e.type != "reset" && e.type != "reach")
+                    avoid.Add(new LevelDresser.Avoid { Pos = V(e.pos), Radius = e.type == "exit" ? 2.6f : e.type == "checkpoint" ? 1.8f : 1.5f });
+            }
+            // art pass (visual only; colliders/triggers above are untouched)
+            string theme = string.IsNullOrEmpty(layout.environment.theme) ? "jungle" : layout.environment.theme;
+            var levelBounds = LevelDresser.LevelBounds(blocks, theme);
+            for (int i = 0; i < blocks.Count; i++) LevelDresser.DressBlock(blocks[i].e, blockObjects[i], blocks[i].size, theme, levelBounds);
+            LevelDresser.PlaceProps(layout, root);
+            if (layout.props != null) foreach (var p in layout.props) if (p.pos != null && p.pos.Length == 3) avoid.Add(new LevelDresser.Avoid { Pos = V(p.pos), Radius = 1.2f * Mathf.Max(1f, p.scale) });
+            LevelDresser.BuildBackdrop(layout, root, levelBounds);
+            LevelDresser.Scatter(layout, root, blocks, avoid);
 
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene, scenePath)) throw new IOException("Save failed: " + scenePath);
@@ -113,39 +136,27 @@ namespace WildSummit.EditorTools.Levels
             return $"{layout.levelId} → {scenePath} ({count} elements, {layout.objectives.Length} objectives)";
         }
 
-        private static void ApplyEnvironment(LayoutEnvironment env, Transform root)
-        {
-            var sun = new GameObject("Sun", typeof(Light)).GetComponent<Light>();
-            sun.transform.SetParent(root, false);
-            sun.type = LightType.Directional; sun.intensity = 1.2f; sun.shadows = LightShadows.Soft;
-            var e = env.sunEuler != null && env.sunEuler.Length == 3 ? env.sunEuler : new float[] { 50, -40, 0 };
-            sun.transform.rotation = Quaternion.Euler(e[0], e[1], e[2]);
-            RenderSettings.sun = sun;
-            RenderSettings.skybox = AssetDatabase.GetBuiltinExtraResource<Material>("Default-Skybox.mat");
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = Hex(env.ambient, new Color(0.6f, 0.65f, 0.7f));
-            RenderSettings.fog = env.fogDensity > 0f;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = Hex(env.fog, Color.gray);
-            RenderSettings.fogDensity = env.fogDensity;
-        }
-
-        private static void Build(LayoutElement e, Transform root, Dictionary<string, SurfaceDefinition> surfaces, GameDatabase db)
+        private static GameObject Build(LayoutElement e, Transform root, Dictionary<string, SurfaceDefinition> surfaces, GameDatabase db)
         {
             Vector3 pos = V(e.pos), size = V(e.size, Vector3.one);
             switch (e.type)
             {
                 case "block":
                 {
+                    // collision volume only (exact greybox box); visuals are added by LevelDresser as children
                     surfaces.TryGetValue(e.surface ?? "surf.rock", out var surf);
-                    var go = Primitive(PrimitiveType.Cube, e.id, root, pos, size, e.yaw, e.color != null ? Hex(e.color, Color.gray) : surf ? surf.greyboxColor : Color.gray);
-                    GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic);
+                    var go = new GameObject(e.id);
+                    go.transform.SetParent(root, false);
+                    go.transform.position = pos;
+                    go.transform.rotation = Quaternion.Euler(0, e.yaw, 0);
+                    go.AddComponent<BoxCollider>().size = size;
+                    go.AddComponent<StableId>().id = e.id;
                     if (e.climbable)
                     {
                         go.layer = LayerMask.NameToLayer(Ids.Layers.Climbable);
                         go.AddComponent<ClimbSurface>().SetSurface(surf);
                     }
-                    break;
+                    return go;
                 }
                 case "checkpoint":
                 {
@@ -155,78 +166,90 @@ namespace WildSummit.EditorTools.Levels
                     go.transform.position = pos + Vector3.up * 0.05f;
                     go.GetComponent<BoxCollider>().center = Vector3.up * size.y * 0.5f;
                     go.transform.rotation = Quaternion.Euler(0, e.yaw, 0);
-                    var post = Primitive(PrimitiveType.Cylinder, "Post", go.transform, Vector3.zero, new Vector3(0.12f, 0.9f, 0.12f), 0, new Color(0.96f, 0.92f, 0.84f), local: true, collider: false);
-                    post.transform.localPosition = new Vector3(-size.x * 0.5f + 0.2f, 0.9f, 0);
-                    break;
+                    LevelDresser.AttachVisual("CheckpointFlag", go.transform, new Vector3(-size.x * 0.5f + 0.3f, 0f, 0), 0f, 1f);
+                    return go;
                 }
                 case "pickup":
                 {
-                    var def = db.Item(e.item);
-                    var go = Primitive(PrimitiveType.Cube, e.id, root, pos, Vector3.one * 0.32f, 0, def ? def.greyboxColor : Color.white, collider: false);
+                    var go = Empty(e.id, root, pos, 0f);
                     var p = go.AddComponent<PickupItem>(); p.itemId = e.item; p.count = Math.Max(1, e.count); p.objectiveStepId = e.objective;
-                    break;
+                    string model = ItemModel(e.item);
+                    if (model != null) LevelDresser.AttachVisual(model, go.transform, new Vector3(0, -0.2f, 0), 25f, 1.5f, idle: true);
+                    else
+                    {
+                        var def = db.Item(e.item);
+                        var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        cube.name = "Visual"; UnityEngine.Object.DestroyImmediate(cube.GetComponent<Collider>());
+                        cube.transform.SetParent(go.transform, false); cube.transform.localScale = Vector3.one * 0.32f;
+                        cube.GetComponent<Renderer>().sharedMaterial = MaterialFor(def ? def.greyboxColor : Color.white);
+                        cube.AddComponent<WildSummit.Core.Art.PickupIdle>();
+                    }
+                    return go;
                 }
                 case "inspect":
                 {
-                    var go = Primitive(PrimitiveType.Cube, e.id, root, pos, new Vector3(0.35f, 0.04f, 0.45f), e.yaw, new Color(0.95f, 0.93f, 0.85f), collider: false);
+                    var go = Empty(e.id, root, pos, e.yaw);
                     var i = go.AddComponent<InspectTarget>(); i.titleKey = e.title; i.bodyKey = e.body; i.tokenId = e.token; i.objectiveStepId = e.objective;
-                    break;
+                    LevelDresser.AttachVisual("Note_Paper", go.transform, new Vector3(0, -0.02f, 0), 0f, 1.2f);
+                    return go;
                 }
                 case "reach":
                 {
                     var go = Trigger(e.id, root, pos, size);
                     var r = go.AddComponent<ReachTrigger>(); r.objectiveStepId = e.objective; r.tokenId = e.token; r.toastKey = e.toast;
-                    break;
+                    return go;
                 }
                 case "marker":
                 {
-                    var go = Primitive(PrimitiveType.Cylinder, e.id, root, pos + Vector3.up * 1.5f, new Vector3(0.25f, 1.5f, 0.25f), 0, UiCyan, collider: false);
+                    var go = Empty(e.id, root, pos + Vector3.up * 1.5f, 0f);
                     var m = go.AddComponent<SignalMarker>(); m.order = e.order; m.objectiveStepId = e.objective;
+                    LevelDresser.AttachVisual("SignalBeacon", go.transform, new Vector3(0, -1.5f, 0), e.order * 47f, 1f);
                     var trig = Trigger(e.id + "_reach", root, pos + Vector3.up * 1f, size == Vector3.one ? new Vector3(4, 2.5f, 4) : size);
                     var r = trig.AddComponent<ReachTrigger>(); r.objectiveStepId = e.objective; r.tokenId = e.token; r.toastKey = e.toast;
-                    break;
+                    return go;
                 }
                 case "exit":
                 {
                     var go = Trigger(e.id, root, pos, size);
                     go.AddComponent<ExitTrigger>();
-                    var gold = new Color(0.84f, 0.69f, 0.30f);
-                    float baseY = -size.y * 0.5f;
-                    var l = Primitive(PrimitiveType.Cube, "ArchL", go.transform, new Vector3(-size.x * 0.5f, baseY + 1.6f, 0), new Vector3(0.25f, 3.2f, 0.25f), 0, gold, local: true, collider: false);
-                    var r = Primitive(PrimitiveType.Cube, "ArchR", go.transform, new Vector3(size.x * 0.5f, baseY + 1.6f, 0), new Vector3(0.25f, 3.2f, 0.25f), 0, gold, local: true, collider: false);
-                    var t = Primitive(PrimitiveType.Cube, "ArchTop", go.transform, new Vector3(0, baseY + 3.2f, 0), new Vector3(size.x + 0.25f, 0.25f, 0.25f), 0, gold, local: true, collider: false);
-                    break;
+                    LevelDresser.AttachVisual("ExitGate", go.transform, new Vector3(0, -size.y * 0.5f, 0), 180f, Mathf.Max(0.8f, size.x / 4f));
+                    return go;
                 }
                 case "reset":
                 {
                     var go = Trigger(e.id, root, pos, size);
                     go.AddComponent<ResetVolume>().causeKey = string.IsNullOrEmpty(e.cause) ? "fail.out_of_bounds" : e.cause;
-                    break;
+                    return go;
                 }
                 case "prompt":
                 {
                     var go = Trigger(e.id, root, pos, size);
                     var t = go.AddComponent<TutorialPrompt>(); t.textKey = e.text; t.requiresReceiver = e.receiver;
-                    break;
+                    return go;
                 }
                 default:
                     Debug.LogWarning($"[WS-GREYBOX] unknown element type '{e.type}' ({e.id})");
-                    break;
+                    return null;
             }
         }
 
-        private static readonly Color UiCyan = new Color(0.35f, 0.78f, 1f);
-
-        private static GameObject Primitive(PrimitiveType type, string name, Transform parent, Vector3 pos, Vector3 size, float yaw, Color color, bool local = false, bool collider = true)
+        private static string ItemModel(string itemId)
         {
-            var go = GameObject.CreatePrimitive(type);
-            go.name = name;
+            switch (itemId)
+            {
+                case "item.food": return "Item_Food";
+                case "item.bandage": return "Item_Bandage";
+                case "tool.receiver": return "Item_Receiver";
+                default: return null;
+            }
+        }
+
+        private static GameObject Empty(string name, Transform parent, Vector3 pos, float yaw)
+        {
+            var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            if (local) { go.transform.localPosition = pos; go.transform.localRotation = Quaternion.Euler(0, yaw, 0); }
-            else { go.transform.position = pos; go.transform.rotation = Quaternion.Euler(0, yaw, 0); }
-            go.transform.localScale = size;
-            if (!collider) UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>());
-            go.GetComponent<Renderer>().sharedMaterial = MaterialFor(color);
+            go.transform.position = pos;
+            go.transform.rotation = Quaternion.Euler(0, yaw, 0);
             go.AddComponent<StableId>().id = name;
             return go;
         }

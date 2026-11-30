@@ -31,6 +31,8 @@ namespace WildSummit.Tests.PlayMode
             _saveDir = Path.Combine(Application.temporaryCachePath, "ws-routebot-" + Guid.NewGuid().ToString("N"));
             GameRoot.AutoLoadMenu = false;
             GameRoot.SaveDirectoryOverride = _saveDir;
+            GameRoot.PauseOnFocusLoss = false;      // results must not depend on desktop focus
+            Application.runInBackground = true;      // keep simulating while the Editor window is in the background
             SceneManager.LoadScene("Boot");
             yield return null; yield return null;
             _root = GameRoot.Current;
@@ -48,11 +50,105 @@ namespace WildSummit.Tests.PlayMode
             if (EventSystem.current != null) UnityEngine.Object.Destroy(EventSystem.current.gameObject);
             GameRoot.AutoLoadMenu = true;
             GameRoot.SaveDirectoryOverride = null;
+            GameRoot.PauseOnFocusLoss = true;
+            Application.runInBackground = false;
             yield return null;
             try { if (Directory.Exists(_saveDir)) Directory.Delete(_saveDir, true); } catch (IOException) { }
         }
 
         // ------------------------------------------------------------------ helpers
+        [UnityTest]
+        public IEnumerator Audio_WalkAndJump_PlaysFootstepsAndJumpEvent()
+        {
+            Assert.IsNotNull(_root.Audio, "AudioDirector created by GameRoot");
+            Assert.IsTrue(_root.Audio.Ready, "AudioSet linked (Wild Summit/Audio/Build Audio Set)");
+            yield return StartLevel("WS001");
+            int jumps = 0;
+            _gc.Motor.Jumped += () => jumps++;
+            int steps0 = _root.Audio.StepsPlayed;
+            yield return MoveTo(0f, 0f, 8f);                      // walk ~8 m across the sand
+            Assert.GreaterOrEqual(_root.Audio.StepsPlayed - steps0, 6, "footsteps play while walking");
+            _bot.PressJump();
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual(1, jumps, "Jumped event fires once per jump (jump sound hook)");
+        }
+
+        [UnityTest]
+        public IEnumerator Movement_AnalogStick_MovesAtAnyAngle_360()
+        {
+            yield return StartLevel("WS001");
+            var motor = _gc.Motor;
+            foreach (float angle in new[] { 45f, 135f, 225f, 300f })
+            {
+                EnsureRunning();
+                motor.Teleport(new Vector3(0f, 0.05f, 0f), 0f);           // facing +Z
+                yield return null; yield return null;
+                Vector3 start = motor.transform.position;
+                float rad = angle * Mathf.Deg2Rad;
+                _bot.Move = new Vector2(Mathf.Sin(rad), Mathf.Cos(rad));   // stick pushed at `angle` (0 = forward, 90 = right)
+                yield return new WaitForSeconds(0.35f);
+                _bot.Move = Vector2.zero;
+                Vector3 d = motor.transform.position - start;
+                Assert.Greater(new Vector2(d.x, d.z).magnitude, 0.5f, $"moved at {angle}°");
+                float moved = Mathf.Repeat(Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 360f);
+                Assert.Less(Mathf.Abs(Mathf.DeltaAngle(moved, angle)), 6f, $"stick {angle}° → moved {moved:0}°");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Guide_PointsAtCurrentObjective_AndShowsOnHud()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            yield return new WaitForSecondsRealtime(0.3f);
+            var target = _gc.Level.GuideTarget();
+            Assert.IsTrue(target.HasValue, "guide has a target");
+            var receiver = GameObject.Find("pk_receiver");
+            Assert.IsNotNull(receiver);
+            Assert.Less(Vector3.Distance(target.Value, receiver.transform.position), 1f, "first objective = recover the receiver");
+            Assert.IsTrue(_gc.Hud.GuideVisible, "waypoint marker visible on the HUD");
+            _root.Settings.guideMarkers = false; yield return null; yield return null;
+            Assert.IsFalse(_gc.Hud.GuideVisible, "setting hides the guide");
+            _root.Settings.guideMarkers = true;
+        }
+
+        [UnityTest]
+        public IEnumerator QuickMute_SilencesMusic_AndRestores()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.Greater(_root.Audio.MusicSourceVolume, 0f, "music audible");
+            _root.ToggleMute();
+            yield return null;
+            Assert.IsTrue(_root.Muted);
+            Assert.AreEqual(0f, _root.Audio.MusicSourceVolume, 1e-4f, "muted");
+            _root.ToggleMute();
+            yield return null;
+            Assert.IsFalse(_root.Muted);
+            Assert.Greater(_root.Audio.MusicSourceVolume, 0f, "restored");
+        }
+
+        [UnityTest]
+        public IEnumerator Map_OpensWithRender_AndClosingResumes()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            _gc.OpenMap();
+            yield return null;
+            Assert.IsTrue(_gc.Overlays.MapOpen, "map open");
+            Assert.IsTrue(_gc.IsPaused, "game paused while the map is open");
+            var raw = _gc.Overlays.Canvas.transform.Find("Map/Card/Frame/Clip/Image").GetComponent<UnityEngine.UI.RawImage>();
+            Assert.IsNotNull(raw.texture, "top-down render shown");
+            _gc.Overlays.HideMap();
+            yield return null;
+            Assert.IsFalse(_gc.Overlays.MapOpen);
+            Assert.IsFalse(_gc.IsPaused, "closing the map resumes");
+        }
+
+        /// <summary>The game auto-pauses when the Editor loses focus (correct app behaviour); new tests resume first.</summary>
+        private void EnsureRunning() { if (_gc != null && _gc.IsPaused) _gc.Resume(); }
+
         private IEnumerator StartLevel(string id, LevelEntryMode mode = LevelEntryMode.Campaign)
         {
             _root.StartLevel(id, mode);

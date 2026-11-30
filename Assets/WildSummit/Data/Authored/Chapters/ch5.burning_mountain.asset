@@ -20,3 +20,4 @@ MonoBehaviour:
   lastLevel: 83
   energyEnabled: 1
   accent: {r: 0.9098039, g: 0.29411766, b: 0.23529412, a: 1}
+  card: {fileID: 21300000, guid: eec82c45f79664fd593ece97d182fee4, type: 3}

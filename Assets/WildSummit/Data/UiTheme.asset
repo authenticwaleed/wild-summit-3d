@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0324fd4f525544c32ba3d2ae517239f6, type: 3}
+  m_Name: UiTheme
+  m_EditorClassIdentifier: WildSummit.Core::WildSummit.Core.Definitions.UiTheme
+  roundedRect: {fileID: 21300000, guid: 49a67b645443f4be1877f48efabb3e99, type: 3}
+  circle: {fileID: 21300000, guid: 94d04635dbe5d489cb8e5db76d50ac6a, type: 3}
+  ring: {fileID: 21300000, guid: 533d421cabfd3422493ee22aa1bdb309, type: 3}
+  softShadow: {fileID: 21300000, guid: c23db14559b18460cb1318c7dcd52dd0, type: 3}
+  sheen: {fileID: 21300000, guid: 2580afdbda95346f697a33b94d2d844b, type: 3}
+  sheenRounded: {fileID: 21300000, guid: 47ea15c319e214733ac5af05ea24f5c2, type: 3}
+  glyphGrab: {fileID: 21300000, guid: b7a2925b4723c46c9a8bab897230f029, type: 3}
+  glyphJump: {fileID: 21300000, guid: 13b4a11c06b9d484c8ff6efffc1da705, type: 3}
+  glyphRun: {fileID: 21300000, guid: 88286db5916e34a4ea6700bdb17a16d3, type: 3}
+  glyphUse: {fileID: 21300000, guid: 55ed88691226a4f03a08a591a8183176, type: 3}
+  glyphPause: {fileID: 21300000, guid: de8fe6147cb6547e19f0593baa03252c, type: 3}
+  glyphPlay: {fileID: 21300000, guid: 5ecac14699d1f46aabb02522380fffb1, type: 3}
+  glyphHeart: {fileID: 21300000, guid: 16adfe1bce46241219b1c401ecd4315b, type: 3}
+  glyphBolt: {fileID: 21300000, guid: f8924bd6f07334a83b20ce1ccd963c6b, type: 3}
+  glyphEnergy: {fileID: 21300000, guid: 73baf68081b384a3d95d28ed449f86f5, type: 3}
+  glyphSignal: {fileID: 21300000, guid: ec66314b9452245c2a37a0bbf41f364a, type: 3}
+  glyphFlag: {fileID: 21300000, guid: 888c02e11aa724cf6987262d0948626c, type: 3}
+  glyphLock: {fileID: 21300000, guid: a80274bf633cf44489e8c2c57cacf730, type: 3}
+  glyphGear: {fileID: 21300000, guid: b2680718949314ac6b91aacedc4a0e46, type: 3}
+  glyphStar: {fileID: 21300000, guid: ef95e87e510134f65a75a0b18fe1a42b, type: 3}
+  glyphBack: {fileID: 21300000, guid: b149ee302ca23403e9d5e513438ae805, type: 3}
+  glyphDiamond: {fileID: 21300000, guid: 41969f00318da4a10be1c8a314319af5, type: 3}
+  glyphMap: {fileID: 21300000, guid: 5c599a5ab039f4b7ebcb9b769ab9756f, type: 3}
+  glyphInventory: {fileID: 21300000, guid: db71ecfe7572740f3903dd9917384ebe, type: 3}
+  glyphCold: {fileID: 21300000, guid: 199b02aa1ce20479f9b3f7c28afaef43, type: 3}
+  glyphHeat: {fileID: 21300000, guid: d8fec65ea35394e1c885ec06d2c2da94, type: 3}
+  glyphSpeaker: {fileID: 21300000, guid: edd18973d93b644bab44dc1d6c458dd1, type: 3}
+  glyphSpeakerOff: {fileID: 21300000, guid: d284d5b95fd5f4d10954e4447ba52244, type: 3}
+  glyphArrow: {fileID: 21300000, guid: 9bf8169d98ab0458c9de18dde99b8b43, type: 3}
+  logo: {fileID: 21300000, guid: 761768a93d438484eadebf1959521d48, type: 3}
+  rowanFull: {fileID: 21300000, guid: 1ff3b5ac3c3a24b938b785d036bc6c70, type: 3}
+  rowanPortrait: {fileID: 21300000, guid: a035ff835ab57447e8d8f3fe341ed9ca, type: 3}
+  hazardRockfall: {fileID: 21300000, guid: 5376afbeca50242b2bd482998b938b1c, type: 3}
+  hazardLava: {fileID: 21300000, guid: 4ecfbb5ef793e4d789c8c7b4abe8515d, type: 3}
+  hazardWind: {fileID: 21300000, guid: 78fce1e17d5d8459caa08d3ebf763442, type: 3}
+  hazardIce: {fileID: 21300000, guid: b71095d61245f49059963765ec97a9c8, type: 3}
+  hazardBridge: {fileID: 21300000, guid: c6c6dda494ef5421286b3f3c2debb2d2, type: 3}

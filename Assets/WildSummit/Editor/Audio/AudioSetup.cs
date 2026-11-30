@@ -1,0 +1,70 @@
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEngine;
+using WildSummit.Core.Definitions;
+using WildSummit.EditorTools.Data;
+
+namespace WildSummit.EditorTools.Audio
+{
+    /// <summary>
+    /// Audio pass (D-52): applies mobile import settings to the synthesised clips (tools/audio/synth_audio.py), builds the
+    /// AudioSet asset and links it into the GameDatabase. Idempotent.
+    /// Menu: Wild Summit/Audio/Build Audio Set · Batch: -executeMethod WildSummit.EditorTools.Audio.AudioSetup.BuildBatch
+    /// </summary>
+    public static class AudioSetup
+    {
+        public const string Folder = "Assets/WildSummit/Audio/Generated";
+        public const string SetPath = "Assets/WildSummit/Data/AudioSet.asset";
+
+        [MenuItem("Wild Summit/Audio/Build Audio Set")]
+        public static void BuildMenu() => Debug.Log(Build());
+
+        public static void BuildBatch() => BatchUtil.Run("BuildAudioSet", () => Debug.Log(Build()));
+
+        public static string Build()
+        {
+            if (!Directory.Exists(Folder)) return "[WS-AUDIO] missing " + Folder + " (run tools/audio/synth_audio.py)";
+            int configured = 0;
+            foreach (var path in Directory.GetFiles(Folder, "*.wav").Select(p => p.Replace('\\', '/')))
+            {
+                var ai = (AudioImporter)AssetImporter.GetAtPath(path);
+                if (ai == null) continue;
+                string name = Path.GetFileNameWithoutExtension(path);
+                var s = ai.defaultSampleSettings;
+                if (name.StartsWith("music_"))
+                {
+                    s.loadType = AudioClipLoadType.Streaming; s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = 0.55f; s.preloadAudioData = false;
+                }
+                else if (name.StartsWith("amb_"))
+                {
+                    s.loadType = AudioClipLoadType.CompressedInMemory; s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = 0.45f; s.preloadAudioData = true;
+                }
+                else
+                {
+                    s.loadType = AudioClipLoadType.DecompressOnLoad; s.compressionFormat = AudioCompressionFormat.ADPCM; s.preloadAudioData = true;
+                }
+                ai.defaultSampleSettings = s;
+                ai.forceToMono = true;
+                ai.loadInBackground = name.StartsWith("music_") || name.StartsWith("amb_");
+                ai.SaveAndReimport();
+                configured++;
+            }
+
+            var set = AssetDatabase.LoadAssetAtPath<AudioSet>(SetPath);
+            if (set == null) { set = ScriptableObject.CreateInstance<AudioSet>(); AssetDatabase.CreateAsset(set, SetPath); }
+            AudioClip C(string n) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{Folder}/{n}.wav");
+            AudioClip[] Many(string prefix) => Enumerable.Range(1, 8).Select(i => C(prefix + i)).Where(c => c != null).ToArray();
+            set.music = C("music_island_theme"); set.ambientOcean = C("amb_ocean"); set.ambientJungle = C("amb_jungle");
+            set.jump = C("sfx_jump"); set.land = C("sfx_land");
+            set.grab = Many("sfx_grab_"); set.stepSand = Many("sfx_step_sand_"); set.stepGrass = Many("sfx_step_grass_"); set.stepRock = Many("sfx_step_rock_");
+            set.pickup = C("sfx_pickup"); set.checkpoint = C("sfx_checkpoint"); set.complete = C("sfx_complete"); set.uiClick = C("sfx_ui_click");
+            EditorUtility.SetDirty(set);
+
+            var db = AssetDatabase.LoadAssetAtPath<GameDatabase>(ContentBootstrap.DatabasePath);
+            if (db != null && db.audio != set) { db.audio = set; EditorUtility.SetDirty(db); }
+            AssetDatabase.SaveAssets();
+            return $"[WS-AUDIO] {configured} clips configured; set: music={(set.music ? "ok" : "MISSING")} grab={set.grab.Length} steps={set.stepSand.Length}/{set.stepGrass.Length}/{set.stepRock.Length}";
+        }
+    }
+}

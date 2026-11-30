@@ -97,6 +97,9 @@ namespace WildSummit.Core.Data
         public float masterVolume = 1f;
         public float musicVolume = 0.8f;
         public float sfxVolume = 1f;
+        public bool musicOn = true;      // quick mute (owner request 2026-11-30)
+        public bool soundOn = true;
+        public bool guideMarkers = true; // objective waypoint arrow + map marker
         public int qualityLevel = -1;   // -1 = platform default
     }
 }

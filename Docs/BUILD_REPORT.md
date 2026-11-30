@@ -2,6 +2,24 @@
 
 Status: IN PROGRESS · Last updated 2026-11-30 (M1)
 
+## Guide/map/mute build (2026-11-30)
+Debug APK: Succeeded, 0 errors / 0 warnings, **72.2 MB** (development build). Installed and checked on the emulator (TEST_REPORT).
+
+**Size correction:** the debug APK ranged from 72 to 94 MB across today's builds. Those sizes are dominated by the development `libil2cpp.so`; the release-config APK measured 41.0 MB.
+
+## UI polish + audio builds (2026-11-30)
+| Build | Result | Size |
+|---|---|---|
+| Debug APK (development) | Succeeded, 0 errors / 0 warnings | 75.7 MB (mostly the development `libil2cpp.so`, 65 MB raw; user assets total 12.6 MB uncompressed) |
+| **Release-config check APK** | Succeeded, 0 errors / 0 warnings, 1 m 32 s | **41.0 MB** (was 34.9 MB before art/UI/audio) |
+
+Release-config checks: targetSdk 36, arm64-v8a only, `zipalign -c -P 16` OK.
+
+## M1 art pass build (2026-11-30, final)
+`Builds/Android/WildSummit-debug.apk`: **Succeeded, 0 errors, 0 warnings**, ≈61.6 MB, development build with the art pass (procedural kit, faceted terrain, backdrop, first-person arms) and the dev-only autoplay director.
+Manifest change: `android:enableOnBackInvokedCallback=false` (predictive back off, D-49), verified with aapt2.
+**Installed and run on the Android emulator** (API 35 arm64): see TEST_REPORT "M1 art pass + Android emulator". A physical device is still not connected (KI-001).
+
 ## M1-35 — Android builds with levels 1–3 (2026-11-30)
 
 | Build | Method | Result | Size | Notes |

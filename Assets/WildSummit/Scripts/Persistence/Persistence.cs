@@ -41,6 +41,13 @@ namespace WildSummit.Persistence
             }
 
             if (!File.Exists(path)) { File.Move(tmp, path); return; }
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // Android external app storage (FUSE) denies the hard link File.Replace uses (SELinux audit); go straight to
+            // the move-based replace. A crash between the two moves leaves the .bak, which SaveService.Load falls back to.
+            if (File.Exists(bak)) File.Delete(bak);
+            File.Move(path, bak);
+            File.Move(tmp, path);
+#else
             try
             {
                 File.Replace(tmp, path, bak);
@@ -51,6 +58,7 @@ namespace WildSummit.Persistence
                 File.Move(path, bak);
                 File.Move(tmp, path);
             }
+#endif
         }
 
         public void Delete(string name)

@@ -21,6 +21,30 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## M1 step 10 — guide, map, mute, tools (2026-11-30)
+- **Owner requests:**
+  - objective guide: waypoint marker + edge arrow + distance (D-54);
+  - level map;
+  - quick mute + Music/Sound On-Off (D-55);
+  - glTFast + Blender installed and verified (D-56);
+  - 360° movement proven by test (it was already analog).
+- **Third-person camera postponed** by the owner (design + estimate given: about 7–12 working days for the camera system, plus a production Rowan).
+- **Tests:** EditMode 56/56, PlayMode 24/24 (focus-robust harness); emulator checks of mute, guide and map, 0 exceptions.
+
+## M1 step 9 — UI polish, art pack, audio (2026-11-30)
+- **UI polish (D-51):** UiTheme (generated kit + owner HD art), live 3D menu backdrop with Rowan render and logo, restyled HUD/touch/modals/settings/level picker. Device bugs found and fixed (TMP outline on hidden panels; Back on menu panels).
+- **Art pack (D-53):** inspected 107 files; integrated 7 item icons, 5 glyphs, logo, 7 chapter cards. GLBs blocked on tooling (KI-018). HD Rowan masters missing (KI-019). Production Rowan research done (`ASSET_INTEGRATION_REPORT.md` §7).
+- **Audio (D-52):** original synthesised music, ambience and SFX + AudioDirector + volume settings.
+- **Final:** EditMode 56/56, PlayMode 20/20; debug APK and release-config APK (41.0 MB) both 0 errors; emulator autoplay PASS.
+
+## M1 step 8 — art pass + Android emulator (2026-11-30)
+- Owner feedback: the greybox "doesn't look like the design". Owner chose: keep first-person, free/own art, art pass on L1–3 now (D-48).
+- Built: procedural low-poly kit (49 prefabs), runtime faceted terrain, beach/jungle skies, sun and fog, ocean with shallows, beach slope and foam, headlands, islands, the summit mountain range, clouds, decor scatter, climb-hold cues, item models, checkpoint flags, signal beacons, exit gates, and Rowan's first-person arms (animated by motor state). Colliders and triggers unchanged.
+- Captures: `Docs/QA/Captures/art/` (8 shots).
+- Emulator installed (D-50); dev-only autoplay director (D-47). APK installs and auto-plays L1→L3 on Android 15: PASS, 0 exceptions.
+- Six UI/platform bugs found on the device and fixed (TEST_REPORT); one remaining (KI-014, first Back press).
+- Final: EditMode 54/54, PlayMode 17/17, debug APK 0 errors / 0 warnings.
+
 ## M1 running log (2026-11-30)
 | Step | Result | Evidence |
 |---|---|---|

@@ -30,6 +30,7 @@ namespace WildSummit.Game
         [SerializeField] private GameDatabase database;
 
         public GameDatabase Db => database;
+        public AudioDirector Audio { get; private set; }
         public StringTable Strings { get; private set; }
         public SaveService Saves { get; private set; }
         public SaveData Save { get; private set; }
@@ -50,6 +51,10 @@ namespace WildSummit.Game
         /// <summary>Tests/bots set this so they never touch the player's real save files.</summary>
         public static string SaveDirectoryOverride;
 
+        /// <summary>Auto-pause when the app loses focus/backgrounds (on by default). Automated tests turn it off so the
+        /// result never depends on which desktop window happens to have focus.</summary>
+        public static bool PauseOnFocusLoss = true;
+
         public string L(string key) => Strings != null ? Strings.Get(key) : key;
 
         private void Awake()
@@ -59,6 +64,7 @@ namespace WildSummit.Game
             DontDestroyOnLoad(gameObject);
 
             Strings = StringTable.FromJson(database && database.stringsEnglish ? database.stringsEnglish.text : null);
+            WildSummit.UI.UiKit.Theme = database ? database.uiTheme : null;
             Saves = new SaveService(string.IsNullOrEmpty(SaveDirectoryOverride) ? AtomicFileStorage.Default() : new AtomicFileStorage(SaveDirectoryOverride));
             Save = Saves.Load(out var outcome);
             LastLoadOutcome = outcome;
@@ -72,6 +78,8 @@ namespace WildSummit.Game
             Keyboard = new KeyboardMouseSource();
             Input.Add(Keyboard);
             Flow = new SceneFlow();
+            Audio = gameObject.AddComponent<AudioDirector>();
+            Audio.Init(database ? database.audio : null, Settings);
             var driver = gameObject.AddComponent<FrameDriver>();
             driver.Clock = Clock; driver.Input = Input;
 
@@ -91,12 +99,24 @@ namespace WildSummit.Game
         }
 
         // ------------------------------------------------------------------ settings
+        /// <summary>True when both music and sound effects are switched off.</summary>
+        public bool Muted => !Settings.musicOn && !Settings.soundOn;
+
+        /// <summary>Quick mute button: mutes everything if anything is on, otherwise turns both back on.</summary>
+        public void ToggleMute()
+        {
+            bool mute = Settings.musicOn || Settings.soundOn;
+            Settings.musicOn = !mute; Settings.soundOn = !mute;
+            ApplySettings();
+        }
+
         public void ApplySettings(bool save = true)
         {
             Input.GrabMode = Settings.toggleGrab ? GrabMode.Toggle : GrabMode.Hold;
             Keyboard.Sensitivity = Settings.lookSensitivity;
             Keyboard.InvertY = Settings.invertY;
             if (save) Saves.SaveSettings(Settings);
+            if (Audio != null) Audio.ApplySettings(Settings);
             SettingsChanged?.Invoke(Settings);
         }
 
@@ -179,13 +199,13 @@ namespace WildSummit.Game
         {
             if (!paused) return;
             Input.ResetAll();
-            AppPaused?.Invoke();
+            if (PauseOnFocusLoss) AppPaused?.Invoke();
             PersistCampaign();
         }
 
         private void OnApplicationFocus(bool focus)
         {
-            if (focus) return;
+            if (focus || !PauseOnFocusLoss) return;
             Input.ResetAll();
             AppPaused?.Invoke();
         }

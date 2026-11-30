@@ -25,6 +25,10 @@
       "value": "Credits"
     },
     {
+      "key": "ui.menu.subtitle",
+      "value": "A climbing-survival adventure"
+    },
+    {
       "key": "ui.menu.level_select",
       "value": "Select Level"
     },
@@ -155,6 +159,14 @@
     {
       "key": "ui.settings.sprint_button",
       "value": "Show sprint button"
+    },
+    {
+      "key": "ui.settings.music",
+      "value": "Music"
+    },
+    {
+      "key": "ui.settings.sound",
+      "value": "Sound effects"
     },
     {
       "key": "hud.health",
@@ -427,6 +439,42 @@
     {
       "key": "ui.menu.done",
       "value": "done"
+    },
+    {
+      "key": "ui.on",
+      "value": "On"
+    },
+    {
+      "key": "ui.off",
+      "value": "Off"
+    },
+    {
+      "key": "ui.settings.guide",
+      "value": "Guide arrows"
+    },
+    {
+      "key": "ui.map.title",
+      "value": "Map"
+    },
+    {
+      "key": "ui.map.you",
+      "value": "You"
+    },
+    {
+      "key": "ui.map.objective",
+      "value": "Objective"
+    },
+    {
+      "key": "ui.map.checkpoint",
+      "value": "Checkpoint"
+    },
+    {
+      "key": "ui.map.exit",
+      "value": "Exit"
+    },
+    {
+      "key": "button.map",
+      "value": "Map"
     }
   ]
 }
