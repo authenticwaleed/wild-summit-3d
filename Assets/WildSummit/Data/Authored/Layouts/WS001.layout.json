@@ -1,6 +1,6 @@
 {
   "levelId": "WS001",
-  "layoutVersion": 1,
+  "layoutVersion": 2,
   "environment": {
     "sky": "#9CC7E8",
     "ambient": "#9FB0C2",
@@ -27,78 +27,119 @@
       "id": "ground",
       "type": "block",
       "pos": [
-        0,
+        -7,
         -0.5,
-        25
+        56
       ],
       "size": [
-        16,
+        50,
         1,
-        72
+        140
       ],
       "surface": "surf.ground",
-      "altTopFromZ": -13.0
+      "altTopFromZ": -12.0
     },
     {
       "id": "cliff_west",
       "type": "block",
       "pos": [
-        -8.5,
-        6,
-        25
+        -32.5,
+        8,
+        56
       ],
       "size": [
         1,
-        12,
-        72
-      ],
-      "color": "#5A5650"
+        16,
+        140
+      ]
     },
     {
       "id": "cliff_east",
       "type": "block",
       "pos": [
-        8.5,
-        6,
-        25
+        18.5,
+        8,
+        56
       ],
       "size": [
         1,
-        12,
-        72
-      ],
-      "color": "#5A5650"
-    },
-    {
-      "id": "sea_cliff",
-      "type": "block",
-      "pos": [
-        0,
-        6,
-        -11.5
-      ],
-      "size": [
-        18,
-        12,
-        1
-      ],
-      "color": "#4C6E8A",
-      "visual": "invisible"
+        16,
+        140
+      ]
     },
     {
       "id": "end_wall",
       "type": "block",
       "pos": [
-        0,
-        8,
-        61.5
+        -7,
+        12,
+        126.5
       ],
       "size": [
-        18,
-        16,
+        52,
+        24,
+        1
+      ]
+    },
+    {
+      "id": "sea_cliff",
+      "type": "block",
+      "pos": [
+        -7,
+        6,
+        -14.5
+      ],
+      "size": [
+        52,
+        12,
         1
       ],
-      "color": "#5A5650"
+      "visual": "invisible"
+    },
+    {
+      "id": "sw_headland",
+      "type": "block",
+      "pos": [
+        -20,
+        4.5,
+        19
+      ],
+      "size": [
+        24,
+        9,
+        66
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "headland_east",
+      "type": "block",
+      "pos": [
+        4,
+        6.1,
+        99
+      ],
+      "size": [
+        28,
+        12.2,
+        54
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "headland_west",
+      "type": "block",
+      "pos": [
+        -21,
+        6.1,
+        112.5
+      ],
+      "size": [
+        22,
+        12.2,
+        27
+      ],
+      "visual": "rock"
     },
     {
       "id": "wrecked_tent",
@@ -112,8 +153,7 @@
         3,
         1.5,
         3
-      ],
-      "color": "#C9783A"
+      ]
     },
     {
       "id": "damaged_boat",
@@ -127,8 +167,7 @@
         2,
         1,
         5
-      ],
-      "color": "#7A5A3A"
+      ]
     },
     {
       "id": "crate_note",
@@ -160,18 +199,18 @@
     {
       "id": "cp0",
       "type": "checkpoint",
-      "cp": "CP0",
       "pos": [
         0,
         0,
         0
       ],
+      "cp": "CP0",
+      "yaw": 0,
       "size": [
         4,
         2,
         4
-      ],
-      "yaw": 0
+      ]
     },
     {
       "id": "tut_look",
@@ -181,12 +220,12 @@
         1,
         3
       ],
+      "text": "tut.look",
       "size": [
         14,
         3,
         6
-      ],
-      "text": "tut.look"
+      ]
     },
     {
       "id": "tut_move",
@@ -196,32 +235,32 @@
         1,
         9
       ],
+      "text": "tut.move",
       "size": [
         14,
         3,
         6
-      ],
-      "text": "tut.move"
+      ]
     },
     {
       "id": "pk_food_01",
       "type": "pickup",
-      "item": "item.food",
       "pos": [
         2.5,
         0.25,
         13
-      ]
+      ],
+      "item": "item.food"
     },
     {
       "id": "pk_bandage_01",
       "type": "pickup",
-      "item": "item.bandage",
       "pos": [
         -2.5,
         0.25,
         15
-      ]
+      ],
+      "item": "item.bandage"
     },
     {
       "id": "tut_pickup",
@@ -231,56 +270,265 @@
         1,
         14
       ],
+      "text": "tut.pickup",
       "size": [
         14,
         3,
         4
+      ]
+    },
+    {
+      "id": "tut_goal",
+      "type": "prompt",
+      "pos": [
+        5,
+        1,
+        21
       ],
-      "text": "tut.pickup"
+      "text": "tut.goal",
+      "size": [
+        26,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "tut_sprint",
+      "type": "prompt",
+      "pos": [
+        5,
+        1,
+        27
+      ],
+      "text": "tut.sprint",
+      "size": [
+        26,
+        3,
+        6
+      ]
+    },
+    {
+      "id": "fallen_palm",
+      "type": "block",
+      "pos": [
+        1,
+        1.6,
+        36
+      ],
+      "size": [
+        18,
+        0.5,
+        0.6
+      ],
+      "visual": "prop:Log"
+    },
+    {
+      "id": "palm_support",
+      "type": "block",
+      "pos": [
+        9.6,
+        0.8,
+        36
+      ],
+      "size": [
+        1.0,
+        1.6,
+        1.2
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "beach_rocks",
+      "type": "block",
+      "pos": [
+        15,
+        1.1,
+        36
+      ],
+      "size": [
+        6,
+        2.2,
+        3
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "tut_crouch",
+      "type": "prompt",
+      "pos": [
+        1,
+        1,
+        33
+      ],
+      "text": "tut.crouch",
+      "size": [
+        18,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "fallen_trunk",
+      "type": "block",
+      "pos": [
+        5,
+        0.25,
+        47
+      ],
+      "size": [
+        26,
+        0.5,
+        0.6
+      ],
+      "visual": "prop:Log"
+    },
+    {
+      "id": "tut_jump",
+      "type": "prompt",
+      "pos": [
+        5,
+        1,
+        44
+      ],
+      "text": "tut.jump",
+      "size": [
+        26,
+        3,
+        4
+      ]
+    },
+    {
+      "id": "tide_pool",
+      "type": "water",
+      "pos": [
+        -12.5,
+        0.03,
+        62
+      ],
+      "size": [
+        9,
+        1,
+        20
+      ]
+    },
+    {
+      "id": "stone_1",
+      "type": "block",
+      "pos": [
+        -9.6,
+        0.225,
+        61.6
+      ],
+      "size": [
+        1.3,
+        0.45,
+        1.3
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "stone_2",
+      "type": "block",
+      "pos": [
+        -11.8,
+        0.225,
+        62.5
+      ],
+      "size": [
+        1.3,
+        0.45,
+        1.3
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "stone_3",
+      "type": "block",
+      "pos": [
+        -14.0,
+        0.225,
+        61.5
+      ],
+      "size": [
+        1.3,
+        0.45,
+        1.3
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "stone_4",
+      "type": "block",
+      "pos": [
+        -16.2,
+        0.225,
+        62.4
+      ],
+      "size": [
+        1.3,
+        0.45,
+        1.3
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "west_shelf",
+      "type": "block",
+      "pos": [
+        -24.45,
+        0.45,
+        62
+      ],
+      "size": [
+        15.1,
+        0.9,
+        20
+      ],
+      "visual": "soil"
     },
     {
       "id": "cp1",
       "type": "checkpoint",
-      "cp": "CP1",
       "pos": [
-        0,
-        0,
-        19
+        -24,
+        0.9,
+        68
       ],
+      "cp": "CP1",
+      "yaw": 0,
       "size": [
         14,
         2,
         2
-      ],
-      "yaw": 0
+      ]
     },
     {
       "id": "tut_grab",
       "type": "prompt",
       "pos": [
-        0,
-        1,
-        20.5
+        -24,
+        1.9,
+        70.3
       ],
+      "text": "tut.grab_ledge",
       "size": [
         14,
         3,
         3
-      ],
-      "text": "tut.grab_ledge"
+      ]
     },
     {
       "id": "low_ledge",
       "type": "block",
       "pos": [
-        0,
-        0.6,
-        26
+        -21,
+        1.05,
+        79
       ],
       "size": [
-        16,
-        1.2,
-        8
+        22,
+        2.1,
+        14
       ],
       "surface": "surf.rock",
       "climbable": true
@@ -289,55 +537,166 @@
       "id": "tut_stamina",
       "type": "prompt",
       "pos": [
-        0,
-        2.2,
-        28
+        -24.5,
+        3.1,
+        84
       ],
+      "text": "tut.stamina",
       "size": [
-        14,
+        15,
         2,
         4
-      ],
-      "text": "tut.stamina"
+      ]
     },
     {
-      "id": "plateau",
+      "id": "climb_wall",
       "type": "block",
       "pos": [
-        0,
-        1.85,
-        45
+        -24.5,
+        2.55,
+        91
+      ],
+      "size": [
+        15,
+        5.1,
+        10
+      ],
+      "surface": "surf.rock",
+      "climbable": true,
+      "visual": "rock"
+    },
+    {
+      "id": "pocket_floor",
+      "type": "block",
+      "pos": [
+        -13.5,
+        1.05,
+        91
+      ],
+      "size": [
+        7,
+        2.1,
+        10
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "tut_traverse",
+      "type": "prompt",
+      "pos": [
+        -24.5,
+        6.1,
+        93.5
+      ],
+      "text": "tut.traverse",
+      "size": [
+        15,
+        2,
+        5
+      ]
+    },
+    {
+      "id": "traverse_wall",
+      "type": "block",
+      "pos": [
+        -24,
+        4.55,
+        97.5
       ],
       "size": [
         16,
-        3.7,
-        30
+        9.1,
+        3
+      ],
+      "surface": "surf.rock",
+      "climbable": true,
+      "visual": "rock"
+    },
+    {
+      "id": "traverse_east_low",
+      "type": "block",
+      "pos": [
+        -13,
+        3.3,
+        97.5
+      ],
+      "size": [
+        6,
+        6.6,
+        3
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "traverse_east_high",
+      "type": "block",
+      "pos": [
+        -13,
+        7.85,
+        97.5
+      ],
+      "size": [
+        6,
+        2.5,
+        3
       ],
       "surface": "surf.rock",
       "climbable": true
     },
     {
-      "id": "tut_receiver",
-      "type": "prompt",
+      "id": "overhang",
+      "type": "block",
       "pos": [
-        0,
-        4.7,
-        36
+        -24,
+        9.5,
+        96.5
       ],
       "size": [
-        14,
-        2,
-        6
+        16,
+        0.8,
+        3
       ],
-      "text": "tut.receiver"
+      "visual": "rock"
+    },
+    {
+      "id": "tut_rest",
+      "type": "prompt",
+      "pos": [
+        -13,
+        10.1,
+        97.5
+      ],
+      "text": "tut.rest",
+      "size": [
+        6,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "summit_wall",
+      "type": "block",
+      "pos": [
+        -13,
+        10.65,
+        99
+      ],
+      "size": [
+        6,
+        3.1,
+        0.4
+      ],
+      "surface": "surf.rock",
+      "climbable": true,
+      "visual": "rock"
     },
     {
       "id": "shelter_post_1",
       "type": "block",
       "pos": [
-        1.8,
-        4.95,
-        44.2
+        4.2,
+        13.45,
+        76.2
       ],
       "size": [
         0.25,
@@ -350,9 +709,9 @@
       "id": "shelter_post_2",
       "type": "block",
       "pos": [
-        -1.8,
-        4.95,
-        44.2
+        7.8,
+        13.45,
+        76.2
       ],
       "size": [
         0.25,
@@ -365,9 +724,9 @@
       "id": "shelter_post_3",
       "type": "block",
       "pos": [
-        1.8,
-        4.95,
-        47.8
+        4.2,
+        13.45,
+        79.8
       ],
       "size": [
         0.25,
@@ -380,9 +739,9 @@
       "id": "shelter_post_4",
       "type": "block",
       "pos": [
-        -1.8,
-        4.95,
-        47.8
+        7.8,
+        13.45,
+        79.8
       ],
       "size": [
         0.25,
@@ -395,9 +754,9 @@
       "id": "shelter_roof",
       "type": "block",
       "pos": [
-        0,
-        6.3,
-        46
+        6,
+        14.8,
+        78
       ],
       "size": [
         4.4,
@@ -410,9 +769,9 @@
       "id": "crate_receiver",
       "type": "block",
       "pos": [
-        0,
-        4.15,
-        46.8
+        6,
+        12.65,
+        78.8
       ],
       "size": [
         0.9,
@@ -424,42 +783,278 @@
     {
       "id": "pk_receiver",
       "type": "pickup",
-      "item": "tool.receiver",
-      "objective": "WS001.OBJ.recover_receiver",
       "pos": [
-        0,
-        4.76,
-        46.8
+        6,
+        13.26,
+        78.8
+      ],
+      "item": "tool.receiver",
+      "objective": "WS001.OBJ.recover_receiver"
+    },
+    {
+      "id": "edge_rail_west",
+      "type": "block",
+      "pos": [
+        -9.8,
+        12.85,
+        85.6
+      ],
+      "size": [
+        0.3,
+        1.3,
+        26.4
+      ],
+      "visual": "rail"
+    },
+    {
+      "id": "edge_rail_south",
+      "type": "block",
+      "pos": [
+        4.2,
+        12.85,
+        72.35
+      ],
+      "size": [
+        27.6,
+        1.3,
+        0.3
+      ],
+      "visual": "rail"
+    },
+    {
+      "id": "edge_rail_summit",
+      "type": "block",
+      "pos": [
+        -24.1,
+        12.85,
+        99.35
+      ],
+      "size": [
+        15.8,
+        1.3,
+        0.3
+      ],
+      "visual": "rail"
+    },
+    {
+      "id": "tut_receiver",
+      "type": "prompt",
+      "pos": [
+        1,
+        13.2,
+        87
+      ],
+      "text": "tut.receiver",
+      "size": [
+        16,
+        2,
+        8
       ]
     },
     {
       "id": "cp2",
       "type": "checkpoint",
-      "cp": "CP2",
       "pos": [
-        0,
-        3.7,
-        54
+        12,
+        12.2,
+        84
       ],
+      "cp": "CP2",
+      "yaw": 0,
       "size": [
-        14,
+        8,
         2,
         2
-      ],
-      "yaw": 0
+      ]
     },
     {
       "id": "exit",
       "type": "exit",
       "pos": [
-        0,
-        4.7,
-        58
+        12,
+        13.2,
+        92
       ],
       "size": [
         6,
         2,
         2
+      ]
+    },
+    {
+      "id": "wp_00",
+      "type": "waypoint",
+      "pos": [
+        0,
+        0,
+        0
+      ],
+      "order": 0,
+      "objective": "WS001.OBJ.recover_receiver",
+      "size": [
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_01",
+      "type": "waypoint",
+      "pos": [
+        5,
+        0,
+        24
+      ],
+      "order": 1,
+      "objective": "WS001.OBJ.recover_receiver",
+      "size": [
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_02",
+      "type": "waypoint",
+      "pos": [
+        1,
+        0,
+        32
+      ],
+      "order": 2,
+      "objective": "WS001.OBJ.recover_receiver",
+      "size": [
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_03",
+      "type": "waypoint",
+      "pos": [
+        5,
+        0,
+        50.5
+      ],
+      "order": 3,
+      "objective": "WS001.OBJ.recover_receiver",
+      "size": [
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_04",
+      "type": "waypoint",
+      "pos": [
+        -9.6,
+        0.45,
+        61.6
+      ],
+      "order": 4,
+      "objective": "WS001.OBJ.recover_receiver",
+      "size": [
+        2.5,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_05",
+      "type": "waypoint",
+      "pos": [
+        -24,
+        0.9,
+        68
+      ],
+      "order": 5,
+      "objective": "WS001.OBJ.recover_receiver",
+      "size": [
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_06",
+      "type": "waypoint",
+      "pos": [
+        -24,
+        2.1,
+        80
+      ],
+      "order": 6,
+      "objective": "WS001.OBJ.recover_receiver",
+      "size": [
+        3,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_07",
+      "type": "waypoint",
+      "pos": [
+        -24,
+        5.1,
+        93
+      ],
+      "order": 7,
+      "objective": "WS001.OBJ.recover_receiver",
+      "size": [
+        2.5,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_08",
+      "type": "waypoint",
+      "pos": [
+        -13,
+        9.1,
+        97.5
+      ],
+      "order": 8,
+      "objective": "WS001.OBJ.recover_receiver",
+      "size": [
+        2.5,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_09",
+      "type": "waypoint",
+      "pos": [
+        -13,
+        12.2,
+        102
+      ],
+      "order": 9,
+      "objective": "WS001.OBJ.recover_receiver",
+      "size": [
+        3,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_10",
+      "type": "waypoint",
+      "pos": [
+        0,
+        12.2,
+        90
+      ],
+      "order": 10,
+      "objective": "WS001.OBJ.recover_receiver",
+      "size": [
+        4,
+        0,
+        0
       ]
     }
   ],
@@ -467,40 +1062,79 @@
     {
       "name": "overview",
       "pos": [
-        12,
-        14,
-        -8
+        34,
+        46,
+        -26
       ],
       "lookAt": [
-        0,
+        -7,
         2,
-        25
+        58
       ]
     },
     {
-      "name": "ledge_and_climb",
+      "name": "start_view",
       "pos": [
+        0,
+        1.7,
+        -1
+      ],
+      "lookAt": [
         6,
-        4,
-        17
-      ],
-      "lookAt": [
-        0,
-        2,
-        28
+        13.5,
+        78
       ]
     },
     {
-      "name": "receiver_shelter",
+      "name": "beach_tutorials",
       "pos": [
-        5,
+        16,
         7,
-        40
+        18
       ],
       "lookAt": [
-        0,
-        4.5,
-        47
+        2,
+        0.5,
+        40
+      ]
+    },
+    {
+      "name": "pool_and_ledge",
+      "pos": [
+        -2,
+        6,
+        56
+      ],
+      "lookAt": [
+        -20,
+        1.5,
+        70
+      ]
+    },
+    {
+      "name": "climb_section",
+      "pos": [
+        -2,
+        11,
+        80
+      ],
+      "lookAt": [
+        -21,
+        6,
+        94
+      ]
+    },
+    {
+      "name": "shelter",
+      "pos": [
+        -6,
+        17,
+        68
+      ],
+      "lookAt": [
+        6,
+        13,
+        79
       ]
     }
   ],
@@ -674,28 +1308,409 @@
       "collider": true
     },
     {
-      "id": "plateau_flowers",
-      "prefab": "Flower_Red",
+      "id": "collapsed_tent",
+      "prefab": "Tent",
       "pos": [
-        5.5,
-        3.7,
-        40
+        9.5,
+        -0.35,
+        1.5
+      ],
+      "yaw": 118,
+      "scale": 0.75,
+      "collider": false
+    },
+    {
+      "id": "spilled_crate_1",
+      "prefab": "Crate",
+      "pos": [
+        10.8,
+        0,
+        -2.6
+      ],
+      "yaw": 47,
+      "scale": 0.55,
+      "collider": true
+    },
+    {
+      "id": "spilled_crate_2",
+      "prefab": "Crate",
+      "pos": [
+        11.6,
+        0,
+        -1.2
+      ],
+      "yaw": 12,
+      "scale": 0.45,
+      "collider": false
+    },
+    {
+      "id": "spilled_barrel",
+      "prefab": "Barrel",
+      "pos": [
+        -5.4,
+        0,
+        -6.2
+      ],
+      "yaw": 70,
+      "scale": 0.8,
+      "collider": true
+    },
+    {
+      "id": "broken_post_1",
+      "prefab": "Post",
+      "pos": [
+        8.2,
+        0,
+        4.0
+      ],
+      "yaw": 20,
+      "scale": 1.0,
+      "collider": false
+    },
+    {
+      "id": "broken_post_2",
+      "prefab": "Post",
+      "pos": [
+        11.2,
+        0,
+        3.4
+      ],
+      "yaw": 64,
+      "scale": 0.7,
+      "collider": false
+    },
+    {
+      "id": "wreck_debris",
+      "prefab": "Log",
+      "pos": [
+        13.5,
+        0,
+        -7.5
+      ],
+      "yaw": 80,
+      "scale": 0.9,
+      "collider": true
+    },
+    {
+      "id": "shore_sack",
+      "prefab": "Sack",
+      "pos": [
+        0.8,
+        0,
+        -11.2
+      ],
+      "yaw": 30,
+      "scale": 0.6,
+      "collider": false
+    },
+    {
+      "id": "cove_palm_1",
+      "prefab": "Palm_A",
+      "pos": [
+        14.5,
+        0,
+        12
+      ],
+      "yaw": 30,
+      "scale": 1.1,
+      "collider": true
+    },
+    {
+      "id": "cove_palm_2",
+      "prefab": "Palm_B",
+      "pos": [
+        -6.2,
+        0,
+        26
+      ],
+      "yaw": 150,
+      "scale": 1.0,
+      "collider": true
+    },
+    {
+      "id": "cove_palm_3",
+      "prefab": "Palm_C",
+      "pos": [
+        15.5,
+        0,
+        25
+      ],
+      "yaw": 260,
+      "scale": 1.05,
+      "collider": true
+    },
+    {
+      "id": "cove_boulder_1",
+      "prefab": "Boulder_A",
+      "pos": [
+        16,
+        -0.2,
+        18
+      ],
+      "yaw": 0,
+      "scale": 2.0,
+      "collider": true
+    },
+    {
+      "id": "cove_rock_1",
+      "prefab": "Rock_B",
+      "pos": [
+        -6.5,
+        0,
+        41
+      ],
+      "yaw": 0,
+      "scale": 1.4,
+      "collider": true
+    },
+    {
+      "id": "cove_palm_4",
+      "prefab": "Palm_A",
+      "pos": [
+        14.8,
+        0,
+        44
+      ],
+      "yaw": 75,
+      "scale": 1.0,
+      "collider": true
+    },
+    {
+      "id": "pool_fern_1",
+      "prefab": "BigLeafPlant",
+      "pos": [
+        -8.5,
+        0,
+        55
+      ],
+      "yaw": 0,
+      "scale": 1.3,
+      "collider": false
+    },
+    {
+      "id": "pool_fern_2",
+      "prefab": "Fern_A",
+      "pos": [
+        -8.8,
+        0,
+        69.5
       ],
       "yaw": 0,
       "scale": 1.4,
       "collider": false
     },
     {
-      "id": "plateau_fern",
-      "prefab": "BigLeafPlant",
+      "id": "pool_rock_1",
+      "prefab": "Rock_Moss",
       "pos": [
-        -5.5,
-        3.7,
-        52
+        -12.5,
+        -0.15,
+        70.6
+      ],
+      "yaw": 30,
+      "scale": 1.2,
+      "collider": false
+    },
+    {
+      "id": "pool_rock_2",
+      "prefab": "Rock_A",
+      "pos": [
+        -14.5,
+        -0.1,
+        53.3
       ],
       "yaw": 0,
-      "scale": 1.3,
+      "scale": 1.1,
+      "collider": false
+    },
+    {
+      "id": "band_palm_1",
+      "prefab": "Palm_B",
+      "pos": [
+        8,
+        0,
+        58
+      ],
+      "yaw": 40,
+      "scale": 1.0,
+      "collider": true
+    },
+    {
+      "id": "band_palm_2",
+      "prefab": "Palm_C",
+      "pos": [
+        14,
+        0,
+        66
+      ],
+      "yaw": 100,
+      "scale": 1.0,
+      "collider": true
+    },
+    {
+      "id": "band_bush_1",
+      "prefab": "Bush_A",
+      "pos": [
+        2,
+        0,
+        69
+      ],
+      "yaw": 0,
+      "scale": 1.6,
+      "collider": false
+    },
+    {
+      "id": "band_bush_2",
+      "prefab": "Bush_B",
+      "pos": [
+        -4,
+        0,
+        70.5
+      ],
+      "yaw": 0,
+      "scale": 1.5,
+      "collider": false
+    },
+    {
+      "id": "shelter_flag",
+      "prefab": "Flag",
+      "pos": [
+        8.6,
+        12.2,
+        75.4
+      ],
+      "yaw": 0,
+      "scale": 3.0,
+      "collider": false
+    },
+    {
+      "id": "shelter_campfire",
+      "prefab": "Campfire",
+      "pos": [
+        3.0,
+        12.2,
+        82.5
+      ],
+      "yaw": 0,
+      "scale": 0.8,
+      "collider": false
+    },
+    {
+      "id": "headland_palm_1",
+      "prefab": "Palm_A",
+      "pos": [
+        -4,
+        12.2,
+        104
+      ],
+      "yaw": 20,
+      "scale": 1.1,
+      "collider": true
+    },
+    {
+      "id": "headland_palm_2",
+      "prefab": "Palm_C",
+      "pos": [
+        14,
+        12.2,
+        100
+      ],
+      "yaw": 210,
+      "scale": 1.0,
+      "collider": true
+    },
+    {
+      "id": "headland_bush",
+      "prefab": "Bush_A",
+      "pos": [
+        -8,
+        12.2,
+        92
+      ],
+      "yaw": 0,
+      "scale": 1.6,
+      "collider": false
+    },
+    {
+      "id": "headland_flowers",
+      "prefab": "Flower_Red",
+      "pos": [
+        2,
+        12.2,
+        95
+      ],
+      "yaw": 0,
+      "scale": 1.4,
       "collider": false
     }
-  ]
+  ],
+  "intro": {
+    "keys": [
+      {
+        "pos": [
+          14,
+          5,
+          -12
+        ],
+        "look": [
+          -2,
+          1,
+          1
+        ],
+        "time": 0
+      },
+      {
+        "pos": [
+          6.5,
+          3.0,
+          -7
+        ],
+        "look": [
+          -4,
+          1,
+          3
+        ],
+        "time": 2.4
+      },
+      {
+        "pos": [
+          -2,
+          7,
+          10
+        ],
+        "look": [
+          6,
+          13,
+          78
+        ],
+        "time": 4.8
+      },
+      {
+        "pos": [
+          3,
+          15,
+          52
+        ],
+        "look": [
+          6,
+          13.5,
+          78
+        ],
+        "time": 7.0
+      },
+      {
+        "pos": [
+          0.6,
+          3.0,
+          -4.6
+        ],
+        "look": [
+          0,
+          1.6,
+          6
+        ],
+        "time": 9.4
+      }
+    ]
+  }
 }

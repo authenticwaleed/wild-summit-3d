@@ -2,6 +2,9 @@
 
 Status: IN PROGRESS · Last updated 2026-11-30 (M1)
 
+## Level 1 expansion build (2026-11-30)
+Debug APK: Succeeded, 0 errors / 0 warnings, **78.4 MB** (development build). The previous 99.2 MB build was not reproduced by this clean rebuild, so it was most likely an incremental-build artifact; still to be confirmed with a release-config build at the release check. Installed on the emulator; autoplay PASS.
+
 ## Phase 2 build (2026-11-30)
 Debug APK: Succeeded, 0 errors / 0 warnings. APK file 99.2 MB; zip contents 56.7 MB compressed, 535 files (development build). Largest entry: `libil2cpp.so`, 71.6 MB uncompressed / 19.8 MB compressed. The growth since the 78 MB third-person build isn't analysed yet, and neither is the gap between file size and zip contents. **Action:** re-measure a release-config APK/AAB at the next release check (the last one was 41.0 MB, before third person). Installed and verified on the emulator (autoplay PASS, KI-025 repro fixed).
 

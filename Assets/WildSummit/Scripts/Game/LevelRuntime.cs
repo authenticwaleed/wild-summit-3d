@@ -43,6 +43,9 @@ namespace WildSummit.Game
         private readonly List<TutorialPrompt> _prompts = new List<TutorialPrompt>();
         private readonly List<ResetVolume> _resets = new List<ResetVolume>();
         private readonly List<ExitTrigger> _exits = new List<ExitTrigger>();
+        private readonly List<GuideWaypoint> _waypoints = new List<GuideWaypoint>();
+        private int _waypointReached = -1;
+        private LevelIntro _intro;
         private readonly HashSet<string> _collected = new HashSet<string>();
 
         private CheckpointSnapshot _snapshot;
@@ -63,6 +66,10 @@ namespace WildSummit.Game
         public InventoryModel Inventory => _inv;
         public ObjectiveTracker Objectives => _obj;
         public CheckpointSnapshot LastSnapshot => _snapshot;
+        /// <summary>Intro fly-over to play now: present, enabled and the level started fresh (not a checkpoint continue).</summary>
+        public LevelIntro PendingIntro => _intro != null && _intro.Valid && LevelIntro.Enabled && _mode != LevelEntryMode.Continue ? _intro : null;
+        /// <summary>Highest guide waypoint order reached (-1 = none); for tests/diagnostics.</summary>
+        public int WaypointReached => _waypointReached;
         public event Action<string> CheckpointSaved;
         public event Action Completed;
         public event Action<string> FailedWithCause;
@@ -132,8 +139,11 @@ namespace WildSummit.Game
                 foreach (var v in go.GetComponentsInChildren<ResetVolume>(true)) { _resets.Add(v); v.Entered += OnReset; }
                 foreach (var e in go.GetComponentsInChildren<ExitTrigger>(true)) { _exits.Add(e); e.Entered += OnExit; }
                 _markers.AddRange(go.GetComponentsInChildren<SignalMarker>(true));
+                _waypoints.AddRange(go.GetComponentsInChildren<GuideWaypoint>(true));
+                if (_intro == null) _intro = go.GetComponentInChildren<LevelIntro>(true);
             }
             _markers.Sort((a, b) => a.order.CompareTo(b.order));
+            _waypoints.Sort((a, b) => a.order.CompareTo(b.order));
         }
 
         public void Dispose()
@@ -155,6 +165,21 @@ namespace WildSummit.Game
         {
             _motor.SetIncapacitated(false);
             _motor.Teleport(cp.transform.position, cp.transform.eulerAngles.y);
+            _waypointReached = -1;      // re-derived from the waypoint at this checkpoint on the next guide update
+            TrackWaypoints();
+        }
+
+        /// <summary>Marks route waypoints within reach as passed (guidance only moves forward until a respawn).</summary>
+        private void TrackWaypoints()
+        {
+            if (_waypoints.Count == 0) return;
+            Vector3 p = _motor.transform.position;
+            foreach (var w in _waypoints)
+            {
+                if (!w || w.order <= _waypointReached) continue;
+                Vector3 d = w.transform.position - p;
+                if (Mathf.Abs(d.y) < 4f && new Vector2(d.x, d.z).sqrMagnitude <= w.radius * w.radius) _waypointReached = w.order;
+            }
         }
 
         // ------------------------------------------------------------------ checkpoints / snapshots
@@ -239,6 +264,17 @@ namespace WildSummit.Game
             }
             else if (_activePrompt == p) _activePrompt = null;
         }
+
+        private bool StillInside(TutorialPrompt p)
+        {
+            var c = p ? p.GetComponent<Collider>() : null;
+            if (c == null) return false;
+            var b = c.bounds; b.Expand(0.6f);
+            return b.Contains(_motor.transform.position + Vector3.up * 0.9f);
+        }
+
+        /// <summary>Text key of the tutorial prompt currently shown (null = none); for tests/diagnostics.</summary>
+        public string ActivePromptKey => _activePrompt != null ? _activePrompt.textKey : null;
 
         private void OnExit(ExitTrigger e)
         {
@@ -409,6 +445,8 @@ namespace WildSummit.Game
             }
             else _focus = null;
 
+            // trigger exits are not reported while the motor has its controller disabled (mantle/teleport): re-check the zone
+            if (_activePrompt != null && !StillInside(_activePrompt)) _activePrompt = null;
             string prompt = _focus != null ? L(_focus.PromptKey) : (_activePrompt != null ? L(_activePrompt.textKey) : string.Empty);
             _hud.SetPrompt(active ? prompt : string.Empty);
             _hud.SetVitals(_vitals.Health, _vitals.HealthMax, _vitals.Stamina, _vitals.StaminaMax, _vitals.Energy, _vitals.EnergyMax,
@@ -460,6 +498,10 @@ namespace WildSummit.Game
             string step = _obj.CurrentStep;
             if (step != null)
             {
+                // winding routes: follow the next route waypoint first (D-59)
+                foreach (var w in _waypoints)
+                    if (w && w.order > _waypointReached && (string.IsNullOrEmpty(w.objectiveStepId) || w.objectiveStepId == step))
+                        return w.transform.position + Vector3.up * 0.5f;
                 foreach (var m in _markers) if (m && m.objectiveStepId == step) return m.transform.position;
                 foreach (var r in _reaches) if (r && r.objectiveStepId == step) return r.transform.position;
                 foreach (var p in _pickups) if (p && p.gameObject.activeSelf && p.objectiveStepId == step) return p.transform.position + Vector3.up * 0.3f;
@@ -478,6 +520,7 @@ namespace WildSummit.Game
 
         private void UpdateGuide()
         {
+            TrackWaypoints();
             var cam = _host != null ? _host.ViewCamera : null;
             bool allowed = _root.Settings.guideMarkers && !_finished && !_failed && !_noteOpen && cam != null
                            && !(_host != null && _host.IsPaused) && !_ov.AnyModalOpen;

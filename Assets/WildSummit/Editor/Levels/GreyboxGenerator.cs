@@ -21,6 +21,9 @@ namespace WildSummit.EditorTools.Levels
     [Serializable] public sealed class LayoutProp { public string id; public string prefab; public float[] pos; public float yaw; public float scale = 1f; public bool collider; }
     [Serializable] public sealed class LayoutObjective { public string id; public string kind = "Reach"; public string target; public string item; public string text; }
     [Serializable] public sealed class LayoutCapture { public string name; public float[] pos; public float[] lookAt; }
+    /// <summary>Intro fly-over keyframe (D-59): camera position, look-at point, time in seconds.</summary>
+    [Serializable] public sealed class LayoutIntroKey { public float[] pos; public float[] look; public float time; }
+    [Serializable] public sealed class LayoutIntro { public string title; public string subtitle; public LayoutIntroKey[] keys = new LayoutIntroKey[0]; }
     [Serializable] public sealed class LayoutElement
     {
         public string id; public string type;
@@ -41,6 +44,7 @@ namespace WildSummit.EditorTools.Levels
         public LayoutElement[] elements = new LayoutElement[0];
         public LayoutCapture[] captures = new LayoutCapture[0];
         public LayoutProp[] props = new LayoutProp[0];
+        public LayoutIntro intro;
     }
 
     /// <summary>
@@ -95,6 +99,7 @@ namespace WildSummit.EditorTools.Levels
             var root = new GameObject(GeneratedRoot).transform;
 
             LevelDresser.ApplyEnvironment(layout.environment, root);
+            BuildIntro(layout, root);
             var surfaces = db.surfaces.Where(s => s).ToDictionary(s => s.id, s => s);
             int count = 0;
             var blocks = new List<(LayoutElement e, Vector3 pos, Vector3 size)>();
@@ -105,7 +110,7 @@ namespace WildSummit.EditorTools.Levels
                 var go = Build(e, root, surfaces, db);
                 count++;
                 if (e.type == "block") { blocks.Add((e, V(e.pos), V(e.size, Vector3.one))); blockObjects.Add(go); }
-                else if (e.type != "prompt" && e.type != "reset" && e.type != "reach")
+                else if (e.type != "prompt" && e.type != "reset" && e.type != "reach" && e.type != "waypoint" && e.type != "water")
                     avoid.Add(new LevelDresser.Avoid { Pos = V(e.pos), Radius = e.type == "exit" ? 2.6f : e.type == "checkpoint" ? 1.8f : 1.5f });
             }
             // art pass (visual only; colliders/triggers above are untouched)
@@ -227,10 +232,39 @@ namespace WildSummit.EditorTools.Levels
                     var t = go.AddComponent<TutorialPrompt>(); t.textKey = e.text; t.requiresReceiver = e.receiver;
                     return go;
                 }
+                case "waypoint":
+                {
+                    // guide-arrow route point (D-59); size.x = reach radius when given
+                    var go = Empty(e.id, root, pos, 0f);
+                    var w = go.AddComponent<GuideWaypoint>(); w.order = e.order; w.objectiveStepId = e.objective;
+                    if (e.size != null && e.size.Length == 3 && e.size[0] > 0f) w.radius = e.size[0];
+                    return go;
+                }
+                case "water":
+                {
+                    // visual water surface only (no collider): pos = surface centre, size = x/z extent
+                    var go = Empty(e.id, root, pos, e.yaw);
+                    LevelDresser.Quad(go.transform, "Surface", pos, new Vector2(size.x, size.z), "WaterShallow");
+                    return go;
+                }
                 default:
                     Debug.LogWarning($"[WS-GREYBOX] unknown element type '{e.type}' ({e.id})");
                     return null;
             }
+        }
+
+        private static void BuildIntro(LevelLayout layout, Transform root)
+        {
+            var keys = layout.intro?.keys;
+            if (keys == null || keys.Length < 2) return;
+            var go = new GameObject("LevelIntro");
+            go.transform.SetParent(root, false);
+            var intro = go.AddComponent<LevelIntro>();
+            intro.positions = keys.Select(k => V(k.pos)).ToArray();
+            intro.lookAts = keys.Select(k => V(k.look)).ToArray();
+            intro.times = keys.Select(k => k.time).ToArray();
+            intro.titleKey = layout.intro.title;
+            intro.subtitleKey = layout.intro.subtitle;
         }
 
         private static string ItemModel(string itemId)

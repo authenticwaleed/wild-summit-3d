@@ -80,6 +80,7 @@ namespace WildSummit.Game
         // ------------------------------------------------------------------ routes (mirror RouteBotTests)
         private IEnumerable<IEnumerator> RouteWS001()
         {
+            // WS001 v2 (D-59): camp, note, supplies, crouch, jumps, CP1, mantle, wall, traverse, rest, summit, receiver
             yield return MoveTo(-6f, 0f, -1.7f);
             yield return Interact(new Vector3(-6f, 0.85f, -3f));
             yield return Do(() => _gc.Overlays.CloseNote());
@@ -87,16 +88,39 @@ namespace WildSummit.Game
             yield return Interact(new Vector3(2.5f, 0.25f, 13f));
             yield return MoveTo(-2.5f, 0f, 14.2f);
             yield return Interact(new Vector3(-2.5f, 0.25f, 15f));
-            yield return MoveTo(0f, 0f, 21.2f);
-            yield return Mantle(new Vector3(0f, 0.8f, 23f), 1.15f);
-            yield return MoveTo(0f, 1.2f, 29.2f);
-            yield return Climb(new Vector3(0f, 2.9f, 31f), 3.6f);
-            yield return MoveTo(0f, 3.7f, 45.6f);
-            yield return Interact(new Vector3(0f, 4.76f, 46.8f));
+            yield return MoveTo(1f, 0f, 34.6f);
+            yield return Do(() => _bot.PressCrouch());
+            yield return MoveTo(1f, 0f, 37.6f);
+            yield return Do(() => _bot.PressCrouch());
+            yield return Expect(() => !Motor.Crouching, "crouched under the palm and stood up");
+            yield return MoveTo(5f, 0f, 45.6f);
+            yield return JumpTo(new Vector3(5f, 0f, 48.6f));
+            yield return MoveTo(-6.8f, 0f, 61.6f);
+            yield return JumpTo(new Vector3(-9.6f, 0.45f, 61.6f));
+            yield return JumpTo(new Vector3(-11.8f, 0.45f, 62.5f));
+            yield return JumpTo(new Vector3(-14.0f, 0.45f, 61.5f));
+            yield return JumpTo(new Vector3(-16.2f, 0.45f, 62.4f));
+            yield return JumpTo(new Vector3(-18.6f, 0.9f, 63f));
+            yield return MoveTo(-24f, 0.9f, 68f);
+            yield return Expect(() => _gc.Level.LastSnapshot.checkpointId == "CP1", "CP1 reached");
+            yield return MoveTo(-24f, 0.9f, 71.2f);
+            yield return Mantle(new Vector3(-24f, 1.6f, 72f), 2.0f);
+            yield return MoveTo(-24.5f, 2.1f, 85.2f);
+            yield return Climb(new Vector3(-24.5f, 3.6f, 86f), 5.0f);
+            yield return Rest();
+            yield return MoveTo(-20f, 5.1f, 95.2f);
+            yield return Traverse(new Vector3(-20f, 6.6f, 96f), -13.4f, 9.0f);
+            yield return Rest();
+            yield return MoveTo(-13f, 9.1f, 98.2f);
+            yield return Climb(new Vector3(-13f, 10.4f, 98.8f), 12.0f);
+            yield return MoveTo(-7.5f, 12.2f, 101.5f);
+            yield return MoveTo(-2f, 12.2f, 90f);
+            yield return MoveTo(6f, 12.2f, 81.6f);
+            yield return MoveTo(6f, 12.2f, 80.0f, 0.3f);
+            yield return Interact(new Vector3(6f, 13.26f, 78.8f));
             yield return Expect(() => _gc.Level.Inventory.HasTool(Ids.Tools.Receiver), "receiver recovered");
-            yield return MoveTo(1.0f, 3.7f, 49f);
-            yield return MoveTo(0f, 3.7f, 54f);
-            yield return MoveTo(0f, 3.7f, 58f);
+            yield return MoveTo(12f, 12.2f, 84.2f);
+            yield return MoveTo(12f, 12.2f, 92f);
         }
 
         private IEnumerable<IEnumerator> RouteWS002()
@@ -151,6 +175,13 @@ namespace WildSummit.Game
                 if (_gc != null && _gc.Level != null && _gc.Level.LevelId == id) break;
                 if (Time.realtimeSinceStartup - t0 > 60f) { Fail($"{id} did not load"); yield break; }
                 yield return null;
+            }
+            if (_gc.IntroPlaying)
+            {
+                float i0 = Time.realtimeSinceStartup;   // let the intro fly-over play out (exercises the real end blend on device)
+                while (_gc.IntroPlaying && Time.realtimeSinceStartup - i0 < 25f) yield return null;
+                if (_gc.IntroPlaying) { Fail($"{id} intro never ended"); yield break; }
+                Debug.Log($"{Tag} {id} intro played {Time.realtimeSinceStartup - i0:0.0}s");
             }
             yield return new WaitForSecondsRealtime(1.0f);
             Debug.Log($"{Tag} {id} started (load {Time.realtimeSinceStartup - t0:0.0}s, fps≈{1f / Mathf.Max(0.001f, Time.smoothDeltaTime):0})");
@@ -241,6 +272,52 @@ namespace WildSummit.Game
             _bot.Move = Vector2.zero; _bot.Grab = false;
             yield return null;
             if (Motor.transform.position.y < minY) Fail($"climb to {minY} failed (state {Motor.State})");
+        }
+
+        private IEnumerator JumpTo(Vector3 target, float timeout = 4f)
+        {
+            LookAt(new Vector3(target.x, Motor.AimOrigin.y, target.z), true);
+            yield return null;
+            _bot.Move = Vector2.up; _bot.PressJump();
+            float end = Time.time + timeout; bool left = false;
+            while (Time.time < end)
+            {
+                Vector3 p = Motor.transform.position;
+                if (Motor.State == MotorState.Airborne) left = true;
+                float d = new Vector2(target.x - p.x, target.z - p.z).magnitude;
+                LookAt(new Vector3(target.x, Motor.AimOrigin.y, target.z), true);
+                _bot.Move = d > 0.35f ? Vector2.up : Vector2.zero;
+                if (left && Motor.State == MotorState.Grounded && d < 0.6f) break;
+                yield return null;
+            }
+            _bot.Move = Vector2.zero;
+            var q = Motor.transform.position;
+            if (!left || new Vector2(target.x - q.x, target.z - q.z).magnitude > 0.8f || q.y < target.y - 0.15f) Fail($"jump to {target} landed at {q}");
+        }
+
+        private IEnumerator Traverse(Vector3 wall, float rightUntilX, float minY, float timeout = 20f)
+        {
+            yield return Face(wall);
+            _bot.Grab = true; yield return null;
+            if (Motor.State != MotorState.Climbing) { Fail("grab failed at " + wall); yield break; }
+            float end = Time.time + timeout, upEnd = Time.time + 1.2f;
+            _bot.Move = Vector2.up;
+            while (Time.time < upEnd) { if (Motor.State != MotorState.Climbing) { Fail("fell before the traverse"); yield break; } yield return null; }
+            _bot.Move = Vector2.right;
+            while (Time.time < end && Motor.transform.position.x < rightUntilX)
+            {
+                if (Motor.State != MotorState.Climbing) { Fail($"fell during the traverse at {Motor.transform.position}"); yield break; }
+                yield return null;
+            }
+            _bot.Move = Vector2.up;
+            while (Time.time < end && !(Motor.State == MotorState.Grounded && Motor.transform.position.y >= minY))
+            {
+                if (Motor.State == MotorState.Airborne) { Fail("fell after the traverse"); yield break; }
+                yield return null;
+            }
+            _bot.Move = Vector2.zero; _bot.Grab = false;
+            yield return null;
+            if (Motor.transform.position.y < minY) Fail($"traverse climb-out to {minY} failed at {Motor.transform.position}");
         }
 
         private IEnumerator Rest() { float end = Time.time + 15f; while (Time.time < end && Motor.Vitals.Stamina < 95f) yield return null; }

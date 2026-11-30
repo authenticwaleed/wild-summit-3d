@@ -25,6 +25,7 @@ namespace WildSummit.Game
         private Coroutine _fade;
         private string _nextLevel;
         private bool _paused;
+        private bool _introPlaying, _skipIntro;
 
         public LevelRuntime Level => _level;
         public PlayerMotor Motor => _motor;
@@ -33,6 +34,10 @@ namespace WildSummit.Game
         public bool IsPaused => _paused;
         public Camera ViewCamera => _camera;
         public PlayerCameraRig CameraRig => _rig;
+        /// <summary>True while the level intro fly-over runs (input locked, HUD hidden, level timer frozen).</summary>
+        public bool IntroPlaying => _introPlaying;
+        /// <summary>Ends the intro early (same as a tap); used by tests and autoplay.</summary>
+        public void SkipIntro() { if (_introPlaying) _skipIntro = true; }
 
         private void Start()
         {
@@ -135,12 +140,49 @@ namespace WildSummit.Game
             _root.State.Set(GameState.Playing);
             _hud.SetControlsVisible(true);
             Fade(0f, 0.6f, null);
+            var intro = _level.PendingIntro;
+            if (intro != null) StartCoroutine(PlayIntro(intro, sceneName.Substring(0, 5)));
+        }
+
+        // ------------------------------------------------------------------ level intro (D-59)
+        private IEnumerator PlayIntro(WildSummit.Game.Level.LevelIntro intro, string levelId)
+        {
+            _introPlaying = true; _skipIntro = false;
+            _root.State.Set(GameState.Cutscene);
+            _root.Input.Suspended = true;
+            _hud.SetVisible(false);
+            var chapter = _root.Db.ChapterFor(Ids.LevelNumber(levelId));
+            string title = _root.L(string.IsNullOrEmpty(intro.titleKey) ? $"level.{levelId}.name" : intro.titleKey);
+            string subtitle = !string.IsNullOrEmpty(intro.subtitleKey) ? _root.L(intro.subtitleKey) : chapter != null ? _root.L(chapter.displayNameKey) : null;
+            var overlay = IntroOverlay.Build(title, subtitle, _root.L("ui.intro.skip"));
+            yield return _rig.PlayIntro(intro, () => _skipIntro);
+            if (overlay) overlay.Close();
+            _hud.SetVisible(true);
+            _root.Input.ResetAll();
+            _root.Input.Suspended = false;
+            if (_root.State.Current == GameState.Cutscene) _root.State.Set(GameState.Playing);
+            _introPlaying = false;
+        }
+
+        private static bool AnySkipInput()
+        {
+            var ts = UnityEngine.InputSystem.Touchscreen.current;
+            if (ts != null && ts.primaryTouch.press.wasPressedThisFrame) return true;
+            var ms = UnityEngine.InputSystem.Mouse.current;
+            if (ms != null && ms.leftButton.wasPressedThisFrame) return true;
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            return kb != null && kb.anyKey.wasPressedThisFrame;   // includes Android Back (Escape)
         }
 
         private void Update()
         {
             if (_root == null) return;
             _hud.Tick();
+            if (_introPlaying)
+            {
+                if (AnySkipInput()) _skipIntro = true;
+                return;   // no level simulation, timer or pause handling during the fly-over
+            }
             var f = _root.Input.Current;
 
             var kb = UnityEngine.InputSystem.Keyboard.current;
@@ -224,6 +266,7 @@ namespace WildSummit.Game
 
         private void OnAppPaused()
         {
+            if (_introPlaying) { _skipIntro = true; return; }   // leaving the app during the intro just skips it
             if (_level != null && !_level.Finished && !_level.Failed && !_paused) Pause();
         }
 

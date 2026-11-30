@@ -116,6 +116,43 @@ namespace WildSummit.Game
                 _motor.SetCameraYawTowards(_motor.WallFacingYaw, 110f * dt);
         }
 
+        // ------------------------------------------------------------------ level intro fly-over (D-59)
+        /// <summary>True while an intro camera is live.</summary>
+        public bool IntroPlaying { get; private set; }
+
+        /// <summary>
+        /// Flies a temporary camera along the intro keyframes, then blends back to the player camera.
+        /// <paramref name="skip"/> is polled every frame; returning true ends the fly-over early (with the same blend back).
+        /// </summary>
+        public IEnumerator PlayIntro(WildSummit.Game.Level.LevelIntro intro, System.Func<bool> skip, float blendBack = 1.1f)
+        {
+            IntroPlaying = true;
+            var go = new GameObject("Intro_VCam");
+            var cam = go.AddComponent<CinemachineCamera>();
+            var lens = LensSettings.Default; lens.FieldOfView = 52f; lens.NearClipPlane = 0.1f; lens.FarClipPlane = 900f;
+            cam.Lens = lens;
+            intro.Evaluate(0f, out var p0, out var l0);
+            go.transform.SetPositionAndRotation(p0, Quaternion.LookRotation((l0 - p0).normalized, Vector3.up));
+            _brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
+            cam.Priority = 100;
+            float t = 0f, d = intro.Duration;
+            while (t < d && !(skip != null && skip()))
+            {
+                yield return null;
+                t += Time.unscaledDeltaTime;
+                intro.Evaluate(t, out var p, out var l);
+                go.transform.SetPositionAndRotation(p, Quaternion.LookRotation((l - p).normalized, Vector3.up));
+            }
+            // hand back to the player camera with a smooth blend
+            _brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, blendBack);
+            cam.Priority = -1;
+            float end = Time.unscaledTime + blendBack + 0.05f;
+            while (Time.unscaledTime < end) yield return null;
+            Destroy(go);
+            _brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, 0.35f);
+            IntroPlaying = false;
+        }
+
         private void OnTeleported()
         {
             // respawn/checkpoint: snap the follow camera instead of sweeping across the level

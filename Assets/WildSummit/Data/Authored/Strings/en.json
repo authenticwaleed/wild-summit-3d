@@ -293,6 +293,34 @@
       "value": "Energy (orange bar) slowly drops. Eat food to restore it."
     },
     {
+      "key": "tut.goal",
+      "value": "See the shelter on the cliff top? The receiver is there. Follow the arrow."
+    },
+    {
+      "key": "tut.sprint",
+      "value": "Hold Run while you walk to sprint. Sprinting uses stamina."
+    },
+    {
+      "key": "tut.crouch",
+      "value": "Tap Crouch to duck under the fallen palm, or walk around it."
+    },
+    {
+      "key": "tut.jump",
+      "value": "Tap Jump to hop over the trunk and across the rocks."
+    },
+    {
+      "key": "tut.traverse",
+      "value": "Rock above blocks the way. While climbing, push the stick sideways to move along the wall."
+    },
+    {
+      "key": "tut.rest",
+      "value": "Stand on flat ground to refill your stamina before the next climb."
+    },
+    {
+      "key": "ui.intro.skip",
+      "value": "Tap to skip"
+    },
+    {
       "key": "item.food.name",
       "value": "Food"
     },

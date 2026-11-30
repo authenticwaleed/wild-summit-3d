@@ -21,6 +21,12 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## M1 step 13 — Level 1 lengthened (layout v2) + intro cinematic (2026-11-30)
+- **Done (D-59):** WS001 rebuilt as an S-shaped cove teaching one action per section, ending with a traverse, a rest ledge and a summit climb to the receiver shelter. Plus the skippable intro fly-over, guide waypoints that follow the route, and lookout fences.
+- **Bug fixed (KI-026):** tutorial prompt stuck after a mantle.
+- **Verified:** EditMode 59/59; PlayMode 33/33 (+1 explicit capture); content validator 0 issues; emulator autoplay PASS (WS001 1:06, was 0:23), intro checked on device.
+- **Next:** WS002 Fern Trail (5 markers, stream, story spots, butterflies/birds), then WS003 Moss Steps (waterfalls, alternate lines, panoramic finish).
+
 ## M1 step 12 — third person phase 2: animations + climbing (2026-11-30)
 - **Done (D-58):**
   - 15 authored animations matched to the motor speeds.

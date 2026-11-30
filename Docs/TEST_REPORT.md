@@ -148,6 +148,28 @@ New tests:
 | Replay L1 from level select | Loads; 0 errors in logcat |
 | Continue with a save on a built level | Loads the level |
 
+## Level 1 expansion (WS001 v2, 2026-11-30)
+**Automated (MCP runner):** EditMode **59/59** (job 5198cbca). PlayMode **33 passed, 1 skipped** (job 6bb2aced; the skip is the explicit-only QA capture test, which also passed when run by name, job 157391a6). Content validator: 0 issues.
+
+New or changed tests:
+
+| Test | Checks |
+|---|---|
+| `WS001_WreckedShore_CompletesFromCP0_WithToken` (rewritten) | Full v2 route: note token, supplies, crouch under the palm, trunk jump, 4 stepping stones, shelf, CP1, mantle, practice wall, traverse under the overhang, rest, summit wall, receiver, CP2, exit; rest prompt cleared after the climb-out (KI-026) |
+| `WS001_SaveAtCP1_ContinueAfterRestart_RestoresCheckpoint` (updated) | Reaches the new CP1 through the beach section; resumes at (−24, 0.9, 68); no intro on continue |
+| `Guide_FollowsRouteWaypoints_ThenObjective_AndShowsOnHud` (was Guide_PointsAtCurrentObjective) | Arrow targets the next route waypoint, then the receiver after the last waypoint |
+| `Intro_PlaysOnFreshStart_LocksInput_SkipReturnsControl` (new) | Intro on a fresh start: Cutscene state, input locked, HUD hidden, timer frozen, Rowan still; skip returns control and HUD; no intro after a retry |
+| Climbing IK + QA capture (updated) | Use the new practice wall (face z = 86) |
+
+**Emulator (API 35), debug APK 78.4 MB:**
+
+| Test | Result |
+|---|---|
+| Autoplay L1→L3 | **PASS** twice, 0 exceptions, 0 Unity errors in logcat. WS001 1:06 (was 0:23), WS002 0:34, WS003 0:22 |
+| Intro on device | Plays 10.5 s; letterbox, title and subtitle in the bar, "Tap to skip"; blends back to Rowan |
+| Screenshots of each section | Prompts, guide distances, stepping stones, fences, results 1:06 |
+| Issues found and fixed | Intro title overlapped the scene (moved into the bar); rest prompt stuck after the mantle (KI-026); the bot walked off the headland corner (fences added, which also protect players) |
+
 ## Not yet run
 - **Human playthroughs (M1-36, 5× L1→L3) on a physical phone: BLOCKED (no physical device, KI-001).** Emulator tests above are done.
 - Batch-mode reruns of the M1 suites: the interactive Editor stayed open for MCP work (one Editor per project), so M1 suites ran through the Editor's test runner. The batch command (`tools/run_unity_tests.sh`) was verified in M0.
