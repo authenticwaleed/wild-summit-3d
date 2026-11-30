@@ -51,14 +51,19 @@ namespace WildSummit.EditorTools.Art
             { "Jacket", Hex("#E2742B") }, { "JacketDark", Hex("#B85A1E") }, { "Cuff", Hex("#E9DCC0") }, { "Glove", Hex("#4A3F38") }, { "GloveTrim", Hex("#6B4B33") },
             // emissive
             { "GlowCyan", Hex("#5BC8FF") }, { "GlowFlame", Hex("#FF8A24") }, { "GlowFlameCore", Hex("#FFD65A") }, { "ScreenCyan", Hex("#7FE3FF") },
+            // signal markers 1-5 (D-61): distinct colour + shape + pole bands (never colour alone)
+            { "Mk1", Hex("#F28C28") }, { "Mk2", Hex("#F5D034") }, { "Mk3", Hex("#27C3B0") }, { "Mk4", Hex("#A06CE0") }, { "Mk5", Hex("#E5484D") },
+            { "Mk1Glow", Hex("#FFA040") }, { "Mk2Glow", Hex("#FFE45C") }, { "Mk3Glow", Hex("#4FF0DA") }, { "Mk4Glow", Hex("#C49BFF") }, { "Mk5Glow", Hex("#FF6B70") },
+            { "WaterStream", Hex("#3FB9CC") },
         };
 
         private static readonly Dictionary<string, float> Emission = new Dictionary<string, float>
         {
             { "GlowCyan", 1.6f }, { "GlowFlame", 2.2f }, { "GlowFlameCore", 2.6f }, { "ScreenCyan", 1.4f }, { "Cloud", 0.45f }, { "Snow", 0.15f },
+            { "Mk1Glow", 1.8f }, { "Mk2Glow", 1.8f }, { "Mk3Glow", 1.8f }, { "Mk4Glow", 1.8f }, { "Mk5Glow", 1.8f },
         };
 
-        private static readonly HashSet<string> Glossy = new HashSet<string> { "WaterDeep", "WaterShallow", "Metal", "MetalDark" };
+        private static readonly HashSet<string> Glossy = new HashSet<string> { "WaterDeep", "WaterShallow", "WaterStream", "Metal", "MetalDark" };
 
         private static readonly Dictionary<string, Material> Mats = new Dictionary<string, Material>();
 
@@ -122,12 +127,128 @@ namespace WildSummit.EditorTools.Art
             S("Cloud_B", Cloud(821, 4), Col.None, false);
             S("Cloud_C", Cloud(822, 6), Col.None, false);
 
+            BuildLevel2Additions(); n += 6;
             BuildArmsPrefab(); n++;
             AssetDatabase.SaveAssets();
             Debug.Log($"[WS-KIT] built {n} original low-poly prefabs in {PrefabFolder}");
         }
 
         public static void BuildAllBatch() => BatchUtil.Run("BuildProceduralKit", BuildAll);
+
+        // ------------------------------------------------------------------ Level 2 additions (D-61)
+        public const string TextureFolder = Root + "/Textures";
+
+        /// <summary>Five distinct signal markers, the marker light beam mesh and the flowing-water material.</summary>
+        public static void BuildLevel2Additions()
+        {
+            Directory.CreateDirectory(PrefabFolder); Directory.CreateDirectory(MeshFolder); Directory.CreateDirectory(MatFolder);
+            for (int i = 1; i <= 5; i++) { MaterialFor("Mk" + i); MaterialFor("Mk" + i + "Glow"); Save("SignalMarker_" + i, SignalMarkerN(i), Col.None, true); }
+            var beam = new LowPolyBuilder();
+            LowPolyShapes.Tube(beam, "Mk1", new[] { Vector3.zero, Vector3.up * 22f }, 0.32f, 0.22f, 10, false, false);
+            Save("MarkerBeam", beam, Col.None, false);
+            for (int i = 1; i <= 5; i++) BeamMaterial(i);
+            WaterFlowMaterial();
+            AssetDatabase.SaveAssets();
+        }
+
+        private static LowPolyBuilder SignalMarkerN(int i)
+        {
+            var mb = new LowPolyBuilder();
+            string flag = "Mk" + i, glow = "Mk" + i + "Glow";
+            mb.Merge(LowPolyShapes.Rock(960 + i, 0.3f, "Stone"), Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(0.7f, 0.4f, 0.7f)));
+            LowPolyShapes.Tube(mb, "WoodDark", new[] { Vector3.zero, Vector3.up * 3.2f }, 0.075f, 0.065f, 6, false, true);
+            for (int b = 0; b < i; b++)   // i cream bands on the pole: count = marker number
+            {
+                float y = 1.0f + b * 0.2f;
+                LowPolyShapes.Tube(mb, "Cream", new[] { Vector3.up * y, Vector3.up * (y + 0.09f) }, 0.09f, 0.09f, 8, false, false);
+            }
+            float top = 3.05f, bottom = 2.35f, x0 = 0.07f, mid = (top + bottom) * 0.5f;
+            Vector3 P(float x, float y) => new Vector3(x, y, 0f);
+            switch (i)
+            {
+                case 1: mb.Tri(flag, P(x0, top), P(0.95f, mid), P(x0, bottom), true); break;                                    // pennant
+                case 2: mb.Quad(flag, P(x0, top), P(0.85f, top), P(0.85f, bottom), P(x0, bottom), true); break;                  // square banner
+                case 3:                                                                                                          // swallowtail
+                    mb.Quad(flag, P(x0, top), P(0.92f, top), P(0.6f, mid), P(x0, mid), true);
+                    mb.Quad(flag, P(x0, mid), P(0.6f, mid), P(0.92f, bottom), P(x0, bottom), true);
+                    break;
+                case 4: mb.Quad(flag, P(x0, mid), P(0.5f, top + 0.12f), P(0.93f, mid), P(0.5f, bottom - 0.12f), true); break;    // diamond
+                default:                                                                                                         // disc
+                    for (int s = 0; s < 10; s++)
+                    {
+                        float a0 = s / 10f * Mathf.PI * 2f, a1 = (s + 1) / 10f * Mathf.PI * 2f;
+                        Vector3 c = P(0.5f, mid);
+                        mb.Tri(flag, c, c + new Vector3(Mathf.Cos(a1), Mathf.Sin(a1), 0) * 0.4f, c + new Vector3(Mathf.Cos(a0), Mathf.Sin(a0), 0) * 0.4f, true);
+                    }
+                    break;
+            }
+            mb.Merge(LowPolyShapes.Rock(970 + i, 0.05f, glow), Matrix4x4.TRS(Vector3.up * 3.35f, Quaternion.identity, new Vector3(0.36f, 0.42f, 0.36f)));
+            return mb;
+        }
+
+        /// <summary>Additive, unlit, transparent beam material for marker <paramref name="i"/>.</summary>
+        public static Material BeamMaterial(int i)
+        {
+            string path = $"{MatFolder}/Kit_Beam{i}.mat";
+            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            bool create = m == null;
+            if (create) m = new Material(shader);
+            if (m.shader != shader) m.shader = shader;
+            Color c = Palette["Mk" + i + "Glow"]; c.a = 0.32f;
+            m.SetColor("_BaseColor", c);
+            m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 2f);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)BlendMode.One);
+            m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One); m.SetFloat("_DstBlendAlpha", (float)BlendMode.One);
+            m.SetFloat("_ZWrite", 0f); m.SetFloat("_Cull", (float)CullMode.Off);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.renderQueue = (int)RenderQueue.Transparent;
+            if (create) AssetDatabase.CreateAsset(m, path); else EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>Glossy water with a tileable streak texture; WaterFlow scrolls it at runtime.</summary>
+        public static Material WaterFlowMaterial()
+        {
+            Directory.CreateDirectory(TextureFolder);
+            string texPath = TextureFolder + "/WaterRipple.png";
+            if (!File.Exists(texPath))
+            {
+                const int N = 128;
+                var tex = new Texture2D(N, N, TextureFormat.RGBA32, false);
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        float u = x / (float)N, v = y / (float)N, tau = Mathf.PI * 2f;
+                        float f = 0.5f + 0.5f * Mathf.Sin(tau * (6f * v + 0.45f * Mathf.Sin(tau * (u + 2f * v))));
+                        float g = 0.5f + 0.5f * Mathf.Sin(tau * (3f * v - 0.3f * Mathf.Sin(tau * (2f * u - v)) + 0.25f));
+                        float val = 0.8f + 0.2f * Mathf.Pow(f, 8f) + 0.1f * Mathf.Pow(g, 10f) + 0.03f * Mathf.Sin(tau * (3f * u + 5f * v));
+                        val = Mathf.Clamp01(val);
+                        tex.SetPixel(x, y, new Color(val, val, val, 1f));
+                    }
+                File.WriteAllBytes(texPath, tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(texPath);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(texPath);
+                ti.wrapMode = TextureWrapMode.Repeat; ti.mipmapEnabled = true; ti.filterMode = FilterMode.Bilinear; ti.sRGBTexture = true;
+                ti.SaveAndReimport();
+            }
+            string path = $"{MatFolder}/Kit_WaterFlow.mat";
+            var shader = Shader.Find("Universal Render Pipeline/Simple Lit");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            bool create = m == null;
+            if (create) m = new Material(shader);
+            m.shader = shader;
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(texPath));
+            m.SetColor("_BaseColor", Palette["WaterStream"]);
+            m.EnableKeyword("_SPECULAR_COLOR"); m.SetFloat("_SpecularHighlights", 1f);
+            m.SetColor("_SpecColor", new Color(0.6f, 0.6f, 0.6f, 1f)); m.SetFloat("_Smoothness", 0.85f);
+            m.SetFloat("_ReceiveShadows", 1f);
+            m.enableInstancing = true;
+            if (create) AssetDatabase.CreateAsset(m, path); else EditorUtility.SetDirty(m);
+            return m;
+        }
 
         public static GameObject LoadPrefab(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/{name}.prefab");
 

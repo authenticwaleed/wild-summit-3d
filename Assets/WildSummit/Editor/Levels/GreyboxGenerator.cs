@@ -21,6 +21,11 @@ namespace WildSummit.EditorTools.Levels
     [Serializable] public sealed class LayoutProp { public string id; public string prefab; public float[] pos; public float yaw; public float scale = 1f; public bool collider; }
     [Serializable] public sealed class LayoutObjective { public string id; public string kind = "Reach"; public string target; public string item; public string text; }
     [Serializable] public sealed class LayoutCapture { public string name; public float[] pos; public float[] lookAt; }
+    /// <summary>Intro fly-over keyframe (D-59): camera position, look-at point, time in seconds.</summary>
+    [Serializable] public sealed class LayoutIntroKey { public float[] pos; public float[] look; public float time; }
+    [Serializable] public sealed class LayoutIntro { public string title; public string subtitle; public LayoutIntroKey[] keys = new LayoutIntroKey[0]; }
+    /// <summary>Ambient wildlife (D-61): butterflies = flattened xyz anchors; birds = flattened xyz + radius per flock.</summary>
+    [Serializable] public sealed class LayoutAmbient { public float[] butterflies = new float[0]; public float[] birds = new float[0]; }
     [Serializable] public sealed class LayoutElement
     {
         public string id; public string type;
@@ -32,6 +37,7 @@ namespace WildSummit.EditorTools.Levels
         public int order; public string color;
         public string visual;          // art pass: sand|jungle|rock|moss|dry|cliff|soil|foliage|rail|invisible|prop:<KitPrefab> (inferred when empty)
         public float altTopFromZ;      // sand ground: local z beyond which the top turns to grass (0 = none)
+        public float flow;             // water: flow speed m/s along +x (yaw 0) or +z (yaw 90); 0 = still shimmer
     }
     [Serializable] public sealed class LevelLayout
     {
@@ -41,6 +47,8 @@ namespace WildSummit.EditorTools.Levels
         public LayoutElement[] elements = new LayoutElement[0];
         public LayoutCapture[] captures = new LayoutCapture[0];
         public LayoutProp[] props = new LayoutProp[0];
+        public LayoutIntro intro;
+        public LayoutAmbient ambient;
     }
 
     /// <summary>
@@ -95,6 +103,7 @@ namespace WildSummit.EditorTools.Levels
             var root = new GameObject(GeneratedRoot).transform;
 
             LevelDresser.ApplyEnvironment(layout.environment, root);
+            BuildIntro(layout, root);
             var surfaces = db.surfaces.Where(s => s).ToDictionary(s => s.id, s => s);
             int count = 0;
             var blocks = new List<(LayoutElement e, Vector3 pos, Vector3 size)>();
@@ -105,7 +114,7 @@ namespace WildSummit.EditorTools.Levels
                 var go = Build(e, root, surfaces, db);
                 count++;
                 if (e.type == "block") { blocks.Add((e, V(e.pos), V(e.size, Vector3.one))); blockObjects.Add(go); }
-                else if (e.type != "prompt" && e.type != "reset" && e.type != "reach")
+                else if (e.type != "prompt" && e.type != "reset" && e.type != "reach" && e.type != "waypoint" && e.type != "water")
                     avoid.Add(new LevelDresser.Avoid { Pos = V(e.pos), Radius = e.type == "exit" ? 2.6f : e.type == "checkpoint" ? 1.8f : 1.5f });
             }
             // art pass (visual only; colliders/triggers above are untouched)
@@ -116,6 +125,7 @@ namespace WildSummit.EditorTools.Levels
             if (layout.props != null) foreach (var p in layout.props) if (p.pos != null && p.pos.Length == 3) avoid.Add(new LevelDresser.Avoid { Pos = V(p.pos), Radius = 1.2f * Mathf.Max(1f, p.scale) });
             LevelDresser.BuildBackdrop(layout, root, levelBounds);
             LevelDresser.Scatter(layout, root, blocks, avoid);
+            BuildAmbient(layout, root);
 
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene, scenePath)) throw new IOException("Save failed: " + scenePath);
@@ -203,7 +213,21 @@ namespace WildSummit.EditorTools.Levels
                 {
                     var go = Empty(e.id, root, pos + Vector3.up * 1.5f, 0f);
                     var m = go.AddComponent<SignalMarker>(); m.order = e.order; m.objectiveStepId = e.objective;
-                    LevelDresser.AttachVisual("SignalBeacon", go.transform, new Vector3(0, -1.5f, 0), e.order * 47f, 1f);
+                    // distinct marker per number (shape + colour + pole bands, D-61) and a light beam shown while it is the target
+                    bool distinct = e.order >= 1 && e.order <= 5 && WildSummit.EditorTools.Art.ProceduralKit.LoadPrefab("SignalMarker_" + e.order) != null;
+                    LevelDresser.AttachVisual(distinct ? "SignalMarker_" + e.order : "SignalBeacon", go.transform, new Vector3(0, -1.5f, 0), e.order * 47f, distinct ? 1.15f : 1f);
+                    if (distinct)
+                    {
+                        var beam = LevelDresser.AttachVisual("MarkerBeam", go.transform, new Vector3(0, 2.4f, 0), 0f, 1f);
+                        if (beam != null)
+                        {
+                            beam.name = "Beam";
+                            var br = beam.GetComponent<MeshRenderer>();
+                            br.sharedMaterial = WildSummit.EditorTools.Art.ProceduralKit.BeamMaterial(e.order);
+                            br.shadowCastingMode = ShadowCastingMode.Off; br.receiveShadows = false;
+                            GameObjectUtility.SetStaticEditorFlags(beam, 0);   // toggled at runtime: never static-batched
+                        }
+                    }
                     var trig = Trigger(e.id + "_reach", root, pos + Vector3.up * 1f, size == Vector3.one ? new Vector3(4, 2.5f, 4) : size);
                     var r = trig.AddComponent<ReachTrigger>(); r.objectiveStepId = e.objective; r.tokenId = e.token; r.toastKey = e.toast;
                     return go;
@@ -227,10 +251,71 @@ namespace WildSummit.EditorTools.Levels
                     var t = go.AddComponent<TutorialPrompt>(); t.textKey = e.text; t.requiresReceiver = e.receiver;
                     return go;
                 }
+                case "waypoint":
+                {
+                    // guide-arrow route point (D-59); size.x = reach radius when given
+                    var go = Empty(e.id, root, pos, 0f);
+                    var w = go.AddComponent<GuideWaypoint>(); w.order = e.order; w.objectiveStepId = e.objective;
+                    if (e.size != null && e.size.Length == 3 && e.size[0] > 0f) w.radius = e.size[0];
+                    return go;
+                }
+                case "water":
+                {
+                    // visual water surface only (no collider): pos = surface centre, size = x/z extent; scrolling streaks (D-61)
+                    var go = Empty(e.id, root, pos, 0f);
+                    LevelDresser.Quad(go.transform, "Surface", pos, new Vector2(size.x, size.z), "WaterShallow");
+                    var surf = go.transform.Find("Surface");
+                    surf.GetComponent<MeshRenderer>().sharedMaterial = WildSummit.EditorTools.Art.ProceduralKit.WaterFlowMaterial();
+                    GameObjectUtility.SetStaticEditorFlags(surf.gameObject, 0);   // material offset animates
+                    var wf = surf.gameObject.AddComponent<WildSummit.Core.Art.WaterFlow>();
+                    float speed = Mathf.Abs(e.flow) > 0.001f ? e.flow : 0.06f;
+                    wf.velocity = Mathf.Abs(e.yaw - 90f) < 1f ? new Vector2(0f, speed) : new Vector2(speed, 0f);
+                    if (Mathf.Abs(e.flow) > 0.001f)
+                    {
+                        bool alongX = Mathf.Abs(e.yaw - 90f) >= 1f;
+                        foreach (float side in new[] { -1f, 1f })   // foam lines on both banks of a flowing stream
+                        {
+                            Vector3 fp = alongX ? pos + new Vector3(0, 0.01f, side * (size.z * 0.5f - 0.18f)) : pos + new Vector3(side * (size.x * 0.5f - 0.18f), 0.01f, 0);
+                            LevelDresser.Quad(go.transform, "Foam", fp, alongX ? new Vector2(size.x, 0.35f) : new Vector2(0.35f, size.z), "Foam");
+                        }
+                    }
+                    return go;
+                }
                 default:
                     Debug.LogWarning($"[WS-GREYBOX] unknown element type '{e.type}' ({e.id})");
                     return null;
             }
+        }
+
+        private static void BuildAmbient(LevelLayout layout, Transform root)
+        {
+            var a = layout.ambient;
+            if (a == null || ((a.butterflies == null || a.butterflies.Length < 3) && (a.birds == null || a.birds.Length < 4))) return;
+            var go = new GameObject("AmbientLife");
+            go.transform.SetParent(root, false);
+            var life = go.AddComponent<WildSummit.Core.Art.AmbientLife>();
+            var bf = new List<Vector3>();
+            for (int i = 0; a.butterflies != null && i + 2 < a.butterflies.Length; i += 3) bf.Add(new Vector3(a.butterflies[i], a.butterflies[i + 1], a.butterflies[i + 2]));
+            life.butterflyAnchors = bf.ToArray();
+            var flocks = new List<Vector4>();
+            for (int i = 0; a.birds != null && i + 3 < a.birds.Length; i += 4) flocks.Add(new Vector4(a.birds[i], a.birds[i + 1], a.birds[i + 2], a.birds[i + 3]));
+            life.birdFlocks = flocks.ToArray();
+            life.butterflyMaterials = WildSummit.EditorTools.Art.ProceduralKit.MaterialsFor(new[] { "FlowerYellow", "FlagOrange", "CyanCloth", "Paper", "Mk4" });
+            life.birdMaterial = WildSummit.EditorTools.Art.ProceduralKit.MaterialFor("WoodDark");
+        }
+
+        private static void BuildIntro(LevelLayout layout, Transform root)
+        {
+            var keys = layout.intro?.keys;
+            if (keys == null || keys.Length < 2) return;
+            var go = new GameObject("LevelIntro");
+            go.transform.SetParent(root, false);
+            var intro = go.AddComponent<LevelIntro>();
+            intro.positions = keys.Select(k => V(k.pos)).ToArray();
+            intro.lookAts = keys.Select(k => V(k.look)).ToArray();
+            intro.times = keys.Select(k => k.time).ToArray();
+            intro.titleKey = layout.intro.title;
+            intro.subtitleKey = layout.intro.subtitle;
         }
 
         private static string ItemModel(string itemId)

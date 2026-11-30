@@ -36,6 +36,7 @@ namespace WildSummit.Player
                 // Back press, which swallowed that press's down edge (emulator test 2026-11-30); the up edge still arrives.
                 raw.PausePressed |= kb.escapeKey.wasReleasedThisFrame || kb.pKey.wasPressedThisFrame;
                 raw.InventoryPressed |= kb.tabKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame;
+                raw.CrouchPressed |= kb.cKey.wasPressedThisFrame || kb.leftCtrlKey.wasPressedThisFrame;
                 if (kb.digit1Key.wasPressedThisFrame) raw.UseSlot = 0;
                 if (kb.digit2Key.wasPressedThisFrame) raw.UseSlot = 1;
                 if (kb.digit3Key.wasPressedThisFrame) raw.UseSlot = 2;

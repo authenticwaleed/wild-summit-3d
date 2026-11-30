@@ -56,6 +56,27 @@ Bots drive input only (move/look/grab/use) and run at 3× time scale. They are t
 **Bugs found on the emulator and fixed (re-verified on device):** main-menu title overlapped the first button on 20:9 screens; level-select Back button covered level 2 and Credits Back covered the text (layout rect height not synced: `UiKit.Layout`); quick-slot label wrapped as "Bandag/e"; modal cards let the menu show through (now opaque); Back never paused with predictive back enabled (D-49); Android save emitted an SELinux `link` denial on every write (Android now uses the move-based replace directly).
 **Limits:** emulator FPS (~60) uses the Mac GPU and is **not** phone performance; touch was injected with `adb input` (single-finger), so two-finger climbing feel is unverified. A physical phone test is still required (M1-36).
 
+## Third-person phase 1 (2026-11-30)
+**Automated:** EditMode **56/56** (job f545c4f9). PlayMode **30/30** (job cbb92ace). All route bots (L1–L3 climbing, mantling, pickups, save/continue, fail/retry) now run in **third person by default**. Console clean.
+
+New tests:
+
+| Test | Requirement checked |
+|---|---|
+| `ThirdPerson_MoveAndOrbitCamera_Simultaneously` | Stick + right-side look at the same time: camera turns 70–90°, player moves and runs toward the camera direction |
+| `ThirdPerson_BodyTurnsSmoothlyTowardMovement_CameraStays` | Turn is smoothed, not instant; ends facing the movement direction (±5°); camera unchanged |
+| `Crouch_TogglesHeightAndSpeed_ThenStandsUp` | Capsule < 1.3 m; speed ≈ half walk; stands back up |
+| `ThirdPerson_CameraCollision_StaysInsideTheCanyon` | Back to the cliff: camera stays in front of the rock and the follow distance shortens |
+| `ViewToggle_SwitchesFirstAndThirdPerson` | Arms hidden in third person, shown in first; choice saved |
+| `ThirdPerson_AnimatorFollowsRunAndStop` | Sprint speed reaches the Animator; returns to idle |
+
+**Rig QA:** pose captures in `Docs/QA/Captures/rowan/` (idle, walk, run, crouch idle/walk, jump, climb, mantle). The first captures were wrong because edit-mode skinning was stale; fixed by baking the pose. Skinning verified: all 604 lower-leg vertices are weighted to leg/foot bones.
+
+**Emulator (Android 15):**
+- Autoplay L1→L3 in third person: **PASS**, 0 exceptions.
+- Manual: a right-side swipe orbits the camera 90° independently of Rowan; then the joystick runs Rowan in the camera direction and he turns to face it.
+- 0 exceptions.
+
 ## Guide, map, mute, 360° movement (2026-11-30)
 **Automated:** EditMode **56/56** (job bf047d5e). PlayMode **24/24** (job 5862fabd, run with the Editor *unfocused* after the harness fix, KI-022). Console clean (the audio-listener warnings are gone).
 
@@ -101,6 +122,65 @@ New PlayMode tests:
 | Autoplay save isolation | Fresh data → only `autoplay-save/` created |
 
 **Not verified by ear (KI-021).**
+
+## Phase 2: animations + climbing, and the Continue fix (2026-11-30)
+**Automated (MCP runner):** EditMode **59/59** (job 1f00649a: +3 animation-set tests). PlayMode **32 passed, 1 skipped** (job 58599f9e; the skip is the explicit-only QA capture test, by design). Console: 0 errors / 0 warnings.
+
+New tests:
+
+| Test | Checks |
+|---|---|
+| `AllAuthoredClips_Exist_WithLengthAndLoopFlags` | 15 clips exist, correct lengths and loop flags, every clip keys the whole body |
+| `Locomotion_BlendThresholds_MatchMotorSpeeds` | idle/walk/jog/sprint at 0/1.5/3.5/5.0; all states present |
+| `BodyPrefab_HasAnimatorThirdPersonDriverAndClimbIK` | body prefab wiring |
+| `Climbing_PlantsHandsAndFeetOnWall_ThenReleasesAfterMantle` | while climbing: IK weight > 0.9, Animator in Climb, both hands within 0.25 m of the wall plane and above the chest, foot on the wall; after the mantle the IK releases |
+| `Continue_WhenSavedLevelNotBuilt_StaysSafe_AndFailedLoadReturnsToMenu` | KI-025 regression: Continue and StartLevel refuse an unbuilt level; a failed scene load returns to the main menu |
+| `QA_CaptureClimbingPoses` (explicit) | renders `Docs/QA/Captures/climb/*.png` |
+
+**Visual review:** 12 pose captures (`Docs/QA/Captures/rowan`) and 7 climbing close-ups (`Docs/QA/Captures/climb`). The first climbing captures showed the torso leaning away from the wall and the climbing camera too far back; both were fixed and re-captured.
+
+**Emulator (API 35), new debug APK:**
+
+| Test | Result |
+|---|---|
+| Autoplay L1→L3 (third person) | **PASS**, 0 exceptions (run twice) |
+| KI-025 repro: finish L3 → Main menu → Continue | Shows "More levels coming soon"; Close opens level select; 0 exceptions (before the fix: stuck loading + NullReferenceException spam) |
+| Replay L1 from level select | Loads; 0 errors in logcat |
+| Continue with a save on a built level | Loads the level |
+
+## Level 1 expansion (WS001 v2, 2026-11-30)
+**Automated (MCP runner):** EditMode **59/59** (job 5198cbca). PlayMode **33 passed, 1 skipped** (job 6bb2aced; the skip is the explicit-only QA capture test, which also passed when run by name, job 157391a6). Content validator: 0 issues.
+
+New or changed tests:
+
+| Test | Checks |
+|---|---|
+| `WS001_WreckedShore_CompletesFromCP0_WithToken` (rewritten) | Full v2 route: note token, supplies, crouch under the palm, trunk jump, 4 stepping stones, shelf, CP1, mantle, practice wall, traverse under the overhang, rest, summit wall, receiver, CP2, exit; rest prompt cleared after the climb-out (KI-026) |
+| `WS001_SaveAtCP1_ContinueAfterRestart_RestoresCheckpoint` (updated) | Reaches the new CP1 through the beach section; resumes at (−24, 0.9, 68); no intro on continue |
+| `Guide_FollowsRouteWaypoints_ThenObjective_AndShowsOnHud` (was Guide_PointsAtCurrentObjective) | Arrow targets the next route waypoint, then the receiver after the last waypoint |
+| `Intro_PlaysOnFreshStart_LocksInput_SkipReturnsControl` (new) | Intro on a fresh start: Cutscene state, input locked, HUD hidden, timer frozen, Rowan still; skip returns control and HUD; no intro after a retry |
+| Climbing IK + QA capture (updated) | Use the new practice wall (face z = 86) |
+
+**Emulator (API 35), debug APK 78.4 MB:**
+
+| Test | Result |
+|---|---|
+| Autoplay L1→L3 | **PASS** twice, 0 exceptions, 0 Unity errors in logcat. WS001 1:06 (was 0:23), WS002 0:34, WS003 0:22 |
+| Intro on device | Plays 10.5 s; letterbox, title and subtitle in the bar, "Tap to skip"; blends back to Rowan |
+| Screenshots of each section | Prompts, guide distances, stepping stones, fences, results 1:06 |
+| Issues found and fixed | Intro title overlapped the scene (moved into the bar); rest prompt stuck after the mantle (KI-026); the bot walked off the headland corner (fences added, which also protect players) |
+
+## Level 2 expansion (WS002 v2, 2026-11-30)
+**Automated (MCP runner):** EditMode **59/59** (job a96fdba7). PlayMode **34 passed, 1 skipped** (job 3bc7fc14; the skip is the explicit-only QA capture). Content validator: 0 issues.
+
+| Test | Checks |
+|---|---|
+| `WS002_FernTrail_FollowsFiveMarkers_SafeDescent_Completes` (replaces the 3-marker route) | Maze path, story note opens with **no token**, beam shown only on the current marker (1 → 2), food, log crossing without slipping, crawl under the rocks, CP1, five terraces + 1.2 m hop, step-ledge descent with **no health loss**, Sol's note, overlook climb, all 5 markers, CP2, exit, survey tag skipped |
+| `WS002_LongDrop_Hurts_StepLedgesAreSafe` (new) | 4 m drop costs > 5 health but is not fatal; the step ledges beside it cost nothing |
+
+Route-bot fixes made while building (bot-only, not gameplay): climb helpers accept a direct pull-up (mantle) on short faces; grab aim raised to 1.5 m above the standing surface; ledge hop taken from the edge. Level change from testing: the hop gap was narrowed from 1.4 m to 1.2 m to be forgiving on touch screens.
+
+**Emulator (API 35), debug APK 78.4 MB:** autoplay L1→L3 **PASS**, 0 exceptions, 0 Unity errors. WS001 1:06, **WS002 1:22** (was 0:34), WS003 0:22. Screenshots confirm: maze foliage, stream + log prompt, one beam at a time in each marker's colour, terraces, hop and drop prompts, overlook marker.
 
 ## Not yet run
 - **Human playthroughs (M1-36, 5× L1→L3) on a physical phone: BLOCKED (no physical device, KI-001).** Emulator tests above are done.

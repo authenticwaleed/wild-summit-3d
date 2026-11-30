@@ -257,6 +257,7 @@ namespace WildSummit.UI
             v.Toggle(right, L("ui.settings.sprint_button"), d => d.showSprintButton, (d, x) => d.showSprintButton = x, L);
             v.ToggleStepper(right, L("ui.settings.music"), d => d.musicOn, (d, x) => d.musicOn = x, d => d.musicVolume, (d, x) => d.musicVolume = x, L);
             v.ToggleStepper(right, L("ui.settings.sound"), d => d.soundOn, (d, x) => d.soundOn = x, d => d.sfxVolume, (d, x) => d.sfxVolume = x, L);
+            v.Toggle(right, L("ui.settings.third_person"), d => d.thirdPerson, (d, x) => d.thirdPerson = x, L);
             UiKit.Layout(UiKit.Button(col, "Close", L("ui.close"), v.Close, new Vector2(500, 96), 40, null, ButtonStyle.Primary), 96);
             v._root.SetActive(false);
             return v;
@@ -449,6 +450,7 @@ namespace WildSummit.UI
 
         /// <summary>Android Back / Escape: close the level picker or credits.</summary>
         public void CloseModals() { _levels.SetActive(false); _credits.SetActive(false); }
+        public void OpenLevels() { _levels.SetActive(true); _levels.transform.SetAsLastSibling(); }
 
         /// <summary>Shows Continue (gold, primary) when there is progress; otherwise New Expedition becomes the gold button.</summary>
         public void SetContinueVisible(bool visible)

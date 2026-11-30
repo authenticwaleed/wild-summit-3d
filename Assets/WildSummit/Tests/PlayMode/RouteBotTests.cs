@@ -32,6 +32,7 @@ namespace WildSummit.Tests.PlayMode
             GameRoot.AutoLoadMenu = false;
             GameRoot.SaveDirectoryOverride = _saveDir;
             GameRoot.PauseOnFocusLoss = false;      // results must not depend on desktop focus
+            WildSummit.Game.Level.LevelIntro.Enabled = false;   // bots start playing at once; the intro has its own test
             Application.runInBackground = true;      // keep simulating while the Editor window is in the background
             SceneManager.LoadScene("Boot");
             yield return null; yield return null;
@@ -46,6 +47,7 @@ namespace WildSummit.Tests.PlayMode
         public IEnumerator TearDown()
         {
             Time.timeScale = 1f;
+            WildSummit.Game.Level.LevelIntro.Enabled = true;
             if (_root != null) UnityEngine.Object.Destroy(_root.gameObject);
             if (EventSystem.current != null) UnityEngine.Object.Destroy(EventSystem.current.gameObject);
             GameRoot.AutoLoadMenu = true;
@@ -96,17 +98,23 @@ namespace WildSummit.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Guide_PointsAtCurrentObjective_AndShowsOnHud()
+        public IEnumerator Guide_FollowsRouteWaypoints_ThenObjective_AndShowsOnHud()
         {
             yield return StartLevel("WS001");
             EnsureRunning();
             yield return new WaitForSecondsRealtime(0.3f);
             var target = _gc.Level.GuideTarget();
             Assert.IsTrue(target.HasValue, "guide has a target");
-            var receiver = GameObject.Find("pk_receiver");
-            Assert.IsNotNull(receiver);
-            Assert.Less(Vector3.Distance(target.Value, receiver.transform.position), 1f, "first objective = recover the receiver");
+            var wp1 = GameObject.Find("wp_01");
+            Assert.IsNotNull(wp1, "route waypoints generated");
+            Assert.AreEqual(0, _gc.Level.WaypointReached, "the CP0 waypoint counts as reached at the start");
+            Assert.Less(Vector3.Distance(target.Value, wp1.transform.position), 1f, "arrow follows the route, not a straight line through the cliffs");
             Assert.IsTrue(_gc.Hud.GuideVisible, "waypoint marker visible on the HUD");
+            // near the end of the route the arrow switches to the objective itself
+            Motor.Teleport(new Vector3(0f, 12.25f, 90f), 180f);
+            yield return null; yield return null;
+            var receiver = GameObject.Find("pk_receiver");
+            Assert.Less(Vector3.Distance(_gc.Level.GuideTarget().Value, receiver.transform.position), 1f, "last waypoint passed: arrow points at the receiver");
             _root.Settings.guideMarkers = false; yield return null; yield return null;
             Assert.IsFalse(_gc.Hud.GuideVisible, "setting hides the guide");
             _root.Settings.guideMarkers = true;
@@ -146,6 +154,283 @@ namespace WildSummit.Tests.PlayMode
             Assert.IsFalse(_gc.IsPaused, "closing the map resumes");
         }
 
+        // ------------------------------------------------------------------ third person (D-57)
+        [UnityTest]
+        public IEnumerator ThirdPerson_MoveAndOrbitCamera_Simultaneously()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            Assert.IsTrue(_gc.CameraRig.ThirdPerson && _gc.Motor.ThirdPerson, "third person is the default");
+            var motor = _gc.Motor;
+            motor.Teleport(new Vector3(0f, 0.05f, 7f), 0f);
+            yield return null; yield return null;
+            Vector3 start = motor.transform.position;
+            float yaw0 = motor.ViewYaw;
+            for (int i = 0; i < 40; i++) { _bot.Move = Vector2.up; _bot.Look = new Vector2(2f, 0f); yield return null; }   // left stick + right drag together
+            _bot.Move = Vector2.zero;
+            float turned = Mathf.DeltaAngle(yaw0, motor.ViewYaw);
+            Assert.That(turned, Is.InRange(70f, 90f), "camera orbited while moving");
+            Assert.Greater(Vector3.Distance(start, motor.transform.position), 1.0f, "moved while orbiting");
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(motor.transform.eulerAngles.y, motor.ViewYaw)), 30f, "running forward = toward the camera direction");
+        }
+
+        [UnityTest]
+        public IEnumerator ThirdPerson_BodyTurnsSmoothlyTowardMovement_CameraStays()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            var motor = _gc.Motor;
+            motor.Teleport(new Vector3(0f, 0.05f, 7f), 0f);
+            yield return null; yield return null;
+            _bot.Move = Vector2.right;                    // stick right while the camera looks north
+            yield return null;
+            float firstFrame = Mathf.Abs(Mathf.DeltaAngle(motor.transform.eulerAngles.y, 90f));
+            Assert.Greater(firstFrame, 20f, "turn is smoothed, not instant");
+            float end = Time.time + 1.0f;
+            while (Time.time < end && Mathf.Abs(Mathf.DeltaAngle(motor.transform.eulerAngles.y, 90f)) > 5f) yield return null;
+            _bot.Move = Vector2.zero;
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(motor.transform.eulerAngles.y, 90f)), 5f, "body faces the movement direction");
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(motor.ViewYaw, 0f)), 0.5f, "camera did not turn");
+        }
+
+        [UnityTest]
+        public IEnumerator Crouch_TogglesHeightAndSpeed_ThenStandsUp()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            var motor = _gc.Motor;
+            var cc = motor.GetComponent<CharacterController>();
+            motor.Teleport(new Vector3(0f, 0.05f, 6f), 0f);
+            yield return new WaitForSecondsRealtime(0.2f);
+            _bot.PressCrouch(); yield return null; yield return null;
+            Assert.IsTrue(motor.Crouching, "crouched");
+            Assert.Less(cc.height, 1.3f, "capsule lowered");
+            float t0 = Time.time; Vector3 p0 = motor.transform.position;
+            while (Time.time - t0 < 0.8f) { _bot.Move = Vector2.up; yield return null; }
+            _bot.Move = Vector2.zero;
+            float speed = new Vector2(motor.transform.position.x - p0.x, motor.transform.position.z - p0.z).magnitude / (Time.time - t0);
+            Assert.That(speed, Is.InRange(1.2f, 2.2f), $"crouch speed ≈ half walk (got {speed:0.00} m/s)");
+            _bot.PressCrouch(); yield return null; yield return null;
+            Assert.IsFalse(motor.Crouching, "stood up");
+            Assert.Greater(cc.height, 1.7f, "capsule restored");
+        }
+
+        [UnityTest]
+        public IEnumerator ThirdPerson_CameraCollision_StaysInsideTheCanyon()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            var motor = _gc.Motor;
+            motor.Teleport(new Vector3(-7.2f, 0.05f, 9f), 90f);   // back to the west cliff (inner face x = -8)
+            for (int i = 0; i < 30; i++) yield return null;
+            Vector3 cam = _gc.CameraRig.Camera.transform.position;
+            Assert.Greater(cam.x, -8.0f, $"camera pulled in front of the rock wall (camera x = {cam.x:0.00})");
+            Assert.Less(Vector3.Distance(cam, motor.CameraTarget.position), 3.0f, "follow distance shortened by the wall");
+        }
+
+        [UnityTest]
+        public IEnumerator ViewToggle_SwitchesFirstAndThirdPerson()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            var arms = _gc.CameraRig.Camera.transform.Find("FirstPersonArms");
+            Assert.IsNotNull(arms, "arms exist under the camera");
+            Assert.IsFalse(arms.gameObject.activeSelf, "arms hidden in third person");
+            _gc.ToggleView(); yield return null;
+            Assert.IsFalse(_gc.CameraRig.ThirdPerson); Assert.IsFalse(_gc.Motor.ThirdPerson); Assert.IsTrue(arms.gameObject.activeSelf, "first person shows arms");
+            _gc.ToggleView(); yield return null;
+            Assert.IsTrue(_gc.CameraRig.ThirdPerson); Assert.IsTrue(_root.Settings.thirdPerson, "choice saved in settings");
+        }
+
+        [UnityTest]
+        public IEnumerator ThirdPerson_AnimatorFollowsRunAndStop()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            var motor = _gc.Motor;
+            var body = motor.GetComponentInChildren<ThirdPersonAnimator>();
+            Assert.IsNotNull(body, "Rowan body spawned");
+            motor.Teleport(new Vector3(0f, 0.05f, 5f), 0f);
+            yield return null;
+            float t0 = Time.time;
+            while (Time.time - t0 < 0.6f) { _bot.Move = Vector2.up; _bot.Sprint = true; yield return null; }
+            Assert.Greater(body.CurrentSpeed, 4f, "sprinting speed reaches the Animator");
+            Assert.Greater(body.animator.GetFloat("Speed"), 2.5f);
+            _bot.Move = Vector2.zero; _bot.Sprint = false;
+            yield return new WaitForSeconds(0.5f);
+            Assert.Less(body.animator.GetFloat("Speed"), 0.5f, "back to idle");
+        }
+
+        /// <summary>
+        /// Regression (emulator, 2026-11-30): after finishing the last built level the save points at the next level,
+        /// whose scene is not in this build. Continue must not try to load it (it hung on the loading screen with
+        /// NullReferenceExceptions); a failed scene load must fall back to the main menu.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Continue_WhenSavedLevelNotBuilt_StaysSafe_AndFailedLoadReturnsToMenu()
+        {
+            string unbuilt = null;
+            for (int n = 1; n <= Ids.LevelCount && unbuilt == null; n++) if (!_root.IsPlayable(Ids.Level(n))) unbuilt = Ids.Level(n);
+            if (unbuilt == null) Assert.Ignore("every level is built");
+            _root.Save.campaign.currentLevelId = unbuilt;
+            _root.Save.campaign.checkpoint = null;
+
+            Assert.IsFalse(_root.CanContinue, "Continue knows the saved level is not available");
+            Assert.IsFalse(_root.Continue(), "Continue declines");
+            _root.StartLevel(unbuilt, LevelEntryMode.Campaign);   // any other caller is refused too
+            for (int i = 0; i < 10; i++) yield return null;
+            Assert.AreNotEqual(GameState.Loading, _root.State.Current, "not stuck loading");
+            Assert.IsNull(UnityEngine.Object.FindAnyObjectByType<GameplayController>(), "no gameplay started");
+
+            // a scene that cannot load (here: not in the build) must bring the player back to the main menu
+            _root.StartCoroutine(_root.Flow.LoadLevel(_root.Manifest(unbuilt).sceneName));
+            float end = Time.realtimeSinceStartup + 15f;
+            while (Time.realtimeSinceStartup < end && _root.State.Current != GameState.MainMenu) yield return null;
+            Assert.AreEqual(GameState.MainMenu, _root.State.Current, "returned to the main menu");
+            Assert.AreEqual(SceneFlow.MainMenu, SceneManager.GetActiveScene().name);
+        }
+
+        /// <summary>Owner request (D-59): skippable intro fly-over on a fresh level start; never on continue or retry.</summary>
+        [UnityTest]
+        public IEnumerator Intro_PlaysOnFreshStart_LocksInput_SkipReturnsControl()
+        {
+            WildSummit.Game.Level.LevelIntro.Enabled = true;
+            _root.StartLevel("WS001", LevelEntryMode.Campaign);
+            float end = Time.realtimeSinceStartup + 30f;
+            while (Time.realtimeSinceStartup < end)
+            {
+                _gc = UnityEngine.Object.FindAnyObjectByType<GameplayController>();
+                if (_gc != null && _gc.Level != null && _gc.Level.LevelId == "WS001") break;
+                yield return null;
+            }
+            EnsureRunning();
+            yield return null; yield return null;
+            Assert.IsTrue(_gc.IntroPlaying, "intro plays on a fresh campaign start");
+            Assert.IsTrue(_gc.CameraRig.IntroPlaying, "intro camera live");
+            Assert.AreEqual(GameState.Cutscene, _root.State.Current);
+            Assert.IsTrue(_root.Input.Suspended, "player input locked during the intro");
+            Assert.IsFalse(_gc.Hud.Canvas.gameObject.activeSelf, "HUD hidden during the intro");
+            float t0 = _gc.Level.Elapsed; Vector3 p0 = Motor.transform.position;
+            _bot.Move = Vector2.up;
+            yield return new WaitForSecondsRealtime(1.0f);
+            Assert.AreEqual(t0, _gc.Level.Elapsed, 0.001f, "level timer frozen during the intro");
+            Assert.Less(Vector3.Distance(p0, Motor.transform.position), 0.05f, "Rowan does not move during the intro");
+            _bot.Move = Vector2.zero;
+
+            _gc.SkipIntro();
+            end = Time.realtimeSinceStartup + 4f;
+            while (Time.realtimeSinceStartup < end && _gc.IntroPlaying) yield return null;
+            Assert.IsFalse(_gc.IntroPlaying, "skip ends the intro (after the blend back)");
+            Assert.AreEqual(GameState.Playing, _root.State.Current);
+            Assert.IsFalse(_root.Input.Suspended, "control returned");
+            Assert.IsTrue(_gc.Hud.Canvas.gameObject.activeSelf, "HUD back");
+
+            _gc.Level.RetryFromCheckpoint(false);
+            yield return null; yield return null;
+            Assert.IsFalse(_gc.IntroPlaying, "no intro after a checkpoint retry");
+        }
+
+        // ------------------------------------------------------------------ phase 2: climbing presentation (D-58)
+        [UnityTest]
+        public IEnumerator Climbing_PlantsHandsAndFeetOnWall_ThenReleasesAfterMantle()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            var motor = _gc.Motor;
+            var ik = motor.GetComponentInChildren<ClimbIK>();
+            var body = motor.GetComponentInChildren<ThirdPersonAnimator>();
+            Assert.IsNotNull(ik, "ClimbIK on the body");
+            motor.Teleport(new Vector3(-24.5f, 2.15f, 84.8f), 0f);      // on the low ledge, facing the practice wall (face z = 86)
+            for (int i = 0; i < 10; i++) yield return null;
+            yield return Face(new Vector3(-24.5f, 3.6f, 86f));
+            _bot.Grab = true; yield return null;
+            Assert.AreEqual(MotorState.Climbing, motor.State, "grabbed the plateau face");
+            for (int i = 0; i < 4; i++) { _bot.Grab = true; _bot.Move = Vector2.up; yield return null; }   // climb a little, keep holding
+            _bot.Move = Vector2.zero;
+            for (int i = 0; i < 8; i++) { _bot.Grab = true; yield return null; }
+            Assert.AreEqual(MotorState.Climbing, motor.State, "still on the wall");
+            Assert.Greater(ik.Weight, 0.9f, "IK fully active while climbing");
+            Assert.IsTrue(body.animator.GetCurrentAnimatorStateInfo(0).IsName("Climb"), "Animator in Climb state");
+            foreach (var hand in new[] { ik.LeftHand, ik.RightHand })
+            {
+                Assert.Less(Mathf.Abs(hand.position.z - 86f), 0.25f, $"{hand.name} planted on the wall (z = {hand.position.z:0.00})");
+                Assert.Greater(hand.position.y, motor.transform.position.y + 1.2f, $"{hand.name} above the chest");
+            }
+            Assert.Less(Mathf.Abs(ik.LeftFoot.position.z - 86f), 0.35f, "foot on the wall");
+            // finish the climb: mantle onto the plateau, IK hands off
+            float end = Time.time + 8f;
+            while (Time.time < end && motor.State != MotorState.Grounded) { _bot.Grab = true; _bot.Move = Vector2.up; yield return null; }
+            _bot.Grab = false; _bot.Move = Vector2.zero;
+            Assert.AreEqual(MotorState.Grounded, motor.State, "mantled onto the plateau");
+            yield return new WaitForSeconds(0.6f);
+            Assert.Less(ik.Weight, 0.05f, "IK released after the mantle");
+        }
+
+        /// <summary>
+        /// QA evidence only (explicit, never part of the normal suite): renders close-ups of the climbing IK, the
+        /// directional climb and the mantle to Docs/QA/Captures/climb.
+        /// </summary>
+        [UnityTest, Explicit("QA capture"), Category("QACapture")]
+        public IEnumerator QA_CaptureClimbingPoses()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            Time.timeScale = 1f;
+            var motor = _gc.Motor;
+            string dir = Path.Combine(Application.dataPath, "..", "Docs", "QA", "Captures", "climb");
+            Directory.CreateDirectory(dir);
+            motor.Teleport(new Vector3(-24.5f, 2.15f, 84.8f), 0f);
+            for (int i = 0; i < 10; i++) yield return null;
+            yield return Face(new Vector3(-24.5f, 3.6f, 86f));
+            _bot.Grab = true; yield return null;
+            Assert.AreEqual(MotorState.Climbing, motor.State);
+            for (int i = 0; i < 30; i++) { _bot.Grab = true; yield return null; }
+            yield return Shot(dir, "01_hold_side", motor, new Vector3(2.4f, 1.3f, -1.1f));
+            yield return Shot(dir, "02_hold_back", motor, new Vector3(0.9f, 1.6f, -3.2f));
+            for (int i = 0; i < 12; i++) { _bot.Grab = true; _bot.Move = Vector2.up; yield return null; }
+            yield return Shot(dir, "03_climb_up_a", motor, new Vector3(2.4f, 1.3f, -1.1f));
+            for (int i = 0; i < 9; i++) { _bot.Grab = true; _bot.Move = Vector2.up; yield return null; }
+            yield return Shot(dir, "04_climb_up_b", motor, new Vector3(2.4f, 1.3f, -1.1f));
+            for (int i = 0; i < 25; i++) { _bot.Grab = true; _bot.Move = Vector2.right; yield return null; }
+            yield return Shot(dir, "05_climb_right_back", motor, new Vector3(0.9f, 1.6f, -3.2f));
+            yield return Shot(dir, "06_game_camera", motor, Vector3.zero, useGameCamera: true);
+            float end = Time.time + 6f; bool shotMantle = false;
+            while (Time.time < end && motor.State != MotorState.Grounded)
+            {
+                _bot.Grab = true; _bot.Move = Vector2.up;
+                if (!shotMantle && motor.State == MotorState.Mantling && motor.MantleProgress > 0.3f)
+                { shotMantle = true; _bot.Move = Vector2.zero; yield return Shot(dir, "07_mantle", motor, new Vector3(2.4f, 1.0f, -1.6f)); }
+                yield return null;
+            }
+            _bot.Grab = false; _bot.Move = Vector2.zero;
+            Debug.Log("[WS-CLIMBCAP] wrote captures to " + Path.GetFullPath(dir) + " mantleShot=" + shotMantle);
+        }
+
+        private static IEnumerator Shot(string dir, string name, PlayerMotor motor, Vector3 offset, bool useGameCamera = false)
+        {
+            yield return new WaitForEndOfFrame();
+            var rt = new RenderTexture(960, 720, 24);
+            Camera cam; GameObject tmp = null;
+            if (useGameCamera) cam = Camera.main;
+            else
+            {
+                tmp = new GameObject("QA_ClimbCam"); cam = tmp.AddComponent<Camera>();
+                cam.fieldOfView = 45f; cam.nearClipPlane = 0.05f;
+                Vector3 chest = motor.transform.position + Vector3.up * 1.15f;
+                cam.transform.position = motor.transform.position + offset;
+                cam.transform.LookAt(chest);
+            }
+            var prev = cam.targetTexture;
+            cam.targetTexture = rt; cam.Render(); cam.targetTexture = prev;
+            var active = RenderTexture.active; RenderTexture.active = rt;
+            var tex = new Texture2D(960, 720, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, 960, 720), 0, 0); tex.Apply();
+            RenderTexture.active = active;
+            File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
+            UnityEngine.Object.Destroy(tex); rt.Release(); UnityEngine.Object.Destroy(rt);
+            if (tmp) UnityEngine.Object.Destroy(tmp);
+        }
+
         /// <summary>The game auto-pauses when the Editor loses focus (correct app behaviour); new tests resume first.</summary>
         private void EnsureRunning() { if (_gc != null && _gc.IsPaused) _gc.Resume(); }
 
@@ -181,10 +466,10 @@ namespace WildSummit.Tests.PlayMode
 
         private void LookAt(Vector3 point, bool levelPitch = false)
         {
-            var cam = Motor.CameraPivot.position;
+            var cam = Motor.AimOrigin;
             Vector3 d = point - cam;
             float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
-            float dyaw = Mathf.DeltaAngle(Motor.transform.eulerAngles.y, yaw);
+            float dyaw = Mathf.DeltaAngle(Motor.ViewYaw, yaw);
             float pitch = levelPitch ? 0f : -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
             _bot.Look = new Vector2(dyaw, Motor.Pitch - pitch);
         }
@@ -199,7 +484,7 @@ namespace WildSummit.Tests.PlayMode
                 Vector3 p = Motor.transform.position;
                 Vector2 flat = new Vector2(target.x - p.x, target.z - p.z);
                 if (flat.magnitude <= tolerance) break;
-                LookAt(new Vector3(target.x, Motor.CameraPivot.position.y, target.z), levelPitch: true);
+                LookAt(new Vector3(target.x, Motor.AimOrigin.y, target.z), levelPitch: true);
                 _bot.Move = Vector2.up;
                 yield return null;
             }
@@ -235,7 +520,8 @@ namespace WildSummit.Tests.PlayMode
             yield return Face(wallPoint);
             _bot.Grab = true;
             yield return null;
-            Assert.AreEqual(MotorState.Climbing, Motor.State, "grab failed at " + wallPoint);
+            // a short face may be pulled up directly (mantle) instead of climbed; both are valid
+            Assert.IsTrue(Motor.State == MotorState.Climbing || Motor.State == MotorState.Mantling, $"grab failed at {wallPoint} (state {Motor.State})");
             _bot.Move = Vector2.up;
             float end = Time.time + timeout;
             while (Time.time < end && !(Motor.State == MotorState.Grounded && Motor.transform.position.y >= minY))
@@ -246,6 +532,83 @@ namespace WildSummit.Tests.PlayMode
             _bot.Move = Vector2.zero; _bot.Grab = false;
             yield return null;
             Assert.GreaterOrEqual(Motor.transform.position.y, minY, $"climb to {minY} failed; state {Motor.State}");
+        }
+
+        /// <summary>WS001 v2 beach section: crouch under the palm, jump the trunk, cross the stepping stones, stop on CP1.</summary>
+        private IEnumerator WS001_BeachToCP1()
+        {
+            yield return MoveTo(1f, 0f, 34.6f);
+            _bot.PressCrouch(); yield return null; yield return null;
+            Assert.IsTrue(Motor.Crouching, "crouched");
+            yield return MoveTo(1f, 0f, 37.6f, timeout: 10f);        // under the fallen palm (underside 1.35 m)
+            _bot.PressCrouch(); yield return null; yield return null;
+            Assert.IsFalse(Motor.Crouching, "stood up after the palm");
+            yield return MoveTo(5f, 0f, 45.6f);
+            yield return JumpTo(new Vector3(5f, 0f, 48.6f));          // trunk at z = 47
+            yield return MoveTo(-6.8f, 0f, 61.6f);
+            yield return JumpTo(new Vector3(-9.6f, 0.45f, 61.6f));
+            yield return JumpTo(new Vector3(-11.8f, 0.45f, 62.5f));
+            yield return JumpTo(new Vector3(-14.0f, 0.45f, 61.5f));
+            yield return JumpTo(new Vector3(-16.2f, 0.45f, 62.4f));
+            yield return JumpTo(new Vector3(-18.6f, 0.9f, 63f));      // up onto the shelf
+            yield return MoveTo(-24f, 0.9f, 68f);
+            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId, "CP1 before the principal challenge");
+        }
+
+        /// <summary>Run toward <paramref name="target"/> and jump at once; done when grounded within 0.6 m of it (height checked).</summary>
+        private IEnumerator JumpTo(Vector3 target, float timeout = 4f)
+        {
+            LookAt(new Vector3(target.x, Motor.AimOrigin.y, target.z), levelPitch: true);
+            yield return null;
+            _bot.Move = Vector2.up; _bot.PressJump();
+            float end = Time.time + timeout; bool left = false;
+            while (Time.time < end)
+            {
+                Vector3 p = Motor.transform.position;
+                if (Motor.State == MotorState.Airborne) left = true;
+                float d = new Vector2(target.x - p.x, target.z - p.z).magnitude;
+                LookAt(new Vector3(target.x, Motor.AimOrigin.y, target.z), levelPitch: true);
+                _bot.Move = d > 0.35f ? Vector2.up : Vector2.zero;
+                if (left && Motor.State == MotorState.Grounded && d < 0.6f) break;
+                yield return null;
+            }
+            _bot.Move = Vector2.zero;
+            yield return null;
+            var q = Motor.transform.position;
+            Assert.IsTrue(left, "never left the ground (jump did not fire)");
+            Assert.Less(new Vector2(target.x - q.x, target.z - q.z).magnitude, 0.8f, $"jump to {target} landed at {q}");
+            Assert.Greater(q.y, target.y - 0.15f, $"jump to {target} ended too low at {q}");
+        }
+
+        /// <summary>Grab, climb up until blocked, move right along the wall past <paramref name="rightUntilX"/>, then climb out on top.</summary>
+        private IEnumerator Traverse(Vector3 wallPoint, float rightUntilX, float minY, float timeout = 20f)
+        {
+            yield return Face(wallPoint);
+            _bot.Grab = true; yield return null;
+            Assert.AreEqual(MotorState.Climbing, Motor.State, "grab failed at " + wallPoint);
+            float end = Time.time + timeout;
+            // up into the traverse band (the overhang stops further progress)
+            float upEnd = Time.time + 1.2f;
+            _bot.Move = Vector2.up;
+            while (Time.time < upEnd) { Assert.AreEqual(MotorState.Climbing, Motor.State, "fell while climbing up"); yield return null; }
+            // sideways
+            _bot.Move = Vector2.right;
+            while (Time.time < end && Motor.transform.position.x < rightUntilX)
+            {
+                Assert.AreEqual(MotorState.Climbing, Motor.State, $"fell during the traverse at {Motor.transform.position} (stamina {Motor.Vitals.Stamina:0})");
+                yield return null;
+            }
+            Assert.GreaterOrEqual(Motor.transform.position.x, rightUntilX, $"traverse stalled at {Motor.transform.position}");
+            // up and over
+            _bot.Move = Vector2.up;
+            while (Time.time < end && !(Motor.State == MotorState.Grounded && Motor.transform.position.y >= minY))
+            {
+                Assert.AreNotEqual(MotorState.Airborne, Motor.State, "fell after the traverse");
+                yield return null;
+            }
+            _bot.Move = Vector2.zero; _bot.Grab = false;
+            yield return null;
+            Assert.GreaterOrEqual(Motor.transform.position.y, minY, $"climb-out after traverse failed; state {Motor.State} at {Motor.transform.position}");
         }
 
         private IEnumerator Rest(float stamina = 95f)
@@ -269,12 +632,12 @@ namespace WildSummit.Tests.PlayMode
             yield return StartLevel("WS001");
             Assert.IsFalse(Motor.Vitals.DamageEnabled, "WS001 is a safe level (no damage)");
 
+            // 1-3: wrecked camp, crew note (optional token), supplies
             yield return MoveTo(-6f, 0f, -1.7f);
             yield return Interact(new Vector3(-6f, 0.85f, -3f));
             Assert.IsTrue(_gc.Overlays.NoteOpen, "crew note opened");
             _gc.Overlays.CloseNote();
             Assert.IsTrue(_gc.Level.TokenFound, "crew note awards the optional token");
-
             yield return MoveTo(2.5f, 0f, 12.2f);
             yield return Interact(new Vector3(2.5f, 0.25f, 13f));
             yield return MoveTo(-2.5f, 0f, 14.2f);
@@ -282,21 +645,33 @@ namespace WildSummit.Tests.PlayMode
             Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Food));
             Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Bandage));
 
-            yield return MoveTo(0f, 0f, 21.2f);
-            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId, "CP1 before the principal challenge");
-            yield return Mantle(new Vector3(0f, 0.8f, 23f), 1.15f);
-            yield return MoveTo(0f, 1.2f, 29.2f);
-            yield return Climb(new Vector3(0f, 2.9f, 31f), 3.6f);
+            // 5-7: crouch under the palm, jump the trunk and the stepping stones, reach CP1
+            yield return WS001_BeachToCP1();
+            yield return MoveTo(-24f, 0.9f, 71.2f);
+            yield return Mantle(new Vector3(-24f, 1.6f, 72f), 2.0f);
 
-            yield return MoveTo(0f, 3.7f, 45.6f);
-            yield return Interact(new Vector3(0f, 4.76f, 46.8f));
+            // 8: practice wall; 9: traverse under the overhang; 10: rest + summit wall
+            yield return MoveTo(-24.5f, 2.1f, 85.2f);
+            yield return Climb(new Vector3(-24.5f, 3.6f, 86f), 5.0f);
+            yield return Rest();
+            yield return MoveTo(-20f, 5.1f, 95.2f);
+            yield return Traverse(new Vector3(-20f, 6.6f, 96f), rightUntilX: -13.4f, minY: 9.0f);
+            yield return Rest();
+            yield return MoveTo(-13f, 9.1f, 98.2f);
+            yield return Climb(new Vector3(-13f, 10.4f, 98.8f), 12.0f);
+
+            // 11: receiver at the shelter; 12: CP2 + exit
+            yield return MoveTo(-7.5f, 12.2f, 101.5f);   // east first: the plateau west of x = -10 ends at z = 99
+            yield return MoveTo(-2f, 12.2f, 90f);
+            Assert.AreNotEqual("tut.rest", _gc.Level.ActivePromptKey, "rest prompt cleared after climbing out (mantle disables trigger exits)");
+            yield return MoveTo(6f, 12.2f, 81.6f);
+            yield return MoveTo(6f, 12.2f, 80.0f, tolerance: 0.3f);   // step into the shelter, in reach of the crate
+            yield return Interact(new Vector3(6f, 13.26f, 78.8f));
             Assert.IsTrue(_gc.Level.Inventory.HasTool(Ids.Tools.Receiver), "receiver recovered");
             Assert.IsTrue(_gc.Level.Objectives.AllComplete);
-
-            yield return MoveTo(1.0f, 3.7f, 49f);
-            yield return MoveTo(0f, 3.7f, 54f);
+            yield return MoveTo(12f, 12.2f, 84.2f);
             Assert.AreEqual("CP2", _gc.Level.LastSnapshot.checkpointId);
-            yield return MoveTo(0f, 3.7f, 58f);
+            yield return MoveTo(12f, 12.2f, 92f);
             yield return WaitFinished();
 
             Assert.IsTrue(_root.Progression.IsCompleted("WS001"));
@@ -323,8 +698,7 @@ namespace WildSummit.Tests.PlayMode
             yield return StartLevel("WS001");
             yield return MoveTo(2.5f, 0f, 12.2f);
             yield return Interact(new Vector3(2.5f, 0.25f, 13f));
-            yield return MoveTo(0f, 0f, 20.2f);
-            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId);
+            yield return WS001_BeachToCP1();
             Time.timeScale = 1f;
 
             // Simulate an app restart: tear down the composition root and boot again from the same save folder.
@@ -338,11 +712,16 @@ namespace WildSummit.Tests.PlayMode
             Assert.IsTrue(_root.HasProgress, "save survived the restart");
             _bot = new ScriptedInputSource(); _root.Input.Add(_bot); _root.Keyboard.MouseEnabled = false;
 
+            WildSummit.Game.Level.LevelIntro.Enabled = true;   // a checkpoint continue must not replay the intro
             _root.Continue();
             yield return WaitForLevel("WS001");
             Assert.AreEqual(LevelEntryMode.Continue, _gc.Level.Mode);
+            Assert.IsFalse(_gc.IntroPlaying, "no intro when continuing from a checkpoint");
+            WildSummit.Game.Level.LevelIntro.Enabled = false;
             Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId, "resumed at the saved checkpoint");
-            Assert.AreEqual(19f, Motor.transform.position.z, 1.0f, "spawned at CP1");
+            Assert.AreEqual(68f, Motor.transform.position.z, 1.0f, "spawned at CP1 (z)");
+            Assert.AreEqual(-24f, Motor.transform.position.x, 1.0f, "spawned at CP1 (x)");
+            Assert.AreEqual(0.9f, Motor.transform.position.y, 0.3f, "spawned on the shelf");
             Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Food), "inventory restored from the checkpoint snapshot");
         }
 
@@ -365,47 +744,115 @@ namespace WildSummit.Tests.PlayMode
 
         // ------------------------------------------------------------------ L2
         [UnityTest]
-        public IEnumerator WS002_FernTrail_FollowsMarkers_TakesFallDamage_Completes()
+        public IEnumerator WS002_FernTrail_FollowsFiveMarkers_SafeDescent_Completes()
         {
             yield return StartLevel("WS002");
             Assert.IsTrue(Motor.Vitals.EnergyEnabled, "energy on from L2 (D-05)");
-            yield return MoveTo(0f, 0f, 6f);
-            yield return MoveTo(1.5f, 0f, 10f);
-            yield return MoveTo(2.5f, 0f, 13.5f);
-            yield return MoveTo(6f, 0f, 13.5f);
-            yield return MoveTo(7f, 0f, 18f);
-            yield return MoveTo(10f, 0f, 23f);
-            yield return MoveTo(14f, 0f, 23f);
-            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS002.OBJ.marker_1"));
+            Assert.IsTrue(_gc.Level.MarkerBeamVisible(1) && !_gc.Level.MarkerBeamVisible(2), "only the current marker shows its beam");
 
-            yield return MoveTo(10f, 0f, 25.2f);
-            yield return Interact(new Vector3(10f, 0.25f, 26f));
+            // fern maze: east of wall 1, west of wall 2 (old survey camp story note, no token), east of wall 3
+            yield return MoveTo(0f, 0f, 6f);
+            yield return MoveTo(10f, 0f, 10f);
+            yield return MoveTo(10f, 0f, 19.5f);
+            yield return MoveTo(-10f, 0f, 20f);
+            yield return MoveTo(-10f, 0f, 27f);
+            yield return MoveTo(-11.6f, 0f, 29.5f);
+            yield return Interact(new Vector3(-13f, 0.82f, 29.5f));
+            Assert.IsTrue(_gc.Overlays.NoteOpen, "story note opened");
+            _gc.Overlays.CloseNote();
+            Assert.IsFalse(_gc.Level.TokenFound, "story notes award no token (one token per level)");
+            yield return MoveTo(-10f, 0f, 30.5f);
+            yield return MoveTo(10f, 0f, 30.5f);
+            yield return MoveTo(10f, 0f, 38.5f);
+            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS002.OBJ.marker_1"));
+            Assert.IsTrue(_gc.Level.MarkerBeamVisible(2) && !_gc.Level.MarkerBeamVisible(1), "beam moves to marker 2");
+            yield return MoveTo(6.9f, 0f, 39.5f);
+            yield return Interact(new Vector3(6f, 0.25f, 39.5f));
             Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Food));
 
-            yield return MoveTo(15f, 0f, 27.2f);
-            yield return Mantle(new Vector3(15f, 0.8f, 29f), 1.15f);
-            yield return MoveTo(15f, 1.2f, 44f);
+            // stream: up the bank steps, across the fallen log, marker 2 on the north bank
+            yield return MoveTo(-8f, 0.9f, 48.6f);
+            yield return MoveTo(-8f, 0.95f, 55.4f);
+            Assert.Greater(Motor.transform.position.y, 0.8f, "crossed on the log without slipping into the stream");
+            yield return MoveTo(0f, 0.9f, 57.5f);
             Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS002.OBJ.marker_2"));
-            yield return MoveTo(15f, 1.2f, 47.2f);
-            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId);
-            yield return Mantle(new Vector3(15f, 2.0f, 49f), 2.35f);
 
-            float hp = Motor.Vitals.Health;
-            yield return MoveTo(15f, 2.4f, 59.5f);
-            yield return MoveTo(15f, 0f, 62.5f, timeout: 6f);
-            yield return new WaitForSeconds(0.5f);
-            Assert.Less(Motor.Vitals.Health, hp, "2.4 m drop costs a little health (low ledges hazard)");
-            Assert.Greater(Motor.Vitals.Health, 80f);
+            // crawl gap under the rocks, then CP1
+            yield return MoveTo(5f, 0f, 71.6f);
+            _bot.PressCrouch(); yield return null; yield return null;
+            Assert.IsTrue(Motor.Crouching);
+            yield return MoveTo(5f, 0f, 76.4f, timeout: 10f);
+            _bot.PressCrouch(); yield return null; yield return null;
+            Assert.IsFalse(Motor.Crouching, "stood up after the crawl");
+            yield return MoveTo(0f, 0f, 88.5f);
+            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId, "CP1 before the low ledges");
 
-            yield return MoveTo(-10f, 0f, 65.2f);
-            yield return Climb(new Vector3(-10f, 1.6f, 67f), 3.4f);
-            yield return MoveTo(-10f, 3.5f, 71f);
+            // terraces (low ledges): T1, T2, T3 + marker 3, T4a, ledge hop to T4b, T5 + marker 4
+            float hp0 = Motor.Vitals.Health;
+            yield return MoveTo(-10f, 0f, 90.3f);
+            yield return Climb(new Vector3(-10f, 1.0f, 91f), 1.5f);
+            yield return MoveTo(-10f, 1.6f, 96.3f);
+            yield return Climb(new Vector3(-10f, 3.1f, 97f), 3.9f);
+            yield return MoveTo(-10f, 4.0f, 102.3f);
+            yield return Climb(new Vector3(-10f, 5.5f, 103f), 5.5f);
+            yield return MoveTo(-10f, 5.6f, 106f);
+            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS002.OBJ.marker_3"));
+            yield return Rest();
+            yield return MoveTo(-10f, 5.6f, 108.3f);
+            yield return Climb(new Vector3(-10f, 7.1f, 109f), 8.1f);
+            yield return MoveTo(-1.5f, 8.2f, 112f, tolerance: 0.2f);   // take off near the edge of the 1.2 m gap (x -1..0.2)
+            yield return JumpTo(new Vector3(2.0f, 8.2f, 112f));
+            yield return MoveTo(10f, 8.2f, 116.3f);
+            yield return Climb(new Vector3(10f, 9.7f, 116.8f), 9.9f);
+            yield return MoveTo(10f, 10f, 121f);
+            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS002.OBJ.marker_4"));
+
+            // descent by the step ledges: no damage
+            yield return MoveTo(15.5f, 10f, 125f);
+            yield return MoveTo(15.5f, 8.4f, 127f);
+            yield return MoveTo(15.5f, 6.8f, 129f);
+            yield return MoveTo(15.5f, 6.0f, 131.5f);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(hp0, Motor.Vitals.Health, 0.01f, "climbing the terraces and taking the step ledges costs no health");
+
+            // upper jungle: Sol's note, fern overlook climb, marker 5, CP2, exit
+            yield return MoveTo(-0.8f, 6.0f, 131.2f);
+            yield return Interact(new Vector3(-2f, 6.82f, 132f));
+            Assert.IsTrue(_gc.Overlays.NoteOpen, "Sol's note opened");
+            _gc.Overlays.CloseNote();
+            yield return MoveTo(-19f, 6.0f, 133.3f);
+            yield return Climb(new Vector3(-19f, 7.5f, 134f), 9.4f);
+            yield return MoveTo(-19f, 9.5f, 138.6f);
             Assert.IsTrue(_gc.Level.Objectives.AllComplete);
-            yield return MoveTo(-10f, 3.5f, 73.6f);
-            yield return MoveTo(-10f, 3.5f, 75.2f);
+            yield return MoveTo(-19f, 9.5f, 141.5f);
+            Assert.AreEqual("CP2", _gc.Level.LastSnapshot.checkpointId);
+            yield return MoveTo(-19f, 9.5f, 143.4f);
             yield return WaitFinished();
             Assert.IsFalse(_gc.Level.TokenFound, "survey tag deliberately skipped");
             Assert.IsTrue(_root.Progression.IsUnlocked("WS003"));
+        }
+
+        /// <summary>Low-ledges hazard: the 4 m drop off the top terrace hurts; the step ledges beside it are safe.</summary>
+        [UnityTest]
+        public IEnumerator WS002_LongDrop_Hurts_StepLedgesAreSafe()
+        {
+            yield return StartLevel("WS002");
+            EnsureRunning();
+            Motor.Teleport(new Vector3(0f, 10.05f, 124.6f), 0f);
+            for (int i = 0; i < 10; i++) yield return null;
+            float hp = Motor.Vitals.Health;
+            yield return MoveTo(0f, 6f, 129f, timeout: 6f);
+            yield return new WaitForSeconds(0.4f);
+            Assert.Less(Motor.Vitals.Health, hp - 5f, "4 m drop costs health");
+            Assert.Greater(Motor.Vitals.Health, 40f, "but is never fatal from full health");
+            Motor.Teleport(new Vector3(15.5f, 10.05f, 124.6f), 0f);
+            for (int i = 0; i < 10; i++) yield return null;
+            hp = Motor.Vitals.Health;
+            yield return MoveTo(15.5f, 8.4f, 127f);
+            yield return MoveTo(15.5f, 6.8f, 129f);
+            yield return MoveTo(15.5f, 6.0f, 131.5f);
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual(hp, Motor.Vitals.Health, 0.01f, "step ledges (each drop <= 1.6 m) are safe");
         }
 
         // ------------------------------------------------------------------ L3

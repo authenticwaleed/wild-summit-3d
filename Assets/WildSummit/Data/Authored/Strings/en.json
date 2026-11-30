@@ -129,6 +129,14 @@
       "value": "Main menu"
     },
     {
+      "key": "ui.menu.more_coming.title",
+      "value": "More levels coming soon"
+    },
+    {
+      "key": "ui.menu.more_coming.body",
+      "value": "You've finished every level in this version. New levels are on the way! Meanwhile, replay any level to beat your best time or find the hidden tokens."
+    },
+    {
       "key": "ui.results.campaign_end",
       "value": "That's the end of the prototype levels."
     },
@@ -285,6 +293,50 @@
       "value": "Energy (orange bar) slowly drops. Eat food to restore it."
     },
     {
+      "key": "tut.goal",
+      "value": "See the shelter on the cliff top? The receiver is there. Follow the arrow."
+    },
+    {
+      "key": "tut.sprint",
+      "value": "Hold Run while you walk to sprint. Sprinting uses stamina."
+    },
+    {
+      "key": "tut.crouch",
+      "value": "Tap Crouch to duck under the fallen palm, or walk around it."
+    },
+    {
+      "key": "tut.jump",
+      "value": "Tap Jump to hop over the trunk and across the rocks."
+    },
+    {
+      "key": "tut.traverse",
+      "value": "Rock above blocks the way. While climbing, push the stick sideways to move along the wall."
+    },
+    {
+      "key": "tut.rest",
+      "value": "Stand on flat ground to refill your stamina before the next climb."
+    },
+    {
+      "key": "tut.markers",
+      "value": "Each signal marker has its own number of bands, flag shape and colour. The glowing beam shows the next one."
+    },
+    {
+      "key": "tut.stream",
+      "value": "Cross the stream on the fallen log or hop the stones. Slipping in won't hurt."
+    },
+    {
+      "key": "tut.crouch_log",
+      "value": "Crouch to crawl through the low gap under the rocks, or take the long way around."
+    },
+    {
+      "key": "tut.hop",
+      "value": "Jump the gap to the next ledge. Missing it means a painful drop."
+    },
+    {
+      "key": "ui.intro.skip",
+      "value": "Tap to skip"
+    },
+    {
       "key": "item.food.name",
       "value": "Food"
     },
@@ -394,6 +446,14 @@
     },
     {
       "key": "obj.WS002.marker_3",
+      "value": "Follow the signal to the third marker"
+    },
+    {
+      "key": "obj.WS002.marker_4",
+      "value": "Follow the signal to the fourth marker"
+    },
+    {
+      "key": "obj.WS002.marker_5",
       "value": "Reach the fern overlook marker"
     },
     {
@@ -423,6 +483,30 @@
     {
       "key": "note.WS002.survey_tag.body",
       "value": "Weather network survey tag #7. The relay path runs along the fern ridge."
+    },
+    {
+      "key": "note.WS002.survey_camp.title",
+      "value": "Old survey camp"
+    },
+    {
+      "key": "note.WS002.survey_camp.body",
+      "value": "A rusted stove and a collapsed tarp from the old weather-network survey, decades old. Fresh boot prints lead past it, uphill along the stream. Someone from the crew came this way today."
+    },
+    {
+      "key": "note.WS002.torn_map.title",
+      "value": "Torn map"
+    },
+    {
+      "key": "note.WS002.torn_map.body",
+      "value": "Half of an old network map. A dotted line climbs from the beach to a ridge marked RELAY 1. Someone has circled the fern overlook in fresh pencil."
+    },
+    {
+      "key": "note.WS002.sol_note.title",
+      "value": "Note from Sol"
+    },
+    {
+      "key": "note.WS002.sol_note.body",
+      "value": "Rowan: I planted signal markers along this trail so you can follow them with the receiver. The main bridge is down, so take the overlook route. Eat when you can. Sol"
     },
     {
       "key": "note.WS003.dry_route.title",
@@ -475,6 +559,14 @@
     {
       "key": "button.map",
       "value": "Map"
+    },
+    {
+      "key": "button.crouch",
+      "value": "Crouch"
+    },
+    {
+      "key": "ui.settings.third_person",
+      "value": "Third-person camera"
     }
   ]
 }

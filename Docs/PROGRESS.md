@@ -21,6 +21,36 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## M1 step 14 — Level 2 lengthened (layout v2) + living jungle (2026-11-30)
+- **Done (D-61):** fern maze, stream with log/stones, crawl gap, terraces with a ledge hop, safe descent, upper jungle and overlook. Plus five distinct markers with beams, moving water, butterflies and birds, and three story notes.
+- **Owner decision recorded (D-60):** a telegraphed rockfall preview trap goes into WS004 when that phase starts.
+- **Verified:** EditMode 59/59; PlayMode 34/34 (+1 explicit capture); validator 0 issues; emulator autoplay PASS (WS002 1:22, was 0:34).
+- **Next:** WS003 Moss Steps (waterfalls, alternative lines, first real challenge, panoramic finish).
+
+## M1 step 13 — Level 1 lengthened (layout v2) + intro cinematic (2026-11-30)
+- **Done (D-59):** WS001 rebuilt as an S-shaped cove teaching one action per section, ending with a traverse, a rest ledge and a summit climb to the receiver shelter. Plus the skippable intro fly-over, guide waypoints that follow the route, and lookout fences.
+- **Bug fixed (KI-026):** tutorial prompt stuck after a mantle.
+- **Verified:** EditMode 59/59; PlayMode 33/33 (+1 explicit capture); content validator 0 issues; emulator autoplay PASS (WS001 1:06, was 0:23), intro checked on device.
+- **Next:** WS002 Fern Trail (5 markers, stream, story spots, butterflies/birds), then WS003 Moss Steps (waterfalls, alternate lines, panoramic finish).
+
+## M1 step 12 — third person phase 2: animations + climbing (2026-11-30)
+- **Done (D-58):**
+  - 15 authored animations matched to the motor speeds.
+  - Climbing IK: hands and feet on the wall, stepping limb by limb; ledge grip during the mantle; low-stamina tremble.
+  - Climbing camera framing and recentre.
+- **Bug fixed (KI-025, Critical):** Continue after finishing Level 3 hung on the loading screen with NullReferenceExceptions. It now shows "More levels coming soon" and opens level select.
+- **Verified:** EditMode 59/59, PlayMode 32/32 (+1 explicit capture test); emulator autoplay PASS; KI-025 repro re-tested on the emulator.
+- **Still open:** production Rowan model (KI-020); remaining clips for later mechanics (KI-023); phone playtests (KI-001).
+
+## M1 step 11 — PUBG-style third person, phase 1 (2026-11-30)
+- **Owner plan:** smooth 360° movement + camera rotation first; animations and climbing next.
+- **Done (D-57):**
+  - Cinemachine third-person camera (default) with collision and smooth follow; first person kept as an option.
+  - Camera-relative 360° movement; body turning; sprint any direction; crouch.
+  - Prototype Rowan body with an Animator; grab/mantle from the chest; route bots pass in third person.
+- **Verified:** EditMode 56/56, PlayMode 30/30 (6 new third-person tests); emulator autoplay PASS + manual orbit/move check.
+- **Next (phase 2):** real animation set + climbing hand IK (KI-023); production Rowan model (KI-020).
+
 ## M1 step 10 — guide, map, mute, tools (2026-11-30)
 - **Owner requests:**
   - objective guide: waypoint marker + edge arrow + distance (D-54);

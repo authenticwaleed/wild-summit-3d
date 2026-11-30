@@ -78,6 +78,7 @@ namespace WildSummit.Game
             Keyboard = new KeyboardMouseSource();
             Input.Add(Keyboard);
             Flow = new SceneFlow();
+            Flow.LevelSceneFailed += _ => { PendingSession = null; ReturnToMenu(); };   // never hang on the loading screen
             Audio = gameObject.AddComponent<AudioDirector>();
             Audio.Init(database ? database.audio : null, Settings);
             var driver = gameObject.AddComponent<FrameDriver>();
@@ -141,10 +142,18 @@ namespace WildSummit.Game
             StartLevel(Ids.Level(1), LevelEntryMode.Campaign);
         }
 
-        public void Continue()
+        /// <summary>Level the Continue button resumes (the saved campaign level).</summary>
+        public string ContinueLevelId => string.IsNullOrEmpty(Save.campaign.currentLevelId) ? Ids.Level(1) : Save.campaign.currentLevelId;
+
+        /// <summary>False when the saved level is not in this build yet (every available level is finished).</summary>
+        public bool CanContinue => IsPlayable(ContinueLevelId);
+
+        /// <summary>Resumes the campaign; returns false (and does nothing) when the saved level is not built yet.</summary>
+        public bool Continue()
         {
-            string id = string.IsNullOrEmpty(Save.campaign.currentLevelId) ? Ids.Level(1) : Save.campaign.currentLevelId;
-            StartLevel(id, LevelEntryMode.Continue);
+            if (!CanContinue) return false;
+            StartLevel(ContinueLevelId, LevelEntryMode.Continue);
+            return true;
         }
 
         /// <summary>Level select: completed levels replay in isolation; the current campaign level starts fresh at CP0.</summary>
@@ -160,6 +169,7 @@ namespace WildSummit.Game
         {
             var m = Manifest(levelId);
             if (m == null) { Debug.LogError("[WS] No manifest for " + levelId); return; }
+            if (!IsPlayable(levelId)) { Debug.LogWarning("[WS] Level not available in this build: " + levelId); return; }
             PendingSession = new LevelSession { LevelId = levelId, Mode = mode };
             ResetTime();
             State.Set(GameState.Loading);

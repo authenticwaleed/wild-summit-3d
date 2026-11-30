@@ -19,7 +19,7 @@ namespace WildSummit.UI
         public RectTransform SignalRoot, SignalArrow, Controls, LeftCluster, RightCluster, LookRect, StickRect;
         public Button[] SlotButtons = new Button[4];
         public HoldButton SprintButton;
-        public System.Action OnMap;
+        public System.Action OnMap, OnToggleView;
         private RectTransform _guide, _guideArrow;
         private TextMeshProUGUI _guideLabel;
         private Image _promptBg, _toastBg;
@@ -68,6 +68,7 @@ namespace WildSummit.UI
             v.Touch.Use = v.RoundBtn(v.RightCluster, "Use", L("button.use"), th?.glyphUse, 164, new Vector2(-175, 480));
             v.SprintButton = v.RoundBtn(v.RightCluster, "Sprint", L("button.sprint"), th?.glyphRun, 140, new Vector2(-405, 345));
             v.Touch.Sprint = v.SprintButton;
+            v.Touch.Crouch = v.RoundBtn(v.RightCluster, "Crouch", L("button.crouch"), th?.glyphCrouch, 140, new Vector2(-625, 120));
 
             v.LeftCluster = UiKit.Rect(v.Controls, "LeftCluster");
 
@@ -77,6 +78,9 @@ namespace WildSummit.UI
             // map (top right, left of pause; hidden with the controls while a modal is open)
             var map = UiKit.IconButton(v.Controls, "Map", th?.glyphMap, 92, () => v.OnMap?.Invoke(), "M");
             UiKit.Place((RectTransform)map.transform, new Vector2(1, 1), new Vector2(92, 92), new Vector2(-188, -72), new Vector2(0.5f, 0.5f));
+            // camera view switch (third ↔ first person)
+            var view = UiKit.IconButton(v.Controls, "View", th?.glyphView, 92, () => v.OnToggleView?.Invoke(), "V");
+            UiKit.Place((RectTransform)view.transform, new Vector2(1, 1), new Vector2(92, 92), new Vector2(-298, -72), new Vector2(0.5f, 0.5f));
 
             // quick slots (bottom center): rounded tiles with item icon + count badge
             var slots = UiKit.Rect(safe, "Slots");

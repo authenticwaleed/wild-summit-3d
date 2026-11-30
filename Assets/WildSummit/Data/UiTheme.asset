@@ -41,6 +41,8 @@ MonoBehaviour:
   glyphSpeaker: {fileID: 21300000, guid: edd18973d93b644bab44dc1d6c458dd1, type: 3}
   glyphSpeakerOff: {fileID: 21300000, guid: d284d5b95fd5f4d10954e4447ba52244, type: 3}
   glyphArrow: {fileID: 21300000, guid: 9bf8169d98ab0458c9de18dde99b8b43, type: 3}
+  glyphCrouch: {fileID: 21300000, guid: ac5136d1b07cf49a59dec97f3bbce1b3, type: 3}
+  glyphView: {fileID: 21300000, guid: b77462f8070504ed4a328133ab6b59d6, type: 3}
   logo: {fileID: 21300000, guid: 761768a93d438484eadebf1959521d48, type: 3}
   rowanFull: {fileID: 21300000, guid: 1ff3b5ac3c3a24b938b785d036bc6c70, type: 3}
   rowanPortrait: {fileID: 21300000, guid: a035ff835ab57447e8d8f3fe341ed9ca, type: 3}

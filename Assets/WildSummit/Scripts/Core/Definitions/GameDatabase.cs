@@ -19,6 +19,8 @@ namespace WildSummit.Core.Definitions
         [Header("Presentation (art pass, D-48)")]
         [Tooltip("First-person arms prefab (FirstPersonArms component), parented to the gameplay camera.")]
         public GameObject firstPersonArms;
+        [Tooltip("Third-person body (Animator + ThirdPersonAnimator). Temporary prototype Rowan until the production model (KI-020).")]
+        public GameObject playerBody;
         [Tooltip("UI art set (shapes, glyphs, owner art). Built by Wild Summit/Art/Build UI Art.")]
         public UiTheme uiTheme;
         [Tooltip("Music + sound effects (original, synthesised). Built by Wild Summit/Audio/Build Audio Set.")]

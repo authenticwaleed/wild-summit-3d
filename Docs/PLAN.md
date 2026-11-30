@@ -176,7 +176,7 @@ P0 scope mapping (master §4: "first-person movement, climbing, touch controls, 
 **A. Systems**
 - [ ] **M2-01** Production hazard manager: Warning/Active/Cooldown, ≥ 2 s warning, audio + visual + non-color cues, safe paths, deterministic reset, pooling, physics caps, simple colliders, respawn grace.
 - [ ] **M2-02** Forecast receiver UI: upcoming type + relative direction; tremor/weather signals (rumble, reduced-motion-aware shake, optional vibration); no exact-simulation claims.
-- [ ] **M2-03** Chapter 1 hazards: water reset (L4), missing/loose planks (L5, L15), wet grip (L6, L17), swaying bridge (L7, D-26), low ceiling (L8), telegraphed rockfall (L9, L17), minor debris (L12), gusts (L14), scripted trail collapse with safe alternative (L18).
+- [ ] **M2-03** Chapter 1 hazards: water reset (L4), **rockfall preview (L4, owner D-60; needs M2-01 early)**, missing/loose planks (L5, L15), wet grip (L6, L17), swaying bridge (L7, D-26), low ceiling (L8), telegraphed rockfall (L9, L17), minor debris (L12), gusts (L14), scripted trail collapse with safe alternative (L18).
 - [ ] **M2-04** Anchors (Guide §6.7): sockets, deploy prompt, rest point, persistence, refill caches before mandatory sockets (L10), snapshot/restore, tether visual (D-06).
 - [ ] **M2-05** Full inventory panel: 4×3 slots, tools, quest pouch, use and discard (supplies only, D-31), full-inventory swap prompt, icons.
 - [ ] **M2-06** Energy/survival system per D-05 (**owner decision: ON from L2**): meter, slow drain, food +25, bounded effect, HUD, per-chapter toggle (tutorial off). M1-12 already builds the meter for L2–3. No water meter (D-36).
@@ -189,7 +189,7 @@ P0 scope mapping (master §4: "first-person movement, climbing, touch controls, 
 **B. Content**
 - [ ] **M2-12** Layouts + scenes WS004–WS018 per the per-level contract (Guide §8).
   - Per-level checklist (WS004–WS018; each line reaches VERIFIED only with LEVEL_QA evidence: bots + human normal/assist):
-    - [ ] WS004 River Bend: Cross stepping stones · Hazard: Water reset boundary · Supply: Food · Optional: Find supply crate
+    - [ ] WS004 River Bend: Cross stepping stones · Hazard: Water reset boundary · Supply: Food · Optional: Find supply crate · **+ owner add-on (D-60): short telegraphed rockfall preview stretch with a safe alcove**
     - [ ] WS005 Broken Crossing: Recover anchor and bypass collapsed bridge · Hazard: Missing planks · Supply: Anchor · Optional: Inspect wreck
     - [ ] WS006 Waterfall Wall: Climb beside falling water · Hazard: Wet grip, stamina · Supply: Food · Optional: Dry side ledge
     - [ ] WS007 Canopy Walk: Cross elevated walkway · Hazard: Swaying bridge · Supply: Bandage · Optional: Find survey tag

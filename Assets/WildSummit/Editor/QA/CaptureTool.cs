@@ -28,10 +28,10 @@ namespace WildSummit.EditorTools.QA
         {
             new Shot(L + "WS001_WreckedShore.unity", "WS001_a_beach_camp", new Vector3(1.5f, 1.7f, 6.5f), new Vector3(0f, 0.6f, -8f)),
             new Shot(L + "WS001_WreckedShore.unity", "WS001_b_inland", new Vector3(0.5f, 1.7f, -3f), new Vector3(0f, 3.5f, 40f), true),
-            new Shot(L + "WS001_WreckedShore.unity", "WS001_c_ledge_climb", new Vector3(0f, 1.7f, 20.6f), new Vector3(0f, 1.6f, 23f), true),
-            new Shot(L + "WS001_WreckedShore.unity", "WS001_d_plateau_exit", new Vector3(-1.5f, 5.4f, 36f), new Vector3(0f, 4.6f, 52f)),
+            new Shot(L + "WS001_WreckedShore.unity", "WS001_c_ledge_climb", new Vector3(-24f, 2.6f, 66f), new Vector3(-24f, 2.2f, 74f), true),
+            new Shot(L + "WS001_WreckedShore.unity", "WS001_d_plateau_exit", new Vector3(-2f, 14f, 92f), new Vector3(9f, 12.8f, 82f)),
             new Shot(L + "WS002_FernTrail.unity", "WS002_a_trail_start", new Vector3(0f, 1.7f, 1f), new Vector3(8f, 1.2f, 20f), true),
-            new Shot(L + "WS002_FernTrail.unity", "WS002_b_terraces", new Vector3(10f, 2.9f, 34f), new Vector3(-4f, 2.5f, 68f)),
+            new Shot(L + "WS002_FernTrail.unity", "WS002_b_terraces", new Vector3(14f, 9f, 86f), new Vector3(0f, 5f, 108f)),
             new Shot(L + "WS003_MossSteps.unity", "WS003_a_moss_ledges", new Vector3(1f, 1.7f, 7f), new Vector3(1f, 5f, 20f), true),
             new Shot(L + "WS003_MossSteps.unity", "WS003_b_dry_route", new Vector3(4f, 5.7f, 15f), new Vector3(7f, 7.5f, 25f)),
         };
@@ -39,15 +39,26 @@ namespace WildSummit.EditorTools.QA
         [MenuItem("Wild Summit/QA/Capture Art Pass Shots")]
         public static void CaptureArtShotsMenu() => Debug.Log(CaptureAll(ArtShots, 1600, 720));
 
-        public static string CaptureAll(IEnumerable<Shot> shots, int w, int h)
+        /// <summary>Renders the camera shots listed in a level's layout ("captures") to Docs/QA/Captures/levels.</summary>
+        public static string CaptureLayout(string levelId, int w = 1600, int h = 720)
         {
-            Directory.CreateDirectory(OutFolder);
+            var layout = JsonUtility.FromJson<WildSummit.EditorTools.Levels.LevelLayout>(File.ReadAllText($"Assets/WildSummit/Data/Authored/Layouts/{levelId}.layout.json"));
+            string scene = Directory.GetFiles("Assets/WildSummit/Scenes/Levels", levelId + "_*.unity")[0].Replace('\\', '/');
+            var shots = new List<Shot>();
+            foreach (var c in layout.captures)
+                shots.Add(new Shot(scene, levelId + "_" + c.name, new Vector3(c.pos[0], c.pos[1], c.pos[2]), new Vector3(c.lookAt[0], c.lookAt[1], c.lookAt[2])));
+            return CaptureAll(shots, w, h, "Docs/QA/Captures/levels");
+        }
+
+        public static string CaptureAll(IEnumerable<Shot> shots, int w, int h, string folder = OutFolder)
+        {
+            Directory.CreateDirectory(folder);
             var log = new List<string>();
             string open = null;
             foreach (var s in shots)
             {
                 if (open != s.Scene) { EditorSceneManager.OpenScene(s.Scene, OpenSceneMode.Single); open = s.Scene; }
-                string path = $"{OutFolder}/{s.Name}.png";
+                string path = $"{folder}/{s.Name}.png";
                 Render(s, w, h, path);
                 log.Add(path);
             }
