@@ -410,6 +410,7 @@ namespace WildSummit.Game
             _hud.SetVitals(_vitals.Health, _vitals.HealthMax, _vitals.Stamina, _vitals.StaminaMax, _vitals.Energy, _vitals.EnergyMax,
                            _vitals.EnergyEnabled, _vitals.StaminaLow && _motor.State == MotorState.Climbing);
             UpdateSignal();
+            UpdateGuide();
         }
 
         private void UpdateObjectiveHud()
@@ -445,6 +446,45 @@ namespace WildSummit.Game
             Vector3 fwd = Vector3.ProjectOnPlane(_motor.CameraPivot.forward, Vector3.up);
             float angle = Vector3.SignedAngle(fwd, to, Vector3.up);
             _hud.SetSignal(true, angle, $"{L("hud.signal")} {Mathf.RoundToInt(to.magnitude)} m");
+        }
+
+        // ------------------------------------------------------------------ objective guide (waypoint + map marker)
+        /// <summary>Where the player should go next: the current objective's target, else the exit. Hidden tokens are never shown.</summary>
+        public Vector3? GuideTarget()
+        {
+            string step = _obj.CurrentStep;
+            if (step != null)
+            {
+                foreach (var m in _markers) if (m && m.objectiveStepId == step) return m.transform.position;
+                foreach (var r in _reaches) if (r && r.objectiveStepId == step) return r.transform.position;
+                foreach (var p in _pickups) if (p && p.gameObject.activeSelf && p.objectiveStepId == step) return p.transform.position + Vector3.up * 0.3f;
+                foreach (var i in _inspects) if (i && i.objectiveStepId == step) return i.transform.position + Vector3.up * 0.3f;
+            }
+            return ExitPosition();
+        }
+
+        public Vector3? ExitPosition()
+        {
+            foreach (var e in _exits) if (e) return e.transform.position;
+            return null;
+        }
+
+        public Scene Scene => _scene;
+
+        private void UpdateGuide()
+        {
+            var cam = _host != null ? _host.ViewCamera : null;
+            bool allowed = _root.Settings.guideMarkers && !_finished && !_failed && !_noteOpen && cam != null
+                           && !(_host != null && _host.IsPaused) && !_ov.AnyModalOpen;
+            var target = allowed ? GuideTarget() : null;
+            if (target == null) { _hud.SetGuide(false, Vector2.zero, false, null); return; }
+            float dist = Vector3.Distance(_motor.transform.position, target.Value);
+            if (dist < 2.2f) { _hud.SetGuide(false, Vector2.zero, false, null); return; }
+            Vector3 vp = cam.WorldToViewportPoint(target.Value + Vector3.up * 0.6f);
+            bool behind = vp.z < 0f;
+            if (behind) { vp.x = 1f - vp.x; vp.y = 1f - vp.y; }
+            bool onScreen = !behind && vp.x > 0.07f && vp.x < 0.93f && vp.y > 0.12f && vp.y < 0.88f;
+            _hud.SetGuide(true, new Vector2(vp.x, vp.y), onScreen, Mathf.RoundToInt(dist) + " m");
         }
 
         // ------------------------------------------------------------------ test/bot helpers

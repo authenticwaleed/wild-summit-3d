@@ -21,6 +21,16 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## M1 step 10 — guide, map, mute, tools (2026-11-30)
+- **Owner requests:**
+  - objective guide: waypoint marker + edge arrow + distance (D-54);
+  - level map;
+  - quick mute + Music/Sound On-Off (D-55);
+  - glTFast + Blender installed and verified (D-56);
+  - 360° movement proven by test (it was already analog).
+- **Third-person camera postponed** by the owner (design + estimate given: about 7–12 working days for the camera system, plus a production Rowan).
+- **Tests:** EditMode 56/56, PlayMode 24/24 (focus-robust harness); emulator checks of mute, guide and map, 0 exceptions.
+
 ## M1 step 9 — UI polish, art pack, audio (2026-11-30)
 - **UI polish (D-51):** UiTheme (generated kit + owner HD art), live 3D menu backdrop with Rowan render and logo, restyled HUD/touch/modals/settings/level picker. Device bugs found and fixed (TMP outline on hidden panels; Back on menu panels).
 - **Art pack (D-53):** inspected 107 files; integrated 7 item icons, 5 glyphs, logo, 7 chapter cards. GLBs blocked on tooling (KI-018). HD Rowan masters missing (KI-019). Production Rowan research done (`ASSET_INTEGRATION_REPORT.md` §7).

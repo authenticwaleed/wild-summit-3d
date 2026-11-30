@@ -10,7 +10,7 @@ Section numbers follow the 12 tasks in the request. Tasks 4 and 5 (icons, logo, 
 | Art pack located & inspected | ✅ 107 files (2 character GLBs, 34 animation GLBs, 23 environment GLBs, 45 UI PNGs), plus registers, previews and generator source |
 | UI integration (icons, logo, chapter cards, HUD, menu) | ✅ Done and verified on the Android emulator |
 | HD inventory + hazard icons | ✅ Items shown in quick slots. Hazard icons are imported, but the hazard forecast UI arrives with the first hazard level (L9, M2) |
-| 3D character / animations / environment GLBs | ⛔ **Not importable yet.** Unity has no glTF importer and Blender is not installed (owner approval needed, §6) |
+| 3D character / animations / environment GLBs | ✅ Tools installed (glTFast 6.21.0, Blender 5.3.0). Prototype Rowan + arms import correctly into a staging folder; not used in the game (third-person camera postponed) |
 | Production Rowan | ⛔ Pack GLB is a blocky prototype, far from the HD reference (§11). Image-to-3D research done (§7) |
 | Audio (owner request) | ✅ Original synthesised music, ambience and SFX; plays on device |
 | Gameplay + 100 levels preserved | ✅ EditMode 56/56, PlayMode 20/20, content validator 0 errors, emulator autoplay L1→L3 PASS |

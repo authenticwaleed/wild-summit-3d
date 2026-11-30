@@ -34,6 +34,11 @@ namespace WildSummit.UI
         private GameObject _note; private TextMeshProUGUI _noteTitle, _noteBody; public Action OnNoteClosed;
         // settings
         public SettingsView Settings;
+        // quick mute (pause card) + map
+        private Button _pauseMute;
+        public Action OnToggleMute;
+        private GameObject _map; private RawImage _mapImage; private RectTransform _mapMarks;
+        public Action OnMapClosed;
 
         public Overlays(Func<string, string> localize) { L = localize; }
 
@@ -52,6 +57,8 @@ namespace WildSummit.UI
             UiKit.Layout(UiKit.Button(col, "Retry", L("ui.pause.retry"), () => o.OnRetry?.Invoke(), new Vector2(620, 100), 38, null, ButtonStyle.Secondary, th?.glyphFlag), 100);
             UiKit.Layout(UiKit.Button(col, "Settings", L("ui.pause.settings"), () => o.OnPauseSettings?.Invoke(), new Vector2(620, 100), 38, null, ButtonStyle.Secondary, th?.glyphGear), 100);
             UiKit.Layout(UiKit.Button(col, "Quit", L("ui.pause.quit"), () => o.OnQuit?.Invoke(), new Vector2(620, 100), 38, null, ButtonStyle.Secondary, th?.glyphBack), 100);
+            o._pauseMute = UiKit.IconButton(card, "Mute", th?.glyphSpeaker, 84, () => o.OnToggleMute?.Invoke(), "♪");
+            UiKit.Place((RectTransform)o._pauseMute.transform, new Vector2(1f, 1f), new Vector2(84, 84), new Vector2(-58, -58), new Vector2(0.5f, 0.5f));
             o._pause.SetActive(false);
 
             // fail
@@ -97,6 +104,34 @@ namespace WildSummit.UI
             UiKit.Layout(UiKit.Button(col, "Close", L("ui.close"), () => { o._note.SetActive(false); o.OnNoteClosed?.Invoke(); }, new Vector2(500, 96), 38, null, ButtonStyle.Primary), 96);
             o._note.SetActive(false);
 
+            // map (top-down render + markers + legend)
+            card = UiKit.Modal(root, "Map", new Vector2(1240, 860), out o._map);
+            var mt = UiKit.Title(card, "Title", L("ui.map.title"), 54, UiPalette.Gold);
+            UiKit.Place(mt.rectTransform, new Vector2(0.5f, 1f), new Vector2(600, 80), new Vector2(0, -24), new Vector2(0.5f, 1f));
+            var frame = UiKit.Panel(card, "Frame", new Color(0.02f, 0.06f, 0.11f, 1f), 24f);
+            UiKit.Place(frame.rectTransform, new Vector2(0f, 0f), new Vector2(700, 700), new Vector2(40, 40), new Vector2(0f, 0f));
+            var clip = UiKit.Panel(frame.transform, "Clip", Color.white, 20f); UiKit.Stretch(clip.rectTransform, 8, 8, 8, 8);
+            if (th != null) clip.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            var rawGo = new GameObject("Image", typeof(RectTransform), typeof(RawImage)); rawGo.transform.SetParent(clip.transform, false);
+            o._mapImage = rawGo.GetComponent<RawImage>(); o._mapImage.raycastTarget = false; UiKit.Stretch(o._mapImage.rectTransform);
+            o._mapMarks = UiKit.Stretch(UiKit.Rect(clip.transform, "Marks"));
+            var legend = UiKit.Rect(card, "Legend");
+            UiKit.Place(legend, new Vector2(1f, 1f), new Vector2(420, 360), new Vector2(-40, -140), new Vector2(1f, 1f));
+            void LegendRow(int i, Sprite s, Color c, string text)
+            {
+                var ic = UiKit.Icon(legend, "Icon" + i, s, 46, c);
+                UiKit.Place(ic.rectTransform, new Vector2(0f, 1f), new Vector2(46, 46), new Vector2(10, -10 - i * 76), new Vector2(0f, 1f));
+                var tx = UiKit.Text(legend, "Text" + i, text, 34, UiPalette.Cream, TextAlignmentOptions.MidlineLeft);
+                UiKit.Place(tx.rectTransform, new Vector2(0f, 1f), new Vector2(330, 56), new Vector2(76, -5 - i * 76), new Vector2(0f, 1f));
+            }
+            LegendRow(0, th?.glyphArrow, UiPalette.StaminaCyan, L("ui.map.you"));
+            LegendRow(1, th?.glyphDiamond, UiPalette.Gold, L("ui.map.objective"));
+            LegendRow(2, th?.glyphFlag, UiPalette.Cream, L("ui.map.checkpoint"));
+            LegendRow(3, th?.glyphStar, UiPalette.Gold, L("ui.map.exit"));
+            var mclose = UiKit.Button(card, "Close", L("ui.close"), () => o.HideMap(), new Vector2(420, 96), 40, null, ButtonStyle.Primary);
+            UiKit.Place((RectTransform)mclose.transform, new Vector2(1f, 0f), new Vector2(420, 96), new Vector2(-40, 40), new Vector2(1f, 0f));
+            o._map.SetActive(false);
+
             // settings
             o.Settings = SettingsView.Build(root, L);
 
@@ -120,7 +155,40 @@ namespace WildSummit.UI
             return o;
         }
 
-        public bool AnyModalOpen => _pause.activeSelf || _fail.activeSelf || _results.activeSelf || _confirm.activeSelf || _note.activeSelf || Settings.IsOpen;
+        public bool AnyModalOpen => _pause.activeSelf || _fail.activeSelf || _results.activeSelf || _confirm.activeSelf || _note.activeSelf || Settings.IsOpen || (_map != null && _map.activeSelf);
+        public bool MapOpen => _map != null && _map.activeSelf;
+
+        public void SetMuted(bool muted) => UiKit.SetIcon(_pauseMute, UiKit.Theme == null ? null : muted ? UiKit.Theme.glyphSpeakerOff : UiKit.Theme.glyphSpeaker);
+
+        /// <summary>Shows the level map. UVs are 0..1 over the rendered area (x → right, z → up).</summary>
+        public void ShowMap(Texture tex, Vector2 playerUv, float playerYawDeg, Vector2? targetUv, IList<Vector2> checkpointUvs, Vector2? exitUv)
+        {
+            for (int i = _mapMarks.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(_mapMarks.GetChild(i).gameObject);
+            _mapImage.texture = tex;
+            var th = UiKit.Theme;
+            void Mark(Sprite s, Vector2 uv, float size, Color c, float rot = 0f)
+            {
+                var m = UiKit.Icon(_mapMarks, "Mark", s, size, c);
+                m.rectTransform.anchorMin = m.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(uv.x), Mathf.Clamp01(uv.y));
+                m.rectTransform.anchoredPosition = Vector2.zero;
+                m.rectTransform.localRotation = Quaternion.Euler(0, 0, rot);
+                UiKit.DropShadow(m, 3f, 0.6f);
+            }
+            if (checkpointUvs != null) foreach (var cp in checkpointUvs) Mark(th?.glyphFlag, cp, 40, UiPalette.Cream);
+            if (exitUv.HasValue) Mark(th?.glyphStar, exitUv.Value, 50, UiPalette.Gold);
+            if (targetUv.HasValue) Mark(th?.glyphDiamond, targetUv.Value, 46, UiPalette.Gold);
+            Mark(th?.glyphArrow, playerUv, 50, UiPalette.StaminaCyan, -playerYawDeg);
+            _map.SetActive(true);
+            _map.transform.SetAsLastSibling();
+        }
+
+        public void HideMap()
+        {
+            if (_map == null || !_map.activeSelf) return;
+            _map.SetActive(false);
+            _mapImage.texture = null;
+            OnMapClosed?.Invoke();
+        }
 
         public void ShowPause(bool show) => _pause.SetActive(show);
         public void ShowFail(string cause) { _failCause.text = cause; _fail.SetActive(true); }
@@ -155,6 +223,7 @@ namespace WildSummit.UI
         public void CloseAll()
         {
             _pause.SetActive(false); _fail.SetActive(false); _results.SetActive(false); _confirm.SetActive(false); _note.SetActive(false); Settings.Close();
+            if (_map != null && _map.activeSelf) HideMap();
         }
     }
 
@@ -171,11 +240,11 @@ namespace WildSummit.UI
         public static SettingsView Build(Transform canvas, Func<string, string> L)
         {
             var v = new SettingsView();
-            var card = UiKit.Modal(canvas, "Settings", new Vector2(1560, 700), out v._root);
+            var card = UiKit.Modal(canvas, "Settings", new Vector2(1560, 810), out v._root);
             var col = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(col, 12, 34);
             UiKit.Layout(UiKit.Title(col, "Title", L("ui.settings.title"), 56, UiPalette.Gold), 80);
-            // two columns of four rows each (fits short 20:9 screens without scrolling)
-            var grid = UiKit.Rect(col, "Grid"); UiKit.Layout(grid, 4 * 96 + 3 * 10);
+            // two columns (fits short 20:9 screens without scrolling)
+            var grid = UiKit.Rect(col, "Grid"); UiKit.Layout(grid, 5 * 96 + 4 * 10);
             var left = UiKit.Rect(grid, "Left"); left.anchorMin = new Vector2(0, 0); left.anchorMax = new Vector2(0.5f, 1); left.offsetMin = Vector2.zero; left.offsetMax = new Vector2(-10, 0);
             var right = UiKit.Rect(grid, "Right"); right.anchorMin = new Vector2(0.5f, 0); right.anchorMax = new Vector2(1, 1); right.offsetMin = new Vector2(10, 0); right.offsetMax = Vector2.zero;
             UiKit.VerticalLayout(left, 10, 0); UiKit.VerticalLayout(right, 10, 0);
@@ -183,10 +252,11 @@ namespace WildSummit.UI
             v.Toggle(left, L("ui.settings.invert_y"), d => d.invertY, (d, x) => d.invertY = x, L);
             v.Toggle(left, L("ui.settings.toggle_grab"), d => d.toggleGrab, (d, x) => d.toggleGrab = x, L);
             v.Toggle(left, L("ui.settings.left_handed"), d => d.leftHanded, (d, x) => d.leftHanded = x, L);
+            v.Toggle(left, L("ui.settings.guide"), d => d.guideMarkers, (d, x) => d.guideMarkers = x, L);
             v.Stepper(right, L("ui.settings.button_scale"), d => d.buttonScale, (d, x) => d.buttonScale = x, 0.75f, 1.5f, 0.05f);
             v.Toggle(right, L("ui.settings.sprint_button"), d => d.showSprintButton, (d, x) => d.showSprintButton = x, L);
-            v.Stepper(right, L("ui.settings.music"), d => d.musicVolume, (d, x) => d.musicVolume = x, 0f, 1f, 0.1f);
-            v.Stepper(right, L("ui.settings.sound"), d => d.sfxVolume, (d, x) => d.sfxVolume = x, 0f, 1f, 0.1f);
+            v.ToggleStepper(right, L("ui.settings.music"), d => d.musicOn, (d, x) => d.musicOn = x, d => d.musicVolume, (d, x) => d.musicVolume = x, L);
+            v.ToggleStepper(right, L("ui.settings.sound"), d => d.soundOn, (d, x) => d.soundOn = x, d => d.sfxVolume, (d, x) => d.sfxVolume = x, L);
             UiKit.Layout(UiKit.Button(col, "Close", L("ui.close"), v.Close, new Vector2(500, 96), 40, null, ButtonStyle.Primary), 96);
             v._root.SetActive(false);
             return v;
@@ -225,6 +295,35 @@ namespace WildSummit.UI
             _refresh.Add(Refresh);
         }
 
+        /// <summary>On/Off switch + volume stepper in one row (Music / Sound effects).</summary>
+        private void ToggleStepper(RectTransform col, string label, Func<SettingsData, bool> getOn, Action<SettingsData, bool> setOn,
+                                   Func<SettingsData, float> get, Action<SettingsData, float> set, Func<string, string> L)
+        {
+            var row = Row(col, label);
+            var lbl = row.Find("Label") as RectTransform;
+            if (lbl != null) lbl.offsetMax = new Vector2(-500, -4);
+            var tg = UiKit.Button(row, "Toggle", "", null, new Vector2(140, 76), 32);
+            UiKit.Place((RectTransform)tg.transform, new Vector2(1, 0.5f), new Vector2(140, 76), new Vector2(-344, 0), new Vector2(1, 0.5f));
+            var value = UiKit.Title(row, "Value", "", 34, UiPalette.Gold, 0.1f);
+            UiKit.Place(value.rectTransform, new Vector2(1, 0.5f), new Vector2(110, 76), new Vector2(-114, 0), new Vector2(1, 0.5f));
+            void Refresh()
+            {
+                if (_data == null) return;
+                bool on = getOn(_data);
+                UiKit.SetLabel(tg, on ? L("ui.on") : L("ui.off"));
+                UiKit.SetStyle(tg, on ? ButtonStyle.Primary : ButtonStyle.Secondary);
+                value.text = Mathf.RoundToInt(get(_data) * 100f) + "%";
+                value.alpha = on ? 1f : 0.45f;
+            }
+            tg.onClick.AddListener(() => { if (_data == null) return; setOn(_data, !getOn(_data)); Refresh(); OnChanged?.Invoke(_data); });
+            void Change(float d) { if (_data == null) return; set(_data, Mathf.Clamp01(Mathf.Round((get(_data) + d) * 10f) / 10f)); Refresh(); OnChanged?.Invoke(_data); }
+            var minus = UiKit.Button(row, "Minus", "-", () => Change(-0.1f), new Vector2(90, 76), 46);
+            UiKit.Place((RectTransform)minus.transform, new Vector2(1, 0.5f), new Vector2(90, 76), new Vector2(-234, 0), new Vector2(1, 0.5f));
+            var plus = UiKit.Button(row, "Plus", "+", () => Change(0.1f), new Vector2(90, 76), 46);
+            UiKit.Place((RectTransform)plus.transform, new Vector2(1, 0.5f), new Vector2(90, 76), new Vector2(-14, 0), new Vector2(1, 0.5f));
+            _refresh.Add(Refresh);
+        }
+
         private static RectTransform Row(RectTransform col, string label)
         {
             var bg = UiKit.Panel(col, label, new Color(1f, 1f, 1f, 0.05f), 18f);
@@ -254,8 +353,9 @@ namespace WildSummit.UI
         private Button _new;
         private GameObject _levels; private RectTransform _levelList;
         private GameObject _credits;
+        private Button _mute;
         private Func<string, string> L;
-        public Action OnContinue, OnNewExpedition, OnSettings;
+        public Action OnContinue, OnNewExpedition, OnSettings, OnToggleMute;
         public Action<string> OnLevelChosen;
 
         public static MainMenuView Build(Func<string, string> L)
@@ -313,6 +413,10 @@ namespace WildSummit.UI
             UiKit.Layout(UiKit.Button(col, "Settings", L("ui.menu.settings"), () => v.OnSettings?.Invoke(), new Vector2(600, 92), 38, null, ButtonStyle.Secondary, th?.glyphGear), 92);
             UiKit.Layout(UiKit.Button(col, "Credits", L("ui.menu.credits"), () => v._credits.SetActive(true), new Vector2(600, 92), 38, null, ButtonStyle.Secondary, th?.glyphStar), 92);
 
+            // quick mute (top right)
+            v._mute = UiKit.IconButton(content, "Mute", th?.glyphSpeaker, 96, () => v.OnToggleMute?.Invoke(), "♪");
+            UiKit.Place((RectTransform)v._mute.transform, new Vector2(1f, 1f), new Vector2(96, 96), new Vector2(-72, -60), new Vector2(0.5f, 0.5f));
+
             // level select (scrollable list of tiles)
             var card = UiKit.Modal(v.Canvas.transform, "LevelSelect", new Vector2(1200, 880), out v._levels);
             var lc = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(lc, 14, 36);
@@ -340,6 +444,8 @@ namespace WildSummit.UI
         }
 
         public bool AnyModalOpen => (_levels != null && _levels.activeSelf) || (_credits != null && _credits.activeSelf);
+
+        public void SetMuted(bool muted) => UiKit.SetIcon(_mute, UiKit.Theme == null ? null : muted ? UiKit.Theme.glyphSpeakerOff : UiKit.Theme.glyphSpeaker);
 
         /// <summary>Android Back / Escape: close the level picker or credits.</summary>
         public void CloseModals() { _levels.SetActive(false); _credits.SetActive(false); }

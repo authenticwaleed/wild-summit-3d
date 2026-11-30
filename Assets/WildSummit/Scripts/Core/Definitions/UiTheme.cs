@@ -39,6 +39,9 @@ namespace WildSummit.Core.Definitions
         public Sprite glyphInventory;
         public Sprite glyphCold;
         public Sprite glyphHeat;
+        public Sprite glyphSpeaker;
+        public Sprite glyphSpeakerOff;
+        public Sprite glyphArrow;       // navigation pointer (points up)
 
         [Header("Owner art (from the provided references)")]
         public Sprite logo;             // owner art pack 2026-11-30 (DejaVu Sans Bold lettering)

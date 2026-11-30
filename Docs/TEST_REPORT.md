@@ -56,6 +56,30 @@ Bots drive input only (move/look/grab/use) and run at 3× time scale. They are t
 **Bugs found on the emulator and fixed (re-verified on device):** main-menu title overlapped the first button on 20:9 screens; level-select Back button covered level 2 and Credits Back covered the text (layout rect height not synced: `UiKit.Layout`); quick-slot label wrapped as "Bandag/e"; modal cards let the menu show through (now opaque); Back never paused with predictive back enabled (D-49); Android save emitted an SELinux `link` denial on every write (Android now uses the move-based replace directly).
 **Limits:** emulator FPS (~60) uses the Mac GPU and is **not** phone performance; touch was injected with `adb input` (single-finger), so two-finger climbing feel is unverified. A physical phone test is still required (M1-36).
 
+## Guide, map, mute, 360° movement (2026-11-30)
+**Automated:** EditMode **56/56** (job bf047d5e). PlayMode **24/24** (job 5862fabd, run with the Editor *unfocused* after the harness fix, KI-022). Console clean (the audio-listener warnings are gone).
+
+New PlayMode tests:
+
+| Test | What it checks |
+|---|---|
+| `Movement_AnalogStick_MovesAtAnyAngle_360` | Stick at 45°/135°/225°/300° moves within 6° of that angle |
+| `Guide_PointsAtCurrentObjective_AndShowsOnHud` | Targets the receiver in WS001; the setting hides it |
+| `QuickMute_SilencesMusic_AndRestores` | Music volume drops to 0 and comes back |
+| `Map_OpensWithRender_AndClosingResumes` | Map opens with a render; closing resumes the game |
+
+**Emulator (API 35):**
+
+| Check | Result |
+|---|---|
+| Menu mute | Icon changes to muted; `settings.json` saves `musicOn/soundOn: false` |
+| Guide in WS001 | Gold marker "47 m" over the shelter |
+| Map | Top-down render with you / objective / checkpoints / exit + legend; Close resumes play |
+| Pause screen | Mute button present |
+| Exceptions | 0 throughout |
+
+**Tool verification:** glTFast imports `Rowan_FullBody.glb` (GltfImporter: 15,372 tris, 51 bones, 19 clips) and the arms (4,704 tris, 16 clips). Blender 5.3.0 headless import: 51 bones, 19 actions.
+
 ## UI polish + art pack + audio (2026-11-30)
 **Automated (MCP runner):** EditMode **56/56** (job b3258775: +2 audio tests), PlayMode **20/20** (job 1c835cca: +2 UI regression tests, +1 audio walk/jump test). Console: 0 errors / 0 warnings.
 **Bugs found and fixed:**

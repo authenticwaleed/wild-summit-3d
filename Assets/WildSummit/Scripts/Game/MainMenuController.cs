@@ -26,6 +26,9 @@ namespace WildSummit.Game
             _ov.Settings.OnChanged = s => _root.ApplySettings();
 
             _view.SetContinueVisible(_root.HasProgress);
+            _view.SetMuted(_root.Muted);
+            _view.OnToggleMute = () => { _root.ToggleMute(); _view.SetMuted(_root.Muted); };
+            _ov.Settings.OnClosed = () => _view.SetMuted(_root.Muted);
             _view.OnContinue = _root.Continue;
             _view.OnNewExpedition = () =>
             {

@@ -38,6 +38,9 @@ MonoBehaviour:
   glyphInventory: {fileID: 21300000, guid: db71ecfe7572740f3903dd9917384ebe, type: 3}
   glyphCold: {fileID: 21300000, guid: 199b02aa1ce20479f9b3f7c28afaef43, type: 3}
   glyphHeat: {fileID: 21300000, guid: d8fec65ea35394e1c885ec06d2c2da94, type: 3}
+  glyphSpeaker: {fileID: 21300000, guid: edd18973d93b644bab44dc1d6c458dd1, type: 3}
+  glyphSpeakerOff: {fileID: 21300000, guid: d284d5b95fd5f4d10954e4447ba52244, type: 3}
+  glyphArrow: {fileID: 21300000, guid: 9bf8169d98ab0458c9de18dde99b8b43, type: 3}
   logo: {fileID: 21300000, guid: 761768a93d438484eadebf1959521d48, type: 3}
   rowanFull: {fileID: 21300000, guid: 1ff3b5ac3c3a24b938b785d036bc6c70, type: 3}
   rowanPortrait: {fileID: 21300000, guid: a035ff835ab57447e8d8f3fe341ed9ca, type: 3}

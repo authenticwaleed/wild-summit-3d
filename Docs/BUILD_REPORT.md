@@ -2,6 +2,11 @@
 
 Status: IN PROGRESS · Last updated 2026-11-30 (M1)
 
+## Guide/map/mute build (2026-11-30)
+Debug APK: Succeeded, 0 errors / 0 warnings, **72.2 MB** (development build). Installed and checked on the emulator (TEST_REPORT).
+
+**Size correction:** the debug APK ranged from 72 to 94 MB across today's builds. Those sizes are dominated by the development `libil2cpp.so`; the release-config APK measured 41.0 MB.
+
 ## UI polish + audio builds (2026-11-30)
 | Build | Result | Size |
 |---|---|---|

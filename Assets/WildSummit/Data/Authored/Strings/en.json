@@ -162,7 +162,7 @@
     },
     {
       "key": "ui.settings.music",
-      "value": "Music volume"
+      "value": "Music"
     },
     {
       "key": "ui.settings.sound",
@@ -439,6 +439,42 @@
     {
       "key": "ui.menu.done",
       "value": "done"
+    },
+    {
+      "key": "ui.on",
+      "value": "On"
+    },
+    {
+      "key": "ui.off",
+      "value": "Off"
+    },
+    {
+      "key": "ui.settings.guide",
+      "value": "Guide arrows"
+    },
+    {
+      "key": "ui.map.title",
+      "value": "Map"
+    },
+    {
+      "key": "ui.map.you",
+      "value": "You"
+    },
+    {
+      "key": "ui.map.objective",
+      "value": "Objective"
+    },
+    {
+      "key": "ui.map.checkpoint",
+      "value": "Checkpoint"
+    },
+    {
+      "key": "ui.map.exit",
+      "value": "Exit"
+    },
+    {
+      "key": "button.map",
+      "value": "Map"
     }
   ]
 }

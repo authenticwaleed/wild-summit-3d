@@ -88,6 +88,9 @@ namespace WildSummit.EditorTools.Art
                 { "star", p => Sdf.Polygon(p, StarPoints(0.44f, 0.19f)) - 0.01f },
                 { "back", p => Sdf.Polyline(p, 0.075f, V(0.64f, 0.8f), V(0.34f, 0.5f), V(0.64f, 0.2f)) },
                 { "diamond", p => Sdf.Polygon(p, V(0.5f, 0.92f), V(0.86f, 0.5f), V(0.5f, 0.08f), V(0.14f, 0.5f)) - 0.01f },
+                { "speaker", p => Mathf.Min(Speaker(p), Mathf.Max(Min(Sdf.Ring(p, V(0.5f, 0.5f), 0.17f, 0.065f), Sdf.Ring(p, V(0.5f, 0.5f), 0.3f, 0.065f)), 0.57f - p.x)) },
+                { "speaker_off", p => Min(Speaker(p), Sdf.Capsule(p, V(0.62f, 0.37f), V(0.86f, 0.63f), 0.05f), Sdf.Capsule(p, V(0.62f, 0.63f), V(0.86f, 0.37f), 0.05f)) },
+                { "arrow", p => Sdf.Polygon(p, V(0.5f, 0.94f), V(0.84f, 0.16f), V(0.5f, 0.36f), V(0.16f, 0.16f)) - 0.015f },
             };
             const int G = 128;
             foreach (var kv in glyphs)
@@ -182,6 +185,7 @@ namespace WildSummit.EditorTools.Art
             theme.glyphSignal = S(GenFolder, "glyph_signal"); theme.glyphFlag = S(GenFolder, "glyph_flag"); theme.glyphLock = S(GenFolder, "glyph_lock");
             theme.glyphGear = S(GenFolder, "glyph_gear"); theme.glyphStar = S(GenFolder, "glyph_star"); theme.glyphBack = S(GenFolder, "glyph_back");
             theme.glyphDiamond = S(GenFolder, "glyph_diamond");
+            theme.glyphSpeaker = S(GenFolder, "glyph_speaker"); theme.glyphSpeakerOff = S(GenFolder, "glyph_speaker_off"); theme.glyphArrow = S(GenFolder, "glyph_arrow");
             // art-pack glyphs: the running figure reads better than the generated chevrons; new map/inventory/cold/heat
             theme.glyphRun = S(OwnerFolder, "glyph_pack_run") ?? theme.glyphRun;
             theme.glyphMap = S(OwnerFolder, "glyph_pack_map"); theme.glyphInventory = S(OwnerFolder, "glyph_pack_inventory");
@@ -237,6 +241,9 @@ namespace WildSummit.EditorTools.Art
 
         /// <summary>Coverage from a signed distance in pixels (1 px anti-aliasing), white.</summary>
         private static Color Fill(float distPx) => new Color(1, 1, 1, Mathf.Clamp01(0.5f - distPx));
+
+        private static float Speaker(Vector2 p) =>
+            Sdf.Polygon(p, V(0.12f, 0.38f), V(0.28f, 0.38f), V(0.48f, 0.2f), V(0.48f, 0.8f), V(0.28f, 0.62f), V(0.12f, 0.62f)) - 0.02f;
 
         private static float Gear(Vector2 p)
         {

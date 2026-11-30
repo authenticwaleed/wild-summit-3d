@@ -89,7 +89,7 @@ namespace WildSummit.EditorTools.Levels
             cam.transform.position = new Vector3(-1.5f, 2.1f, -5.5f);
             cam.transform.rotation = Quaternion.LookRotation(new Vector3(9f, 5.5f, 40f) - cam.transform.position);
             if (cam.GetComponent<MenuCameraDrift>() == null) cam.gameObject.AddComponent<MenuCameraDrift>();
-            if (cam.GetComponent<AudioListener>() == null) cam.gameObject.AddComponent<AudioListener>();   // menu music/ambience
+            var stray = cam.GetComponent<AudioListener>(); if (stray != null) Object.DestroyImmediate(stray);   // AudioDirector owns the only listener
             cam.tag = "MainCamera";
 
             EditorSceneManager.MarkSceneDirty(scene);

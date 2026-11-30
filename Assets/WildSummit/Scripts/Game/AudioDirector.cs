@@ -11,7 +11,8 @@ namespace WildSummit.Game
     /// Persistent audio (D-52), owned by GameRoot: looping music (ducked in gameplay, keeps playing while paused),
     /// per-chapter ambience, surface-aware footsteps (sand / grass / rock), jump, land, grab, climbing grips, pickups,
     /// checkpoints, level complete and UI clicks. Volumes follow SettingsData (master × music / sfx).
-    /// Adds a fallback AudioListener only when no other listener is active (e.g. Boot, scenes without a camera listener).
+    /// Owns the game's ONLY AudioListener (scene cameras have none) and moves it with the active camera, so there is
+    /// always exactly one listener (no Unity listener warnings across Boot → menu → gameplay).
     /// </summary>
     public sealed class AudioDirector : MonoBehaviour
     {
@@ -22,11 +23,12 @@ namespace WildSummit.Game
         private float _master = 1f, _musicVol = 0.8f, _sfxVol = 1f, _duck = 1f, _duckTarget = 1f, _ambientGain = 0.55f;
         private PlayerMotor _motor;
         private Vector3 _lastPos;
-        private float _stride, _climbAccum, _listenerCheckAt;
+        private float _stride, _climbAccum;
         private string _surface = "sand";
-        private AudioListener _fallback;
+        private AudioListener _listener;
 
         public bool Ready => _set != null;
+        public float MusicSourceVolume => _music != null ? _music.volume : 0f;   // tests/diagnostics
         public int StepsPlayed { get; private set; }   // test/diagnostic counter
 
         public void Init(AudioSet set, SettingsData settings)
@@ -35,7 +37,8 @@ namespace WildSummit.Game
             _music = NewSource("Music", true); _music.ignoreListenerPause = true; _music.priority = 0;
             _ambient = NewSource("Ambient", true); _ambient.priority = 32;
             for (int i = 0; i < _sfx.Length; i++) _sfx[i] = NewSource("Sfx" + i, false);
-            _fallback = gameObject.AddComponent<AudioListener>(); _fallback.enabled = false;
+            var lgo = new GameObject("Listener"); lgo.transform.SetParent(transform, false);
+            _listener = lgo.AddComponent<AudioListener>();
             if (settings != null) ApplySettings(settings); else UpdateVolumes();
             if (_set != null && _set.music != null) { _music.clip = _set.music; _music.Play(); }
             UiKit.ButtonClicked += OnUiClick;
@@ -59,8 +62,8 @@ namespace WildSummit.Game
         public void ApplySettings(SettingsData s)
         {
             _master = Mathf.Clamp01(s.masterVolume);
-            _musicVol = Mathf.Clamp01(s.musicVolume);
-            _sfxVol = Mathf.Clamp01(s.sfxVolume);
+            _musicVol = s.musicOn ? Mathf.Clamp01(s.musicVolume) : 0f;   // quick mute / Settings On-Off
+            _sfxVol = s.soundOn ? Mathf.Clamp01(s.sfxVolume) : 0f;
             UpdateVolumes();
         }
 
@@ -148,7 +151,6 @@ namespace WildSummit.Game
         private void Update()
         {
             if (Mathf.Abs(_duck - _duckTarget) > 0.001f) { _duck = Mathf.MoveTowards(_duck, _duckTarget, Time.unscaledDeltaTime * 0.5f); UpdateVolumes(); }
-            if (Time.unscaledTime >= _listenerCheckAt) { _listenerCheckAt = Time.unscaledTime + 0.5f; RefreshListener(); }
             if (_motor == null || _set == null || AudioListener.pause) return;
 
             Vector3 p = _motor.transform.position, d = p - _lastPos;
@@ -186,13 +188,11 @@ namespace WildSummit.Game
             return _surface;
         }
 
-        private void RefreshListener()
+        private void LateUpdate()
         {
-            if (_fallback == null) return;
-            int others = 0;
-            foreach (var l in FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
-                if (l != _fallback && l.isActiveAndEnabled) others++;
-            _fallback.enabled = others == 0;
+            // follow the active camera so future positional sounds are heard from the player's point of view
+            var cam = Camera.main;
+            if (_listener != null && cam != null) _listener.transform.SetPositionAndRotation(cam.transform.position, cam.transform.rotation);
         }
     }
 }

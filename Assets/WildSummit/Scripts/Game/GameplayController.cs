@@ -30,6 +30,7 @@ namespace WildSummit.Game
         public HudView Hud => _hud;
         public Overlays Overlays => _ov;
         public bool IsPaused => _paused;
+        public Camera ViewCamera => _camera;
 
         private void Start()
         {
@@ -63,7 +64,7 @@ namespace WildSummit.Game
             _motor = go.AddComponent<PlayerMotor>();
             _vitals = new PlayerVitals(t);
             _motor.Initialize(t, _root.Clock, _root.Input, _vitals);
-            var camGo = new GameObject("MainCamera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" };
+            var camGo = new GameObject("MainCamera", typeof(Camera)) { tag = "MainCamera" };   // AudioDirector owns the only AudioListener
             camGo.transform.SetParent(_motor.CameraPivot, false);
             _camera = camGo.GetComponent<Camera>();
             _camera.nearClipPlane = 0.05f;
@@ -93,6 +94,8 @@ namespace WildSummit.Game
             _ov.OnFailQuit = QuitToMenu;
             _ov.OnNext = () => { _ov.HideResults(); if (_nextLevel != null) _root.PlayFromSelect(_nextLevel); };
             _ov.OnResultsMenu = QuitToMenu;
+            _ov.OnToggleMute = () => { _root.ToggleMute(); _ov.SetMuted(_root.Muted); };
+            _hud.OnMap = OpenMap;
             _ov.SetFade(1f, _root.L("game.title"));
         }
 
@@ -160,6 +163,7 @@ namespace WildSummit.Game
             _root.State.Set(GameState.Paused);
             _root.Events.RaisePause(true);
             _ov.ShowPause(true);
+            _ov.SetMuted(_root.Muted);
         }
 
         public void Resume()
@@ -169,12 +173,31 @@ namespace WildSummit.Game
             _root.Audio?.SetPaused(false);
             _ov.ShowPause(false);
             _ov.Settings.Close();
+            if (_ov.MapOpen) { _ov.OnMapClosed = null; _ov.HideMap(); }
             Time.timeScale = 1f;
             _root.Clock.Resume();
             _root.Input.ResetAll();
             _root.Input.Suspended = false;
             _root.State.Set(GameState.Playing);
             _root.Events.RaisePause(false);
+        }
+
+        /// <summary>Map button: pause, render the level from above once, show it with markers. Closing resumes.</summary>
+        public void OpenMap()
+        {
+            if (_paused || _level == null || _level.Finished || _level.Failed || _ov.AnyModalOpen) return;
+            Pause();
+            _ov.ShowPause(false);
+            var rt = LevelMap.Render(_level.Scene, 768, out var area, out float half);
+            Vector2 Uv(Vector3 p) => LevelMap.ToUv(p, area.center, half);
+            var cps = new System.Collections.Generic.List<Vector2>();
+            foreach (var cp in _level.Checkpoints.Values) if (cp && !cp.assistOnly) cps.Add(Uv(cp.transform.position));
+            var target = _level.GuideTarget();
+            var exit = _level.ExitPosition();
+            _ov.OnMapClosed = () => { if (rt != null) { rt.Release(); Destroy(rt); } Resume(); };
+            _ov.ShowMap(rt, Uv(_motor.transform.position), _motor.transform.eulerAngles.y,
+                        target.HasValue && _root.Settings.guideMarkers ? Uv(target.Value) : (Vector2?)null, cps,
+                        exit.HasValue ? Uv(exit.Value) : (Vector2?)null);
         }
 
         private void OnAppPaused()

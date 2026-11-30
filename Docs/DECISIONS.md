@@ -61,6 +61,13 @@ Rules: v2 changes need explicit owner approval recorded here. Developer defaults
 | D-53 | **Art pack integration:** pack icons fill the 7 items without art; pack run/map/inventory/cold/heat glyphs, logo and chapter cards integrated. HD versions win where both exist. Pack GLBs (character, animations, props) are not imported until a glTF tool is approved; the Rowan GLB is a temporary prototype only | Owner: HD references are the approved look; pack GLBs are prototypes |
 | D-52 | **Original procedural audio** (`tools/audio/synth_audio.py`) + `AudioDirector`: looping music, chapter ambience, surface footsteps, jump/land/grab, pickup/checkpoint/complete, UI click; Music/Sound volume settings | Owner asked for non-copyright music and jump/grab/running sounds; synthesis guarantees ownership |
 
+## Guide, mute and tools (2026-11-30)
+| ID | Decision | Why / owner input |
+|---|---|---|
+| D-54 | **Objective guide:** gold waypoint marker with distance over the current objective target (receiver, marker, reach area, pickup, note; else exit), clamped to the screen edge with an arrow when off-screen. **Map:** top-down render on demand (pauses; no per-frame cost) with you / objective / checkpoints / exit and a legend. Settings → "Guide arrows" turns both markers off. Hidden discovery tokens are never marked | Owner: "show player a guide like map or any arrows" |
+| D-55 | **Quick mute:** speaker button on the main menu and pause card (mutes music + sound together); Settings has separate Music / Sound On-Off + volume. The audio system owns the only AudioListener | Owner: background music must be mutable |
+| D-56 | **Tools installed (owner-approved, free):** Unity glTFast 6.21.0 (registry) and Blender 5.3.0 (blender.org, SHA-256 verified). Prototype Rowan GLBs imported into `Art/Staging/RowanPrototype` for verification only; not used by the game | Owner: "glTFast and Blender ok install"; third-person camera postponed |
+
 ## Pending owner decisions raised in M0
 
 | ID | Question | Recommendation |

@@ -19,6 +19,9 @@ namespace WildSummit.UI
         public RectTransform SignalRoot, SignalArrow, Controls, LeftCluster, RightCluster, LookRect, StickRect;
         public Button[] SlotButtons = new Button[4];
         public HoldButton SprintButton;
+        public System.Action OnMap;
+        private RectTransform _guide, _guideArrow;
+        private TextMeshProUGUI _guideLabel;
         private Image _promptBg, _toastBg;
         private readonly Image[] _slotIcons = new Image[4];
         private readonly GameObject[] _slotBadges = new GameObject[4];
@@ -70,6 +73,10 @@ namespace WildSummit.UI
 
             // pause (top right)
             v.Touch.Pause = v.RoundBtn(safe, "Pause", th != null && th.glyphPause != null ? "" : "II", th?.glyphPause, 100, new Vector2(-72, -72), anchor: new Vector2(1, 1));
+
+            // map (top right, left of pause; hidden with the controls while a modal is open)
+            var map = UiKit.IconButton(v.Controls, "Map", th?.glyphMap, 92, () => v.OnMap?.Invoke(), "M");
+            UiKit.Place((RectTransform)map.transform, new Vector2(1, 1), new Vector2(92, 92), new Vector2(-188, -72), new Vector2(0.5f, 0.5f));
 
             // quick slots (bottom center): rounded tiles with item icon + count badge
             var slots = UiKit.Rect(safe, "Slots");
@@ -178,6 +185,28 @@ namespace WildSummit.UI
             }
             var dot = UiKit.Circle(safe, "Crosshair", new Color(1, 1, 1, 0.85f), 8);
             UiKit.Place(dot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(8, 8), Vector2.zero);
+
+            // objective guide: gold marker over the next objective with distance; slides to the screen edge with a
+            // pointing arrow when the target is off-screen (owner request 2026-11-30). Full-screen space (not safe area).
+            v._guide = UiKit.Rect(v.Canvas.transform, "Guide");
+            v._guide.anchorMin = v._guide.anchorMax = Vector2.zero; v._guide.pivot = new Vector2(0.5f, 0.5f); v._guide.sizeDelta = new Vector2(120, 120);
+            if (th != null && th.ring != null)
+            {
+                var gr = UiKit.Icon(v._guide, "Ring", th.ring, 72, new Color(0.95f, 0.70f, 0.24f, 0.95f));
+                UiKit.Place(gr.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(72, 72), Vector2.zero);
+                var gbg = UiKit.Circle(v._guide, "Disc", new Color(0.02f, 0.07f, 0.13f, 0.5f), 66);
+                UiKit.Place(gbg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(66, 66), Vector2.zero);
+                gbg.transform.SetAsFirstSibling();
+            }
+            var gd = UiKit.Icon(v._guide, "Diamond", th?.glyphDiamond, 34, UiPalette.Gold);
+            UiKit.Place(gd.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(34, 34), Vector2.zero);
+            v._guideArrow = UiKit.Rect(v._guide, "ArrowPivot");
+            UiKit.Place(v._guideArrow, new Vector2(0.5f, 0.5f), new Vector2(10, 10), Vector2.zero);
+            var ga = UiKit.Icon(v._guideArrow, "Arrow", th?.glyphArrow, 40, UiPalette.Gold);
+            UiKit.Place(ga.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(40, 40), new Vector2(0, 58));
+            v._guideLabel = UiKit.Title(v._guide, "Distance", "", 26, UiPalette.Cream, 0.22f);
+            UiKit.Place(v._guideLabel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(180, 34), new Vector2(0, -56));
+            v._guide.gameObject.SetActive(false);
 
             v.ApplyLayout(false, 1f);
             return v;
@@ -308,6 +337,39 @@ namespace WildSummit.UI
             UiKit.SetLabel(b, has && !useIcon ? $"{label}\n×{count}" : "");
             b.image.color = has ? new Color(0.05f, 0.17f, 0.29f, 0.85f) : new Color(0.02f, 0.07f, 0.13f, 0.38f);
         }
+
+        /// <summary>
+        /// Objective guide. <paramref name="viewport"/> is the target's viewport position (already mirrored when behind the
+        /// camera); off-screen targets clamp to an inset rectangle and show an arrow pointing toward them.
+        /// </summary>
+        public void SetGuide(bool visible, Vector2 viewport, bool onScreen, string label)
+        {
+            if (_guide == null) return;
+            if (!visible) { if (_guide.gameObject.activeSelf) _guide.gameObject.SetActive(false); return; }
+            if (!_guide.gameObject.activeSelf) _guide.gameObject.SetActive(true);
+            Vector2 size = ((RectTransform)Canvas.transform).rect.size;
+            Vector2 c = size * 0.5f, p = Vector2.Scale(viewport, size);
+            float l = 120f, r = size.x - 120f, b = 260f, t = size.y - 210f;   // keep clear of the HUD bars, slots and buttons
+            if (onScreen)
+            {
+                p = new Vector2(Mathf.Clamp(p.x, l, r), Mathf.Clamp(p.y, b, t));
+                _guideArrow.gameObject.SetActive(false);
+            }
+            else
+            {
+                Vector2 d = p - c;
+                if (d.sqrMagnitude < 1e-3f) d = Vector2.down;
+                float sx = d.x > 0 ? (r - c.x) / d.x : d.x < 0 ? (l - c.x) / d.x : float.MaxValue;
+                float sy = d.y > 0 ? (t - c.y) / d.y : d.y < 0 ? (b - c.y) / d.y : float.MaxValue;
+                p = c + d * Mathf.Min(sx, sy);
+                _guideArrow.gameObject.SetActive(true);
+                _guideArrow.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f);
+            }
+            _guide.anchoredPosition = p;
+            _guideLabel.text = label;
+        }
+
+        public bool GuideVisible => _guide != null && _guide.gameObject.activeSelf;
 
         public void SetSprintVisible(bool visible) => SprintButton.transform.parent.gameObject.SetActive(visible);
         public void SetControlsVisible(bool visible) => Controls.gameObject.SetActive(visible);

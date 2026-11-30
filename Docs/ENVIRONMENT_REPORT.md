@@ -53,3 +53,7 @@ Read-only discovery of the development machine and toolchain on 2026-11-30, plus
 - AVD: `WS_Pixel6` (`~/.android/avd/WS_Pixel6.avd/config.ini`, written by hand: 1080×2400, 420 dpi, 4 GB RAM, landscape, host GPU).
 - Start: `~/Library/Android/sdk/emulator/emulator -avd WS_Pixel6 -no-snapshot -no-audio -no-boot-anim -gpu host` (boot ≈30 s).
 - adb: `~/Library/Android/sdk/platform-tools/adb`.
+
+## Art tools (added 2026-11-30, owner-approved, free)
+- **Unity glTFast 6.21.0** (`com.unity.cloud.gltfast`, Unity registry): `.glb/.gltf` import in Unity.
+- **Blender 5.3.0** for macOS arm64: `/Applications/Blender.app`. Downloaded from download.blender.org; SHA-256 `2d802b54…a784720` matched the official checksum file. Headless use: `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python <script> -- <args>`.

@@ -203,6 +203,30 @@ namespace WildSummit.UI
             return b;
         }
 
+        /// <summary>Round icon button (dark glass disc + ring + white glyph); raises ButtonClicked for audio feedback.</summary>
+        public static Button IconButton(Transform parent, string name, Sprite icon, float size, Action onClick, string fallbackLabel = "")
+        {
+            var img = Circle(parent, name, new Color(0.02f, 0.07f, 0.13f, 0.6f), size, raycast: true);
+            if (Theme != null && Theme.ring != null) { var r = Icon(img.transform, "Ring", Theme.ring, size, new Color(1f, 1f, 1f, 0.6f)); Stretch(r.rectTransform); }
+            var g = Icon(img.transform, "Glyph", icon, size * 0.52f, UiPalette.Cream);
+            Place(g.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(size * 0.52f, size * 0.52f), Vector2.zero);
+            if (icon == null && !string.IsNullOrEmpty(fallbackLabel))
+            {
+                var t = Title(img.transform, "Label", fallbackLabel, size * 0.3f, UiPalette.Cream, 0.12f); Stretch(t.rectTransform);
+            }
+            var b = img.gameObject.AddComponent<Button>();
+            var colors = b.colors; colors.pressedColor = new Color(0.78f, 0.78f, 0.78f, 1f); b.colors = colors;
+            b.onClick.AddListener(() => { ButtonClicked?.Invoke(); onClick?.Invoke(); });
+            return b;
+        }
+
+        public static void SetIcon(Button b, Sprite sprite)
+        {
+            var g = b != null ? b.transform.Find("Glyph") : null;
+            if (g == null) return;
+            var img = g.GetComponent<Image>(); img.sprite = sprite; img.enabled = sprite != null;
+        }
+
         public static void SetLabel(Button b, string label)
         {
             var t = b.GetComponentInChildren<TextMeshProUGUI>(true);
