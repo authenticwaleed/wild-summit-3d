@@ -203,6 +203,7 @@ namespace WildSummit.Game
             if (cp.checkpointId == "CP2" && !_obj.AllComplete) return;   // CP2 only after all required objectives (master §19)
             TakeSnapshot(cp, persist: _mode != LevelEntryMode.Replay);
             _hud.ShowToast(L("hud.checkpoint"), 1.5f);
+            if (cp.Order > 0) _root.Audio?.PlayCheckpoint();
         }
 
         // ------------------------------------------------------------------ objectives & triggers
@@ -302,6 +303,7 @@ namespace WildSummit.Game
                     p.gameObject.SetActive(false);
                     var def = _root.Db.Item(p.itemId);
                     _hud.ShowToast("+ " + (def != null ? L(def.displayNameKey) : p.itemId), 2f);
+                    _root.Audio?.PlayPickup();
                     _root.Events.RaiseItem(p.itemId, p.count);
                     CompleteStep(p.objectiveStepId);
                     if (p.itemId == Ids.Tools.Receiver) _hud.ShowToast(L("tut.signal"), 4f);
@@ -345,7 +347,7 @@ namespace WildSummit.Game
             {
                 var (id, count) = _inv.GetSlot(i);
                 var def = id != null ? _root.Db.Item(id) : null;
-                _hud.SetSlot(i, def != null ? L(def.displayNameKey) : "", count);
+                _hud.SetSlot(i, def != null ? L(def.displayNameKey) : "", count, def != null ? def.icon : null);
             }
         }
 
@@ -353,6 +355,7 @@ namespace WildSummit.Game
         private void Complete()
         {
             _finished = true;
+            _root.Audio?.PlayComplete();
             _motor.SetIncapacitated(true);
             _root.Input.Suspended = true;
             foreach (var f in _m.setsFlags) _flags.Set(f);

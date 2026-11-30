@@ -25,6 +25,10 @@
       "value": "Credits"
     },
     {
+      "key": "ui.menu.subtitle",
+      "value": "A climbing-survival adventure"
+    },
+    {
       "key": "ui.menu.level_select",
       "value": "Select Level"
     },
@@ -155,6 +159,14 @@
     {
       "key": "ui.settings.sprint_button",
       "value": "Show sprint button"
+    },
+    {
+      "key": "ui.settings.music",
+      "value": "Music volume"
+    },
+    {
+      "key": "ui.settings.sound",
+      "value": "Sound effects"
     },
     {
       "key": "hud.health",

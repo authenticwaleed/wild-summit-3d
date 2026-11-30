@@ -18,5 +18,5 @@ MonoBehaviour:
   maxStack: 3
   effect: 1
   effectAmount: 30
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 4b28369f49ab845eb8775a8311cf682c, type: 3}
   greyboxColor: {r: 0.9, g: 0.25, b: 0.25, a: 1}

@@ -56,6 +56,28 @@ Bots drive input only (move/look/grab/use) and run at 3× time scale. They are t
 **Bugs found on the emulator and fixed (re-verified on device):** main-menu title overlapped the first button on 20:9 screens; level-select Back button covered level 2 and Credits Back covered the text (layout rect height not synced: `UiKit.Layout`); quick-slot label wrapped as "Bandag/e"; modal cards let the menu show through (now opaque); Back never paused with predictive back enabled (D-49); Android save emitted an SELinux `link` denial on every write (Android now uses the move-based replace directly).
 **Limits:** emulator FPS (~60) uses the Mac GPU and is **not** phone performance; touch was injected with `adb input` (single-finger), so two-finger climbing feel is unverified. A physical phone test is still required (M1-36).
 
+## UI polish + art pack + audio (2026-11-30)
+**Automated (MCP runner):** EditMode **56/56** (job b3258775: +2 audio tests), PlayMode **20/20** (job 1c835cca: +2 UI regression tests, +1 audio walk/jump test). Console: 0 errors / 0 warnings.
+**Bugs found and fixed:**
+- **TMP outline on hidden panels threw `NullReferenceException` on device.** The level picker came out empty. TMP's `SetOutlineThickness` uses a field set only in Awake, so the outline is now deferred until the text is first shown (`DeferredTextOutline`). The new `UiTests.LevelPicker_BuiltWhileHidden…` reproduced it in the Editor first.
+- **Android Back didn't close Select Level / Credits.** Fixed.
+- **Button highlight and modal band had hard edges.** Replaced with a rounded fading gloss sprite.
+
+**Emulator (API 35):**
+
+| Test | Result |
+|---|---|
+| Fresh install launch | 0 exceptions; logo, menu and 3D backdrop render |
+| Select Level | Chapter cards, lock icons, scroll; Back closes it |
+| Settings | Two columns + Music/Sound volume |
+| HUD in level | Portrait, icon bars, round controls, HD item icons in slots |
+| Results screen | Renders correctly |
+| Autoplay L1→L3 | **PASS**, 0 exceptions |
+| Audio | Android reports an active AAudio media track from the game (`dumpsys audio`: `state:started`) |
+| Autoplay save isolation | Fresh data → only `autoplay-save/` created |
+
+**Not verified by ear (KI-021).**
+
 ## Not yet run
 - **Human playthroughs (M1-36, 5× L1→L3) on a physical phone: BLOCKED (no physical device, KI-001).** Emulator tests above are done.
 - Batch-mode reruns of the M1 suites: the interactive Editor stayed open for MCP work (one Editor per project), so M1 suites ran through the Editor's test runner. The batch command (`tools/run_unity_tests.sh`) was verified in M0.

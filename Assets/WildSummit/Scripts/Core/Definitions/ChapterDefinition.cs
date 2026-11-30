@@ -15,6 +15,7 @@ namespace WildSummit.Core.Definitions
         public int lastLevel = 1;
         public bool energyEnabled;     // D-05
         public Color accent = Color.white;
+        public Sprite card;            // chapter card art (level select)
         public bool Contains(int levelNumber) => levelNumber >= firstLevel && levelNumber <= lastLevel;
     }
 }

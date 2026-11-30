@@ -75,6 +75,7 @@ namespace WildSummit.Game
                 arms.name = "FirstPersonArms";
                 arms.GetComponent<FirstPersonArms>()?.Bind(_motor);
             }
+            _root.Audio?.Bind(_motor);
         }
 
         private void BuildUi()
@@ -112,6 +113,8 @@ namespace WildSummit.Game
             var scene = SceneManager.GetSceneByName(sceneName);
             _level = new LevelRuntime(_root, this, _hud, _ov, _motor, _vitals, scene);
             _level.Begin(_root.PendingSession ?? new LevelSession { LevelId = sceneName.Substring(0, 5), Mode = LevelEntryMode.Campaign });
+            var chapter = _root.Db.ChapterFor(Ids.LevelNumber(sceneName.Substring(0, 5)));
+            _root.Audio?.EnterLevel(chapter != null ? chapter.id : null);
             _root.Input.ResetAll();
             _root.Input.Suspended = false;
             _root.State.Set(GameState.Playing);
@@ -150,6 +153,7 @@ namespace WildSummit.Game
         {
             if (_paused) return;
             _paused = true;
+            _root.Audio?.SetPaused(true);
             _root.Clock.Pause();
             Time.timeScale = 0f;
             _root.Input.Suspended = true;
@@ -162,6 +166,7 @@ namespace WildSummit.Game
         {
             if (!_paused) return;
             _paused = false;
+            _root.Audio?.SetPaused(false);
             _ov.ShowPause(false);
             _ov.Settings.Close();
             Time.timeScale = 1f;
@@ -181,6 +186,7 @@ namespace WildSummit.Game
         {
             _ov.CloseAll();
             _paused = false;
+            _root.Audio?.SetPaused(false);
             _root.ReturnToMenu();
         }
 

@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d894d020b23d14088bde649f35201308, type: 3}
+  m_Name: AudioSet
+  m_EditorClassIdentifier: WildSummit.Core::WildSummit.Core.Definitions.AudioSet
+  music: {fileID: 8300000, guid: 7e94f0dc26b0f4b2787d08a74726742c, type: 3}
+  ambientOcean: {fileID: 8300000, guid: 6311c821c36a0423e8a3d1a67a020c53, type: 3}
+  ambientJungle: {fileID: 8300000, guid: 6ec0f822eaf1f4d71aadb07ce1f12b27, type: 3}
+  jump: {fileID: 8300000, guid: c7533b93b4db04616a850c4a1685de84, type: 3}
+  land: {fileID: 8300000, guid: ccc368b270a044bc397f8cd3c5bb2912, type: 3}
+  grab:
+  - {fileID: 8300000, guid: 1b023d27f15c94d2eab4b49412ce318f, type: 3}
+  - {fileID: 8300000, guid: f1caec6debcf74e599ee2fbebc7cc2ae, type: 3}
+  - {fileID: 8300000, guid: c865746a3fd144ec29b3faf1e9d3c49f, type: 3}
+  stepSand:
+  - {fileID: 8300000, guid: be3285961d82a4cbcb8e1cead3191d37, type: 3}
+  - {fileID: 8300000, guid: fbb77a851ce90487cac4ad48c79da89d, type: 3}
+  - {fileID: 8300000, guid: 173f19b0c2ded4b91811dc1fbb61cd05, type: 3}
+  - {fileID: 8300000, guid: 69e8bad068ce84a639963a0e7e656a64, type: 3}
+  stepGrass:
+  - {fileID: 8300000, guid: 1aea47eae63ff47e882b452e1c3b0001, type: 3}
+  - {fileID: 8300000, guid: 7502dfbe1b3f640e0be66fa5d625bc78, type: 3}
+  - {fileID: 8300000, guid: 7356dc4471f854ff38bff0d68adc0d23, type: 3}
+  - {fileID: 8300000, guid: bb7033b19573849e4815732e1462daa3, type: 3}
+  stepRock:
+  - {fileID: 8300000, guid: 07090d39cb76e4ee99fb828530744f37, type: 3}
+  - {fileID: 8300000, guid: df858bf4408b94685a129b1c095b00f0, type: 3}
+  - {fileID: 8300000, guid: aad04b5ef53fd4a2ab2e075cf88510d9, type: 3}
+  - {fileID: 8300000, guid: bd3b0c6098c294ec2a47fc347b4dbe0c, type: 3}
+  pickup: {fileID: 8300000, guid: ff7c92a1465b044419fd4dbd4f24e843, type: 3}
+  checkpoint: {fileID: 8300000, guid: ee2f91490cdf44644b4f884217e1aaf2, type: 3}
+  complete: {fileID: 8300000, guid: 97beae048a1a84ec6bd68a4b9ae7f7ec, type: 3}
+  uiClick: {fileID: 8300000, guid: 6d1da2897194e4f2480997d74aadc4cf, type: 3}

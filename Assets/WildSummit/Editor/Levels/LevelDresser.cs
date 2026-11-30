@@ -134,6 +134,17 @@ namespace WildSummit.EditorTools.Levels
             AddFaceted(block.transform, "Visual", Vector3.zero, size, seed, style, p);
         }
 
+        /// <summary>A standalone styled faceted block (visual only) at a world position, e.g. menu scenery.</summary>
+        public static FacetedBlockVisual AddStyled(Transform parent, string name, Vector3 worldPos, Vector3 size, int seed, string style, Quaternion? rotation = null)
+        {
+            var holder = new GameObject(name).transform;
+            holder.SetParent(parent, false);
+            holder.position = worldPos;
+            holder.rotation = rotation ?? Quaternion.identity;
+            var st = Styles.TryGetValue(style, out var s) ? s : Styles["rock"];
+            return AddFaceted(holder, "Visual", Vector3.zero, size, seed, st, st.P);
+        }
+
         private static FacetedBlockVisual AddFaceted(Transform parent, string name, Vector3 localPos, Vector3 size, int seed, Style style, LowPolyShapes.BlockParams p)
         {
             var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
@@ -320,7 +331,7 @@ namespace WildSummit.EditorTools.Levels
             }
         }
 
-        private static void Quad(Transform parent, string name, Vector3 center, Vector2 size, string paletteKey)
+        public static void Quad(Transform parent, string name, Vector3 center, Vector2 size, string paletteKey)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
             go.name = name;

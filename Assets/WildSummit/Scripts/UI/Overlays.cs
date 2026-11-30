@@ -9,7 +9,7 @@ namespace WildSummit.UI
 {
     /// <summary>
     /// Modal screens over gameplay/menus (master §8): pause, fail/retry, results, settings, confirm, note reader, fade/loading.
-    /// Views only display data and raise callbacks; game code decides what happens.
+    /// Views only display data and raise callbacks; game code decides what happens. Styled after the owner's UI guide (D-51).
     /// </summary>
     public sealed class Overlays
     {
@@ -40,68 +40,82 @@ namespace WildSummit.UI
         public static Overlays Build(Func<string, string> L, int sortOrder = 20)
         {
             var o = new Overlays(L);
+            var th = UiKit.Theme;
             o.Canvas = UiKit.CreateCanvas("Overlays", sortOrder);
             var root = o.Canvas.transform;
 
             // pause
-            var card = UiKit.Modal(root, "Pause", new Vector2(700, 640), out o._pause);
+            var card = UiKit.Modal(root, "Pause", new Vector2(720, 680), out o._pause);
             var col = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(col, 18, 40);
-            UiKit.Layout(UiKit.Text(col, "Title", L("ui.pause.title"), 56, UiPalette.Cream, TextAlignmentOptions.Center, true), 90);
-            UiKit.Layout(UiKit.Button(col, "Resume", L("ui.pause.resume"), () => o.OnResume?.Invoke(), new Vector2(600, 100)), 100);
-            UiKit.Layout(UiKit.Button(col, "Retry", L("ui.pause.retry"), () => o.OnRetry?.Invoke(), new Vector2(600, 100)), 100);
-            UiKit.Layout(UiKit.Button(col, "Settings", L("ui.pause.settings"), () => o.OnPauseSettings?.Invoke(), new Vector2(600, 100)), 100);
-            UiKit.Layout(UiKit.Button(col, "Quit", L("ui.pause.quit"), () => o.OnQuit?.Invoke(), new Vector2(600, 100)), 100);
+            UiKit.Layout(UiKit.Title(col, "Title", L("ui.pause.title"), 60, UiPalette.Gold), 96);
+            UiKit.Layout(UiKit.Button(col, "Resume", L("ui.pause.resume"), () => o.OnResume?.Invoke(), new Vector2(620, 100), 40, null, ButtonStyle.Primary, th?.glyphPlay), 100);
+            UiKit.Layout(UiKit.Button(col, "Retry", L("ui.pause.retry"), () => o.OnRetry?.Invoke(), new Vector2(620, 100), 38, null, ButtonStyle.Secondary, th?.glyphFlag), 100);
+            UiKit.Layout(UiKit.Button(col, "Settings", L("ui.pause.settings"), () => o.OnPauseSettings?.Invoke(), new Vector2(620, 100), 38, null, ButtonStyle.Secondary, th?.glyphGear), 100);
+            UiKit.Layout(UiKit.Button(col, "Quit", L("ui.pause.quit"), () => o.OnQuit?.Invoke(), new Vector2(620, 100), 38, null, ButtonStyle.Secondary, th?.glyphBack), 100);
             o._pause.SetActive(false);
 
             // fail
-            card = UiKit.Modal(root, "Fail", new Vector2(900, 560), out o._fail);
+            card = UiKit.Modal(root, "Fail", new Vector2(920, 600), out o._fail);
             col = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(col, 20, 40);
-            UiKit.Layout(UiKit.Text(col, "Title", L("ui.fail.title"), 52, UiPalette.Cream, TextAlignmentOptions.Center, true), 80);
-            o._failCause = UiKit.Text(col, "Cause", "", 36, UiPalette.Gold); UiKit.Layout(o._failCause, 130);
-            UiKit.Layout(UiKit.Button(col, "Retry", L("ui.fail.retry"), () => o.OnFailRetry?.Invoke(), new Vector2(700, 100)), 100);
-            UiKit.Layout(UiKit.Button(col, "Quit", L("ui.fail.quit"), () => o.OnFailQuit?.Invoke(), new Vector2(700, 100)), 100);
+            UiKit.Layout(UiKit.Title(col, "Title", L("ui.fail.title"), 56, UiPalette.HealthRed), 86);
+            o._failCause = UiKit.Text(col, "Cause", "", 36, UiPalette.Cream); UiKit.Layout(o._failCause, 140);
+            UiKit.Layout(UiKit.Button(col, "Retry", L("ui.fail.retry"), () => o.OnFailRetry?.Invoke(), new Vector2(720, 100), 40, null, ButtonStyle.Primary, th?.glyphFlag), 100);
+            UiKit.Layout(UiKit.Button(col, "Quit", L("ui.fail.quit"), () => o.OnFailQuit?.Invoke(), new Vector2(720, 100), 38, null, ButtonStyle.Secondary, th?.glyphBack), 100);
             o._fail.SetActive(false);
 
             // results
-            card = UiKit.Modal(root, "Results", new Vector2(900, 760), out o._results);
-            col = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(col, 14, 40);
-            UiKit.Layout(UiKit.Text(col, "Title", L("ui.results.title"), 56, UiPalette.Gold, TextAlignmentOptions.Center, true), 90);
-            o._resTime = UiKit.Text(col, "Time", "", 40, UiPalette.Cream); UiKit.Layout(o._resTime, 60);
-            o._resFalls = UiKit.Text(col, "Falls", "", 40, UiPalette.Cream); UiKit.Layout(o._resFalls, 60);
-            o._resToken = UiKit.Text(col, "Token", "", 36, UiPalette.Cream); UiKit.Layout(o._resToken, 56);
-            o._resBest = UiKit.Text(col, "Best", "", 34, UiPalette.StaminaCyan); UiKit.Layout(o._resBest, 50);
-            o._resNote = UiKit.Text(col, "Note", "", 30, UiPalette.Cream); UiKit.Layout(o._resNote, 50);
-            o._resNext = UiKit.Button(col, "Next", L("ui.results.next"), () => o.OnNext?.Invoke(), new Vector2(700, 100)); UiKit.Layout(o._resNext, 100);
-            UiKit.Layout(UiKit.Button(col, "Menu", L("ui.results.menu"), () => o.OnResultsMenu?.Invoke(), new Vector2(700, 100)), 100);
+            card = UiKit.Modal(root, "Results", new Vector2(940, 820), out o._results);
+            col = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(col, 12, 40);
+            if (th != null && th.glyphStar != null)
+            {
+                var stars = UiKit.Rect(col, "Stars"); UiKit.Layout(stars, 70);
+                for (int i = 0; i < 3; i++)
+                {
+                    float s = i == 1 ? 70 : 54;
+                    var st = UiKit.Icon(stars, "Star" + i, th.glyphStar, s, UiPalette.Gold);
+                    UiKit.Place(st.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(s, s), new Vector2((i - 1) * 80, i == 1 ? 6 : -4));
+                    UiKit.DropShadow(st, 3f, 0.5f);
+                }
+            }
+            UiKit.Layout(UiKit.Title(col, "Title", L("ui.results.title"), 58, UiPalette.Gold), 86);
+            o._resTime = UiKit.Text(col, "Time", "", 40, UiPalette.Cream); UiKit.Layout(o._resTime, 56);
+            o._resFalls = UiKit.Text(col, "Falls", "", 40, UiPalette.Cream); UiKit.Layout(o._resFalls, 56);
+            o._resToken = UiKit.Text(col, "Token", "", 36, UiPalette.Cream); UiKit.Layout(o._resToken, 52);
+            o._resBest = UiKit.Title(col, "Best", "", 34, UiPalette.StaminaCyan, 0.1f); UiKit.Layout(o._resBest, 48);
+            o._resNote = UiKit.Text(col, "Note", "", 30, UiPalette.Cream); UiKit.Layout(o._resNote, 46);
+            o._resNext = UiKit.Button(col, "Next", L("ui.results.next"), () => o.OnNext?.Invoke(), new Vector2(720, 100), 40, null, ButtonStyle.Primary, th?.glyphPlay); UiKit.Layout(o._resNext, 100);
+            UiKit.Layout(UiKit.Button(col, "Menu", L("ui.results.menu"), () => o.OnResultsMenu?.Invoke(), new Vector2(720, 100), 38, null, ButtonStyle.Secondary, th?.glyphBack), 100);
             o._results.SetActive(false);
 
             // note reader
-            card = UiKit.Modal(root, "Note", new Vector2(1100, 640), out o._note);
+            card = UiKit.Modal(root, "Note", new Vector2(1120, 680), out o._note);
             col = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(col, 18, 44);
-            o._noteTitle = UiKit.Text(col, "Title", "", 46, UiPalette.Gold, TextAlignmentOptions.Center, true); UiKit.Layout(o._noteTitle, 70);
-            o._noteBody = UiKit.Text(col, "Body", "", 34, UiPalette.Cream, TextAlignmentOptions.TopLeft); UiKit.Layout(o._noteBody, 330);
-            UiKit.Layout(UiKit.Button(col, "Close", L("ui.close"), () => { o._note.SetActive(false); o.OnNoteClosed?.Invoke(); }, new Vector2(500, 100)), 100);
+            o._noteTitle = UiKit.Title(col, "Title", "", 46, UiPalette.Gold, 0.12f); UiKit.Layout(o._noteTitle, 70);
+            var paper = UiKit.Panel(col, "Paper", new Color(0.96f, 0.92f, 0.84f, 1f), 18f); UiKit.Layout(paper, 360);
+            o._noteBody = UiKit.Text(paper.transform, "Body", "", 32, new Color(0.18f, 0.14f, 0.1f), TextAlignmentOptions.TopLeft);
+            UiKit.Stretch(o._noteBody.rectTransform, 30, 30, 24, 24);
+            UiKit.Layout(UiKit.Button(col, "Close", L("ui.close"), () => { o._note.SetActive(false); o.OnNoteClosed?.Invoke(); }, new Vector2(500, 96), 38, null, ButtonStyle.Primary), 96);
             o._note.SetActive(false);
 
             // settings
             o.Settings = SettingsView.Build(root, L);
 
             // confirm (topmost of the modal set)
-            card = UiKit.Modal(root, "Confirm", new Vector2(980, 460), out o._confirm);
+            card = UiKit.Modal(root, "Confirm", new Vector2(1000, 480), out o._confirm);
             col = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(col, 20, 44);
-            o._confirmText = UiKit.Text(col, "Text", "", 38, UiPalette.Cream); UiKit.Layout(o._confirmText, 180);
+            o._confirmText = UiKit.Text(col, "Text", "", 36, UiPalette.Cream); UiKit.Layout(o._confirmText, 190);
             var row = UiKit.Rect(col, "Row"); UiKit.Layout(row, 100);
-            var yes = UiKit.Button(row, "Yes", L("ui.yes"), () => { o._confirm.SetActive(false); o._confirmYes?.Invoke(); }, new Vector2(380, 100));
-            UiKit.Place((RectTransform)yes.transform, new Vector2(0.25f, 0.5f), new Vector2(380, 100), Vector2.zero);
-            var no = UiKit.Button(row, "No", L("ui.no"), () => o._confirm.SetActive(false), new Vector2(380, 100));
-            UiKit.Place((RectTransform)no.transform, new Vector2(0.75f, 0.5f), new Vector2(380, 100), Vector2.zero);
+            var yes = UiKit.Button(row, "Yes", L("ui.yes"), () => { o._confirm.SetActive(false); o._confirmYes?.Invoke(); }, new Vector2(390, 100), 40, null, ButtonStyle.Primary);
+            UiKit.Place((RectTransform)yes.transform, new Vector2(0.25f, 0.5f), new Vector2(390, 100), Vector2.zero);
+            var no = UiKit.Button(row, "No", L("ui.no"), () => o._confirm.SetActive(false), new Vector2(390, 100), 40);
+            UiKit.Place((RectTransform)no.transform, new Vector2(0.75f, 0.5f), new Vector2(390, 100), Vector2.zero);
             o._confirm.SetActive(false);
 
             // fade + loading (always on top)
             o._fadeCanvas = UiKit.CreateCanvas("Fade", sortOrder + 10);
             o._fade = UiKit.Image(o._fadeCanvas.transform, "Fade", new Color(0.02f, 0.05f, 0.09f, 0f), raycast: false);
             UiKit.Stretch(o._fade.rectTransform);
-            o._loadingText = UiKit.Text(o._fade.transform, "Loading", "", 40, UiPalette.Cream);
+            o._loadingText = UiKit.Title(o._fade.transform, "Loading", "", 44, UiPalette.Gold, 0.15f);
             UiKit.Stretch(o._loadingText.rectTransform);
             return o;
         }
@@ -157,16 +171,23 @@ namespace WildSummit.UI
         public static SettingsView Build(Transform canvas, Func<string, string> L)
         {
             var v = new SettingsView();
-            var card = UiKit.Modal(canvas, "Settings", new Vector2(1200, 860), out v._root);
-            var col = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(col, 12, 36);
-            UiKit.Layout(UiKit.Text(col, "Title", L("ui.settings.title"), 52, UiPalette.Cream, TextAlignmentOptions.Center, true), 80);
-            v.Stepper(col, L("ui.settings.sensitivity"), d => d.lookSensitivity, (d, x) => d.lookSensitivity = x, 0.3f, 3f, 0.1f);
-            v.Toggle(col, L("ui.settings.invert_y"), d => d.invertY, (d, x) => d.invertY = x, L);
-            v.Toggle(col, L("ui.settings.toggle_grab"), d => d.toggleGrab, (d, x) => d.toggleGrab = x, L);
-            v.Toggle(col, L("ui.settings.left_handed"), d => d.leftHanded, (d, x) => d.leftHanded = x, L);
-            v.Stepper(col, L("ui.settings.button_scale"), d => d.buttonScale, (d, x) => d.buttonScale = x, 0.75f, 1.5f, 0.05f);
-            v.Toggle(col, L("ui.settings.sprint_button"), d => d.showSprintButton, (d, x) => d.showSprintButton = x, L);
-            UiKit.Layout(UiKit.Button(col, "Close", L("ui.close"), v.Close, new Vector2(500, 96)), 96);
+            var card = UiKit.Modal(canvas, "Settings", new Vector2(1560, 700), out v._root);
+            var col = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(col, 12, 34);
+            UiKit.Layout(UiKit.Title(col, "Title", L("ui.settings.title"), 56, UiPalette.Gold), 80);
+            // two columns of four rows each (fits short 20:9 screens without scrolling)
+            var grid = UiKit.Rect(col, "Grid"); UiKit.Layout(grid, 4 * 96 + 3 * 10);
+            var left = UiKit.Rect(grid, "Left"); left.anchorMin = new Vector2(0, 0); left.anchorMax = new Vector2(0.5f, 1); left.offsetMin = Vector2.zero; left.offsetMax = new Vector2(-10, 0);
+            var right = UiKit.Rect(grid, "Right"); right.anchorMin = new Vector2(0.5f, 0); right.anchorMax = new Vector2(1, 1); right.offsetMin = new Vector2(10, 0); right.offsetMax = Vector2.zero;
+            UiKit.VerticalLayout(left, 10, 0); UiKit.VerticalLayout(right, 10, 0);
+            v.Stepper(left, L("ui.settings.sensitivity"), d => d.lookSensitivity, (d, x) => d.lookSensitivity = x, 0.3f, 3f, 0.1f);
+            v.Toggle(left, L("ui.settings.invert_y"), d => d.invertY, (d, x) => d.invertY = x, L);
+            v.Toggle(left, L("ui.settings.toggle_grab"), d => d.toggleGrab, (d, x) => d.toggleGrab = x, L);
+            v.Toggle(left, L("ui.settings.left_handed"), d => d.leftHanded, (d, x) => d.leftHanded = x, L);
+            v.Stepper(right, L("ui.settings.button_scale"), d => d.buttonScale, (d, x) => d.buttonScale = x, 0.75f, 1.5f, 0.05f);
+            v.Toggle(right, L("ui.settings.sprint_button"), d => d.showSprintButton, (d, x) => d.showSprintButton = x, L);
+            v.Stepper(right, L("ui.settings.music"), d => d.musicVolume, (d, x) => d.musicVolume = x, 0f, 1f, 0.1f);
+            v.Stepper(right, L("ui.settings.sound"), d => d.sfxVolume, (d, x) => d.sfxVolume = x, 0f, 1f, 0.1f);
+            UiKit.Layout(UiKit.Button(col, "Close", L("ui.close"), v.Close, new Vector2(500, 96), 40, null, ButtonStyle.Primary), 96);
             v._root.SetActive(false);
             return v;
         }
@@ -177,9 +198,15 @@ namespace WildSummit.UI
         private void Toggle(RectTransform col, string label, Func<SettingsData, bool> get, Action<SettingsData, bool> set, Func<string, string> L)
         {
             var row = Row(col, label);
-            var b = UiKit.Button(row, "Toggle", "", null, new Vector2(260, 80), 36);
-            UiKit.Place((RectTransform)b.transform, new Vector2(1, 0.5f), new Vector2(260, 80), new Vector2(-10, 0), new Vector2(1, 0.5f));
-            void Refresh() { if (_data != null) UiKit.SetLabel(b, get(_data) ? L("ui.yes") : L("ui.no")); }
+            var b = UiKit.Button(row, "Toggle", "", null, new Vector2(240, 76), 34);
+            UiKit.Place((RectTransform)b.transform, new Vector2(1, 0.5f), new Vector2(240, 76), new Vector2(-14, 0), new Vector2(1, 0.5f));
+            void Refresh()
+            {
+                if (_data == null) return;
+                bool on = get(_data);
+                UiKit.SetLabel(b, on ? L("ui.yes") : L("ui.no"));
+                UiKit.SetStyle(b, on ? ButtonStyle.Primary : ButtonStyle.Secondary);
+            }
             b.onClick.AddListener(() => { if (_data == null) return; set(_data, !get(_data)); Refresh(); OnChanged?.Invoke(_data); });
             _refresh.Add(Refresh);
         }
@@ -187,81 +214,202 @@ namespace WildSummit.UI
         private void Stepper(RectTransform col, string label, Func<SettingsData, float> get, Action<SettingsData, float> set, float min, float max, float step)
         {
             var row = Row(col, label);
-            var value = UiKit.Text(row, "Value", "", 36, UiPalette.Gold);
-            UiKit.Place(value.rectTransform, new Vector2(1, 0.5f), new Vector2(130, 80), new Vector2(-110, 0), new Vector2(1, 0.5f));
+            var value = UiKit.Title(row, "Value", "", 36, UiPalette.Gold, 0.1f);
+            UiKit.Place(value.rectTransform, new Vector2(1, 0.5f), new Vector2(130, 76), new Vector2(-114, 0), new Vector2(1, 0.5f));
             void Refresh() { if (_data != null) value.text = get(_data).ToString("0.00"); }
             void Change(float d) { if (_data == null) return; set(_data, Mathf.Clamp(Mathf.Round((get(_data) + d) / step) * step, min, max)); Refresh(); OnChanged?.Invoke(_data); }
-            var minus = UiKit.Button(row, "Minus", "-", () => Change(-step), new Vector2(90, 80), 44);
-            UiKit.Place((RectTransform)minus.transform, new Vector2(1, 0.5f), new Vector2(90, 80), new Vector2(-250, 0), new Vector2(1, 0.5f));
-            var plus = UiKit.Button(row, "Plus", "+", () => Change(step), new Vector2(90, 80), 44);
-            UiKit.Place((RectTransform)plus.transform, new Vector2(1, 0.5f), new Vector2(90, 80), new Vector2(-10, 0), new Vector2(1, 0.5f));
+            var minus = UiKit.Button(row, "Minus", "-", () => Change(-step), new Vector2(90, 76), 46);
+            UiKit.Place((RectTransform)minus.transform, new Vector2(1, 0.5f), new Vector2(90, 76), new Vector2(-254, 0), new Vector2(1, 0.5f));
+            var plus = UiKit.Button(row, "Plus", "+", () => Change(step), new Vector2(90, 76), 46);
+            UiKit.Place((RectTransform)plus.transform, new Vector2(1, 0.5f), new Vector2(90, 76), new Vector2(-14, 0), new Vector2(1, 0.5f));
             _refresh.Add(Refresh);
         }
 
         private static RectTransform Row(RectTransform col, string label)
         {
-            var row = UiKit.Rect(col, label); UiKit.Layout(row, 84);
-            var t = UiKit.Text(row, "Label", label, 34, UiPalette.Cream, TextAlignmentOptions.MidlineLeft);
-            UiKit.Place(t.rectTransform, new Vector2(0, 0.5f), new Vector2(760, 80), new Vector2(10, 0), new Vector2(0, 0.5f));
+            var bg = UiKit.Panel(col, label, new Color(1f, 1f, 1f, 0.05f), 18f);
+            var row = bg.rectTransform; UiKit.Layout(row, 96);
+            var t = UiKit.Text(row, "Label", label, 30, UiPalette.Cream, TextAlignmentOptions.MidlineLeft);
+            t.enableAutoSizing = true; t.fontSizeMin = 20; t.fontSizeMax = 30;
+            t.rectTransform.anchorMin = new Vector2(0, 0); t.rectTransform.anchorMax = new Vector2(1, 1);
+            t.rectTransform.offsetMin = new Vector2(22, 4); t.rectTransform.offsetMax = new Vector2(-370, -4);
             return row;
         }
     }
 
-    /// <summary>Main menu (master §8): Continue / New Expedition / Select Level / Settings / Credits. Bottom strip reserved for banners (D-41).</summary>
+    /// <summary>One entry in the level picker.</summary>
+    public struct LevelTile
+    {
+        public string Id; public int Number; public string Name; public bool Unlocked; public bool Completed; public string Chapter; public Color Accent; public Sprite ChapterCard;
+    }
+
+    /// <summary>
+    /// Main menu (master §8): Continue / New Expedition / Select Level / Settings / Credits, styled after the owner's UI guide:
+    /// live 3D backdrop behind, logo + buttons on a left gradient, Rowan render on the right. Bottom strip reserved for banners (D-41).
+    /// </summary>
     public sealed class MainMenuView
     {
         public Canvas Canvas;
         public Button Continue;
+        private Button _new;
         private GameObject _levels; private RectTransform _levelList;
         private GameObject _credits;
+        private Func<string, string> L;
         public Action OnContinue, OnNewExpedition, OnSettings;
         public Action<string> OnLevelChosen;
 
         public static MainMenuView Build(Func<string, string> L)
         {
-            var v = new MainMenuView();
+            var v = new MainMenuView { L = L };
+            var th = UiKit.Theme;
             v.Canvas = UiKit.CreateCanvas("MainMenu", 5);
-            var bg = UiKit.Image(v.Canvas.transform, "Background", UiPalette.Navy); UiKit.Stretch(bg.rectTransform);
+            if (th == null)
+            {
+                var bg = UiKit.Image(v.Canvas.transform, "Background", UiPalette.Navy); UiKit.Stretch(bg.rectTransform);
+            }
+            else
+            {
+                // light tint over the live 3D backdrop + a rounded side panel so the logo and buttons stay readable
+                var tint = UiKit.Image(v.Canvas.transform, "Tint", new Color(0.03f, 0.10f, 0.19f, 0.2f)); UiKit.Stretch(tint.rectTransform);
+                var panel = UiKit.Panel(v.Canvas.transform, "MenuPanel", new Color(0.03f, 0.10f, 0.19f, 0.62f), 40f);
+                UiKit.Place(panel.rectTransform, new Vector2(0f, 0.5f), new Vector2(820, 1400), new Vector2(-60, 0), new Vector2(0f, 0.5f));
+            }
             var safe = UiKit.Stretch(UiKit.Rect(v.Canvas.transform, "SafeArea")); safe.gameObject.AddComponent<SafeAreaFitter>();
             var content = UiKit.Stretch(UiKit.Rect(safe, "Content"), 0, 0, 0, 110);   // bottom 110 px reserved (ad banner area, D-41)
-            var title = UiKit.Text(content, "Title", L("game.title"), 88, UiPalette.Gold, TextAlignmentOptions.Center, true);
-            UiKit.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(1400, 130), new Vector2(0, -40), new Vector2(0.5f, 1f));
-            // buttons hang directly under the title (fixes overlap on wide 20:9 screens where the canvas is shorter)
-            var col = UiKit.Rect(content, "Buttons");
-            UiKit.Place(col, new Vector2(0.5f, 1f), new Vector2(700, 580), new Vector2(0, -190), new Vector2(0.5f, 1f));
-            UiKit.VerticalLayout(col, 18, 0);
-            v.Continue = UiKit.Button(col, "Continue", L("ui.menu.continue"), () => v.OnContinue?.Invoke(), new Vector2(700, 100)); UiKit.Layout(v.Continue, 100);
-            UiKit.Layout(UiKit.Button(col, "New", L("ui.menu.new_expedition"), () => v.OnNewExpedition?.Invoke(), new Vector2(700, 100)), 100);
-            UiKit.Layout(UiKit.Button(col, "Levels", L("ui.menu.level_select"), () => v._levels.SetActive(true), new Vector2(700, 100)), 100);
-            UiKit.Layout(UiKit.Button(col, "Settings", L("ui.menu.settings"), () => v.OnSettings?.Invoke(), new Vector2(700, 100)), 100);
-            UiKit.Layout(UiKit.Button(col, "Credits", L("ui.menu.credits"), () => v._credits.SetActive(true), new Vector2(700, 100)), 100);
 
-            var card = UiKit.Modal(v.Canvas.transform, "LevelSelect", new Vector2(1100, 860), out v._levels);
-            var lc = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(lc, 12, 36);
-            UiKit.Layout(UiKit.Text(lc, "Title", L("ui.menu.level_select"), 52, UiPalette.Cream, TextAlignmentOptions.Center, true), 80);
-            v._levelList = UiKit.Rect(lc, "List"); UiKit.Layout(v._levelList, 560); UiKit.VerticalLayout(v._levelList, 12, 0);
-            UiKit.Layout(UiKit.Button(lc, "Back", L("ui.back"), () => v._levels.SetActive(false), new Vector2(500, 96)), 96);
+            // Rowan (owner render) on the right
+            if (th != null && th.rowanFull != null)
+            {
+                var rowan = UiKit.Icon(content, "Rowan", th.rowanFull, 860);
+                UiKit.Place(rowan.rectTransform, new Vector2(1f, 0f), new Vector2(580, 860), new Vector2(-150, 0), new Vector2(1f, 0f));
+                UiKit.DropShadow(rowan, 10f, 0.35f);
+            }
+
+            // logo (owner art pack) or text fallback; subtitle; buttons hang below (fits 20:9 screens where the canvas is shorter)
+            float subY;
+            if (th != null && th.logo != null)
+            {
+                var logo = UiKit.Icon(content, "Logo", th.logo, 600);
+                UiKit.Place(logo.rectTransform, new Vector2(0f, 1f), new Vector2(600, 190), new Vector2(70, -18), new Vector2(0f, 1f));
+                UiKit.DropShadow(logo, 6f, 0.35f);
+                subY = -212f;
+            }
+            else
+            {
+                var title = UiKit.Title(content, "Title", L("game.title"), 92, UiPalette.Gold, 0.24f, TextAlignmentOptions.Left);
+                UiKit.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(900, 120), new Vector2(80, -36), new Vector2(0f, 1f));
+                subY = -150f;
+            }
+            var sub = UiKit.Title(content, "Subtitle", L("ui.menu.subtitle"), 32, UiPalette.Cream, 0.2f, TextAlignmentOptions.Left);
+            sub.fontStyle = FontStyles.Bold | FontStyles.Italic;
+            UiKit.Place(sub.rectTransform, new Vector2(0f, 1f), new Vector2(900, 46), new Vector2(92, subY), new Vector2(0f, 1f));
+
+            var col = UiKit.Rect(content, "Buttons");
+            UiKit.Place(col, new Vector2(0f, 1f), new Vector2(600, 520), new Vector2(80, subY - 62f), new Vector2(0f, 1f));
+            UiKit.VerticalLayout(col, 14, 0);
+            v.Continue = UiKit.Button(col, "Continue", L("ui.menu.continue"), () => v.OnContinue?.Invoke(), new Vector2(600, 92), 40, null, ButtonStyle.Primary, th?.glyphPlay); UiKit.Layout(v.Continue, 92);
+            v._new = UiKit.Button(col, "New", L("ui.menu.new_expedition"), () => v.OnNewExpedition?.Invoke(), new Vector2(600, 92), 38, null, ButtonStyle.Secondary, th?.glyphPlay); UiKit.Layout(v._new, 92);
+            UiKit.Layout(UiKit.Button(col, "Levels", L("ui.menu.level_select"), () => v._levels.SetActive(true), new Vector2(600, 92), 38, null, ButtonStyle.Secondary, th?.glyphMap ?? th?.glyphFlag), 92);
+            UiKit.Layout(UiKit.Button(col, "Settings", L("ui.menu.settings"), () => v.OnSettings?.Invoke(), new Vector2(600, 92), 38, null, ButtonStyle.Secondary, th?.glyphGear), 92);
+            UiKit.Layout(UiKit.Button(col, "Credits", L("ui.menu.credits"), () => v._credits.SetActive(true), new Vector2(600, 92), 38, null, ButtonStyle.Secondary, th?.glyphStar), 92);
+
+            // level select (scrollable list of tiles)
+            var card = UiKit.Modal(v.Canvas.transform, "LevelSelect", new Vector2(1200, 880), out v._levels);
+            var lc = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(lc, 14, 36);
+            UiKit.Layout(UiKit.Title(lc, "Title", L("ui.menu.level_select"), 56, UiPalette.Gold), 84);
+            var viewport = UiKit.Image(lc, "Viewport", new Color(0, 0, 0, 0.18f), raycast: true); UiKit.Layout(viewport, 560);
+            UiKit.Round(viewport, 22f);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            v._levelList = UiKit.Rect(viewport.transform, "List");
+            v._levelList.anchorMin = new Vector2(0, 1); v._levelList.anchorMax = new Vector2(1, 1); v._levelList.pivot = new Vector2(0.5f, 1f);
+            v._levelList.offsetMin = new Vector2(16, 0); v._levelList.offsetMax = new Vector2(-16, 0);
+            UiKit.VerticalLayout(v._levelList, 12, 0).padding = new RectOffset(0, 0, 16, 16);
+            v._levelList.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.content = v._levelList; scroll.horizontal = false; scroll.movementType = ScrollRect.MovementType.Clamped; scroll.viewport = viewport.rectTransform;
+            UiKit.Layout(UiKit.Button(lc, "Back", L("ui.back"), () => v._levels.SetActive(false), new Vector2(500, 96), 38, null, ButtonStyle.Secondary, th?.glyphBack), 96);
             v._levels.SetActive(false);
 
-            card = UiKit.Modal(v.Canvas.transform, "Credits", new Vector2(1000, 600), out v._credits);
+            card = UiKit.Modal(v.Canvas.transform, "Credits", new Vector2(1000, 620), out v._credits);
             var cc = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(cc, 16, 40);
-            UiKit.Layout(UiKit.Text(cc, "Body", L("ui.credits.body"), 40, UiPalette.Cream), 360);
-            UiKit.Layout(UiKit.Button(cc, "Back", L("ui.back"), () => v._credits.SetActive(false), new Vector2(500, 96)), 96);
+            UiKit.Layout(UiKit.Title(cc, "Title", L("ui.menu.credits"), 52, UiPalette.Gold), 76);
+            UiKit.Layout(UiKit.Text(cc, "Body", L("ui.credits.body"), 38, UiPalette.Cream), 300);
+            UiKit.Layout(UiKit.Button(cc, "Back", L("ui.back"), () => v._credits.SetActive(false), new Vector2(500, 96), 38, null, ButtonStyle.Secondary, th?.glyphBack), 96);
             v._credits.SetActive(false);
             return v;
         }
 
-        /// <summary>Rebuilds the level list: (levelId, label, unlocked).</summary>
+        public bool AnyModalOpen => (_levels != null && _levels.activeSelf) || (_credits != null && _credits.activeSelf);
+
+        /// <summary>Android Back / Escape: close the level picker or credits.</summary>
+        public void CloseModals() { _levels.SetActive(false); _credits.SetActive(false); }
+
+        /// <summary>Shows Continue (gold, primary) when there is progress; otherwise New Expedition becomes the gold button.</summary>
+        public void SetContinueVisible(bool visible)
+        {
+            Continue.gameObject.SetActive(visible);
+            UiKit.SetStyle(_new, visible ? ButtonStyle.Secondary : ButtonStyle.Primary);
+        }
+
+        /// <summary>Legacy text list: (levelId, label, unlocked).</summary>
         public void SetLevels(IEnumerable<(string id, string label, bool unlocked)> levels)
         {
+            var tiles = new List<LevelTile>();
+            int n = 0;
+            foreach (var (id, label, unlocked) in levels) tiles.Add(new LevelTile { Id = id, Number = ++n, Name = label, Unlocked = unlocked, Accent = UiPalette.Gold });
+            SetLevelTiles(tiles);
+        }
+
+        /// <summary>Rebuilds the level picker: chapter headers + tiles (number badge, name, lock/star state).</summary>
+        public void SetLevelTiles(IEnumerable<LevelTile> tiles)
+        {
+            var th = UiKit.Theme;
             for (int i = _levelList.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(_levelList.GetChild(i).gameObject);
-            foreach (var (id, label, unlocked) in levels)
+            string chapter = null;
+            foreach (var tile in tiles)
             {
-                string captured = id;
-                var b = UiKit.Button(_levelList, id, label, () => { if (unlocked) { _levels.SetActive(false); OnLevelChosen?.Invoke(captured); } },
-                                     new Vector2(900, 90), 36, unlocked ? UiPalette.ButtonSolid : UiPalette.Disabled);
-                b.interactable = unlocked;
-                UiKit.Layout(b, 90);
+                if (!string.IsNullOrEmpty(tile.Chapter) && tile.Chapter != chapter)
+                {
+                    chapter = tile.Chapter;
+                    if (tile.ChapterCard != null && th != null)
+                    {
+                        // chapter banner: card thumbnail (owner art pack) + name in the chapter accent colour
+                        var row = UiKit.Panel(_levelList, "Chapter", new Color(1f, 1f, 1f, 0.06f), 20f);
+                        UiKit.Layout(row, 118);
+                        var clip = UiKit.Panel(row.transform, "CardClip", Color.white, 14f);
+                        UiKit.Place(clip.rectTransform, new Vector2(0f, 0.5f), new Vector2(78, 104), new Vector2(10, 0), new Vector2(0f, 0.5f));
+                        clip.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+                        var card = UiKit.Icon(clip.transform, "Card", tile.ChapterCard, 104); UiKit.Stretch(card.rectTransform);
+                        var name = UiKit.Title(row.transform, "Name", chapter.ToUpperInvariant(), 34, tile.Accent, 0.18f, TextAlignmentOptions.MidlineLeft);
+                        UiKit.Stretch(name.rectTransform, 110, 20, 0, 0);
+                    }
+                    else
+                    {
+                        var head = UiKit.Title(_levelList, "Chapter", chapter.ToUpperInvariant(), 30, tile.Accent, 0.15f, TextAlignmentOptions.MidlineLeft);
+                        UiKit.Layout(head, 48);
+                    }
+                }
+                var t = tile;
+                var b = UiKit.Button(_levelList, t.Id, "", () => { if (t.Unlocked) { _levels.SetActive(false); OnLevelChosen?.Invoke(t.Id); } },
+                                     new Vector2(1000, 100), 36, t.Unlocked ? UiPalette.ButtonSolid : UiPalette.Disabled);
+                b.interactable = t.Unlocked;
+                UiKit.Layout(b, 100);
+                var stripe = UiKit.Panel(b.transform, "Accent", t.Unlocked ? t.Accent : UiPalette.Slate, 6f);
+                UiKit.Place(stripe.rectTransform, new Vector2(0f, 0.5f), new Vector2(10, 70), new Vector2(14, 0), new Vector2(0f, 0.5f));
+                var badge = UiKit.Circle(b.transform, "Number", t.Unlocked ? UiPalette.Gold : UiPalette.Slate, 70);
+                UiKit.Place(badge.rectTransform, new Vector2(0f, 0.5f), new Vector2(70, 70), new Vector2(40, 0), new Vector2(0f, 0.5f));
+                var num = UiKit.Text(badge.transform, "N", t.Number.ToString(), 34, UiPalette.Navy, TextAlignmentOptions.Center, true);
+                UiKit.Stretch(num.rectTransform);
+                UiKit.SetLabel(b, t.Unlocked ? t.Name : L("ui.menu.locked"));
+                var lbl = b.GetComponentInChildren<TextMeshProUGUI>(true);
+                lbl.alignment = TextAlignmentOptions.MidlineLeft; lbl.fontSize = 38;
+                UiKit.Stretch(lbl.rectTransform, 136, 120, 6, 6);
+                Sprite state = !t.Unlocked ? th?.glyphLock : t.Completed ? th?.glyphStar : null;
+                if (state != null)
+                {
+                    var ic = UiKit.Icon(b.transform, "State", state, 54, t.Completed ? UiPalette.Gold : UiPalette.Cream);
+                    UiKit.Place(ic.rectTransform, new Vector2(1f, 0.5f), new Vector2(54, 54), new Vector2(-34, 0), new Vector2(1f, 0.5f));
+                }
             }
         }
     }

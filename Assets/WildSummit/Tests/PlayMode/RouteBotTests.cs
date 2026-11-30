@@ -53,6 +53,22 @@ namespace WildSummit.Tests.PlayMode
         }
 
         // ------------------------------------------------------------------ helpers
+        [UnityTest]
+        public IEnumerator Audio_WalkAndJump_PlaysFootstepsAndJumpEvent()
+        {
+            Assert.IsNotNull(_root.Audio, "AudioDirector created by GameRoot");
+            Assert.IsTrue(_root.Audio.Ready, "AudioSet linked (Wild Summit/Audio/Build Audio Set)");
+            yield return StartLevel("WS001");
+            int jumps = 0;
+            _gc.Motor.Jumped += () => jumps++;
+            int steps0 = _root.Audio.StepsPlayed;
+            yield return MoveTo(0f, 0f, 8f);                      // walk ~8 m across the sand
+            Assert.GreaterOrEqual(_root.Audio.StepsPlayed - steps0, 6, "footsteps play while walking");
+            _bot.PressJump();
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual(1, jumps, "Jumped event fires once per jump (jump sound hook)");
+        }
+
         private IEnumerator StartLevel(string id, LevelEntryMode mode = LevelEntryMode.Campaign)
         {
             _root.StartLevel(id, mode);

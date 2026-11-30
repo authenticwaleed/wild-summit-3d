@@ -30,6 +30,7 @@ namespace WildSummit.Game
         [SerializeField] private GameDatabase database;
 
         public GameDatabase Db => database;
+        public AudioDirector Audio { get; private set; }
         public StringTable Strings { get; private set; }
         public SaveService Saves { get; private set; }
         public SaveData Save { get; private set; }
@@ -59,6 +60,7 @@ namespace WildSummit.Game
             DontDestroyOnLoad(gameObject);
 
             Strings = StringTable.FromJson(database && database.stringsEnglish ? database.stringsEnglish.text : null);
+            WildSummit.UI.UiKit.Theme = database ? database.uiTheme : null;
             Saves = new SaveService(string.IsNullOrEmpty(SaveDirectoryOverride) ? AtomicFileStorage.Default() : new AtomicFileStorage(SaveDirectoryOverride));
             Save = Saves.Load(out var outcome);
             LastLoadOutcome = outcome;
@@ -72,6 +74,8 @@ namespace WildSummit.Game
             Keyboard = new KeyboardMouseSource();
             Input.Add(Keyboard);
             Flow = new SceneFlow();
+            Audio = gameObject.AddComponent<AudioDirector>();
+            Audio.Init(database ? database.audio : null, Settings);
             var driver = gameObject.AddComponent<FrameDriver>();
             driver.Clock = Clock; driver.Input = Input;
 
@@ -97,6 +101,7 @@ namespace WildSummit.Game
             Keyboard.Sensitivity = Settings.lookSensitivity;
             Keyboard.InvertY = Settings.invertY;
             if (save) Saves.SaveSettings(Settings);
+            if (Audio != null) Audio.ApplySettings(Settings);
             SettingsChanged?.Invoke(Settings);
         }
 

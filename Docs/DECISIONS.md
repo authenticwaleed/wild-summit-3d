@@ -54,6 +54,13 @@ Rules: v2 changes need explicit owner approval recorded here. Developer defaults
 | D-49 | Android **predictive back disabled** (`PlayerSettings.Android.predictiveBackSupport = false`, also in ProjectSetup) | With it on, Back never reached the game (emulator test). Android 16 allows this opt-out for now; implement predictive back before release (KI-014) |
 | D-50 | Android Emulator + API 35 arm64 image installed to `~/Library/Android/sdk` (separate from Unity's bundled SDK); AVD `WS_Pixel6` configured by hand (Unity's avdmanager only sees its own SDK) | Owner approved the install; Unity's SDK left untouched |
 
+## UI, art pack and audio decisions (2026-11-30)
+| ID | Decision | Why / owner input |
+|---|---|---|
+| D-51 | **UI polish:** generated UI kit (rounded 9-slice panels, soft gloss, circles/rings, 16 SDF glyphs) + owner art (Rowan HD render and portrait, HD item/hazard icons) via a `UiTheme` asset; live 3D menu backdrop; restyled HUD, touch controls, modals, settings and level picker | Owner: "start the UI polish with existing icons"; layout follows the owner's `ui-guide.png` |
+| D-53 | **Art pack integration:** pack icons fill the 7 items without art; pack run/map/inventory/cold/heat glyphs, logo and chapter cards integrated. HD versions win where both exist. Pack GLBs (character, animations, props) are not imported until a glTF tool is approved; the Rowan GLB is a temporary prototype only | Owner: HD references are the approved look; pack GLBs are prototypes |
+| D-52 | **Original procedural audio** (`tools/audio/synth_audio.py`) + `AudioDirector`: looping music, chapter ambience, surface footsteps, jump/land/grab, pickup/checkpoint/complete, UI click; Music/Sound volume settings | Owner asked for non-copyright music and jump/grab/running sounds; synthesis guarantees ownership |
+
 ## Pending owner decisions raised in M0
 
 | ID | Question | Recommendation |

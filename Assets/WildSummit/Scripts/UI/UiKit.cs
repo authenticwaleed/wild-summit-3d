@@ -4,33 +4,51 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using WildSummit.Core.Definitions;
 
 namespace WildSummit.UI
 {
-    /// <summary>Palette tokens (Guide §6.12, from the UI board; matches §23 wording).</summary>
+    /// <summary>Palette tokens (Guide §6.12, from the UI style board; matches §23 wording).</summary>
     public static class UiPalette
     {
         public static readonly Color Navy = Hex("#0D2A49");
         public static readonly Color NavyPanel = new Color(0.051f, 0.165f, 0.286f, 0.92f);
         public static readonly Color NavyCard = new Color(0.051f, 0.165f, 0.286f, 1f);   // modal cards: opaque so nothing shows through
         public static readonly Color NavyTranslucent = new Color(0.051f, 0.165f, 0.286f, 0.55f);
+        public static readonly Color NavyLight = Hex("#2B5E91");
         public static readonly Color Cream = Hex("#F4EBD6");
-        public static readonly Color Gold = Hex("#D6B04C");
+        public static readonly Color Gold = Hex("#F2B33D");
+        public static readonly Color GoldDark = Hex("#B97A12");
         public static readonly Color HealthRed = Hex("#E84B3C");
         public static readonly Color StaminaCyan = Hex("#58C6FF");
         public static readonly Color EnergyOrange = new Color(0.95f, 0.62f, 0.22f);
         public static readonly Color Slate = Hex("#6F7A8C");
         public static readonly Color ButtonFill = new Color(0.96f, 0.92f, 0.84f, 0.18f);
-        public static readonly Color ButtonSolid = Hex("#1F4A73");
-        public static readonly Color Disabled = new Color(0.5f, 0.5f, 0.5f, 0.5f);
+        public static readonly Color ButtonSolid = Hex("#215A8C");
+        public static readonly Color Disabled = new Color(0.36f, 0.4f, 0.46f, 0.85f);
+        public static readonly Color Outline = new Color(0.03f, 0.09f, 0.17f, 1f);
+        public static readonly Color CardBorder = new Color(0.55f, 0.75f, 0.95f, 0.35f);
 
         public static Color Hex(string h) => ColorUtility.TryParseHtmlString(h, out var c) ? c : Color.magenta;
     }
 
-    /// <summary>Minimal runtime uGUI builder (greybox UI; art pass later replaces visuals, not structure).</summary>
+    public enum ButtonStyle { Secondary, Primary }
+
+    /// <summary>
+    /// Runtime uGUI builder. Visuals come from <see cref="Theme"/> (generated shapes/glyphs + owner art, D-51);
+    /// every builder falls back to flat shapes when the theme or a sprite is missing.
+    /// </summary>
     public static class UiKit
     {
         public static readonly Vector2 Reference = new Vector2(1920, 1080);
+
+        /// <summary>Set once at boot by GameRoot from GameDatabase.uiTheme.</summary>
+        public static UiTheme Theme;
+
+        /// <summary>Raised for every menu button press (audio click feedback). Not raised by gameplay touch buttons.</summary>
+        public static event Action ButtonClicked;
+
+        private const float SpriteCornerPx = 32f;   // corner radius baked into Theme.roundedRect
 
         public static Canvas CreateCanvas(string name, int sortOrder, Transform parent = null)
         {
@@ -86,6 +104,46 @@ namespace WildSummit.UI
             return img;
         }
 
+        /// <summary>Rounded 9-slice look with the given corner radius (reference units). No-op without a theme.</summary>
+        public static Image Round(Image img, float cornerUnits)
+        {
+            if (Theme == null || Theme.roundedRect == null) return img;
+            img.sprite = Theme.roundedRect;
+            img.type = UnityEngine.UI.Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = SpriteCornerPx / Mathf.Max(1f, cornerUnits);
+            return img;
+        }
+
+        public static Image Panel(Transform parent, string name, Color color, float corner = 24f, bool raycast = false)
+        {
+            var img = Image(parent, name, color, raycast);
+            return Round(img, corner);
+        }
+
+        public static Image Circle(Transform parent, string name, Color color, float diameter, bool raycast = false)
+        {
+            var img = Image(parent, name, color, raycast);
+            img.rectTransform.sizeDelta = new Vector2(diameter, diameter);
+            if (Theme != null && Theme.circle != null) { img.sprite = Theme.circle; img.preserveAspect = true; }
+            return img;
+        }
+
+        public static Image Icon(Transform parent, string name, Sprite sprite, float size, Color? color = null)
+        {
+            var img = Image(parent, name, color ?? Color.white);
+            img.sprite = sprite; img.preserveAspect = true;
+            img.rectTransform.sizeDelta = new Vector2(size, size);
+            img.enabled = sprite != null;
+            return img;
+        }
+
+        public static void DropShadow(Graphic g, float distance = 6f, float alpha = 0.35f)
+        {
+            var s = g.gameObject.AddComponent<Shadow>();
+            s.effectColor = new Color(0, 0, 0, alpha);
+            s.effectDistance = new Vector2(0, -distance);
+        }
+
         public static TextMeshProUGUI Text(Transform parent, string name, string text, float size, Color color,
                                            TextAlignmentOptions align = TextAlignmentOptions.Center, bool bold = false)
         {
@@ -97,32 +155,88 @@ namespace WildSummit.UI
             return t;
         }
 
-        public static Button Button(Transform parent, string name, string label, Action onClick, Vector2 size, float fontSize = 40f, Color? fill = null)
+        /// <summary>Headline text: bold with a dark outline (logo, modal titles, button labels over art).</summary>
+        public static TextMeshProUGUI Title(Transform parent, string name, string text, float size, Color color, float outline = 0.18f,
+                                            TextAlignmentOptions align = TextAlignmentOptions.Center)
         {
-            var img = Image(parent, name, fill ?? UiPalette.ButtonSolid, raycast: true);
+            var t = Text(parent, name, text, size, color, align, true);
+            // TMP's SetOutlineThickness uses a field that is only set in Awake, which hasn't run under an inactive parent
+            // (hidden modals) → NullReferenceException (emulator + UiTests 2026-11-30). Apply now if active, else on first enable.
+            if (t.gameObject.activeInHierarchy) { t.outlineWidth = outline; t.outlineColor = UiPalette.Outline; }
+            else { var d = t.gameObject.AddComponent<DeferredTextOutline>(); d.Width = outline; d.Color = UiPalette.Outline; }
+            return t;
+        }
+
+        public static Button Button(Transform parent, string name, string label, Action onClick, Vector2 size, float fontSize = 40f, Color? fill = null,
+                                    ButtonStyle style = ButtonStyle.Secondary, Sprite icon = null)
+        {
+            bool primary = style == ButtonStyle.Primary;
+            var img = Image(parent, name, fill ?? (primary ? UiPalette.Gold : UiPalette.ButtonSolid), raycast: true);
             img.rectTransform.sizeDelta = size;
+            Round(img, Mathf.Min(26f, size.y * 0.3f));
+            if (Theme != null) DropShadow(img, 6f, 0.4f);
             var b = img.gameObject.AddComponent<Button>();
-            var colors = b.colors; colors.highlightedColor = new Color(1, 1, 1, 0.9f); colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f); b.colors = colors;
-            if (onClick != null) b.onClick.AddListener(() => onClick());
-            var t = Text(img.transform, "Label", label, fontSize, UiPalette.Cream);
-            Stretch(t.rectTransform, 12, 12, 6, 6);
+            var colors = b.colors;
+            colors.normalColor = Color.white; colors.highlightedColor = new Color(1f, 1f, 1f, 1f);
+            colors.pressedColor = new Color(0.78f, 0.78f, 0.78f, 1f); colors.disabledColor = new Color(0.75f, 0.75f, 0.75f, 0.9f);
+            b.colors = colors;
+            if (onClick != null) b.onClick.AddListener(() => { ButtonClicked?.Invoke(); onClick(); });
+            if (Theme != null && Theme.sheenRounded != null)
+            {
+                // soft gloss: rounded highlight that fades out towards the middle of the button
+                var sheen = Image(img.transform, "Sheen", new Color(1f, 1f, 1f, primary ? 0.45f : 0.22f));
+                sheen.sprite = Theme.sheenRounded;
+                sheen.type = UnityEngine.UI.Image.Type.Sliced;
+                sheen.pixelsPerUnitMultiplier = SpriteCornerPx / Mathf.Max(1f, Mathf.Min(22f, size.y * 0.26f));
+                Stretch(sheen.rectTransform, 5, 5, 3, size.y * 0.35f);
+            }
+            float iconSize = size.y * 0.5f;
+            float textLeft = 12f;
+            if (icon != null)
+            {
+                var ic = Icon(img.transform, "Icon", icon, iconSize, primary ? UiPalette.Navy : UiPalette.Cream);
+                Place(ic.rectTransform, new Vector2(0f, 0.5f), new Vector2(iconSize, iconSize), new Vector2(size.y * 0.42f, 0f), new Vector2(0f, 0.5f));
+                textLeft = size.y * 0.42f + iconSize;
+            }
+            var t = Text(img.transform, "Label", label, fontSize, primary ? UiPalette.Navy : UiPalette.Cream, TextAlignmentOptions.Center, primary);
+            Stretch(t.rectTransform, textLeft, icon != null ? size.y * 0.3f : 12f, 6, 6);
             return b;
         }
 
         public static void SetLabel(Button b, string label)
         {
-            var t = b.GetComponentInChildren<TextMeshProUGUI>();
+            var t = b.GetComponentInChildren<TextMeshProUGUI>(true);
             if (t) t.text = label;
         }
 
-        /// <summary>Full-screen modal panel with a centered navy card. Returns the card.</summary>
+        /// <summary>Restyles an existing button (e.g. promote "New Expedition" to primary when there is no save).</summary>
+        public static void SetStyle(Button b, ButtonStyle style)
+        {
+            bool primary = style == ButtonStyle.Primary;
+            b.image.color = primary ? UiPalette.Gold : UiPalette.ButtonSolid;
+            var t = b.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (t) { t.color = primary ? UiPalette.Navy : UiPalette.Cream; t.fontStyle = primary ? FontStyles.Bold : FontStyles.Normal; }
+            var ic = b.transform.Find("Icon");
+            if (ic) ic.GetComponent<Image>().color = primary ? UiPalette.Navy : UiPalette.Cream;
+            var sh = b.transform.Find("Sheen");
+            if (sh) sh.GetComponent<Image>().color = new Color(1f, 1f, 1f, primary ? 0.45f : 0.22f);
+        }
+
+        /// <summary>Full-screen modal panel with a centered rounded navy card. Returns the card.</summary>
         public static RectTransform Modal(Transform canvas, string name, Vector2 cardSize, out GameObject root)
         {
-            var dim = Image(canvas, name, new Color(0, 0, 0, 0.55f), raycast: true);
+            var dim = Image(canvas, name, new Color(0.01f, 0.03f, 0.06f, 0.62f), raycast: true);
             Stretch(dim.rectTransform);
             root = dim.gameObject;
             var card = Image(dim.transform, "Card", UiPalette.NavyCard, raycast: true);
             Place(card.rectTransform, new Vector2(0.5f, 0.5f), cardSize, Vector2.zero);
+            Round(card, 36f);
+            if (Theme != null)
+            {
+                var o = card.gameObject.AddComponent<Outline>();
+                o.effectColor = UiPalette.CardBorder; o.effectDistance = new Vector2(3f, -3f);
+                DropShadow(card, 14f, 0.45f);
+            }
             return card.rectTransform;
         }
 
@@ -145,10 +259,10 @@ namespace WildSummit.UI
             return le;
         }
 
-        /// <summary>A horizontal bar (background + fill) whose fill is driven by SetFraction.</summary>
+        /// <summary>A horizontal pill bar (icon or label + rounded track + fill + number).</summary>
         public sealed class Bar
         {
-            public RectTransform Root; public Image Fill; public TextMeshProUGUI Value; public TextMeshProUGUI Label;
+            public RectTransform Root; public Image Fill; public TextMeshProUGUI Value; public TextMeshProUGUI Label; public Image IconImage;
             public void Set(float current, float max)
             {
                 float f = max > 0 ? Mathf.Clamp01(current / max) : 0f;
@@ -157,17 +271,65 @@ namespace WildSummit.UI
             }
         }
 
-        public static Bar MakeBar(Transform parent, string name, string label, Color color, Vector2 size)
+        public static Bar MakeBar(Transform parent, string name, string label, Color color, Vector2 size, Sprite icon = null)
         {
             var root = Rect(parent, name); root.sizeDelta = size;
-            var bg = Image(root, "Bg", new Color(0, 0, 0, 0.45f)); Stretch(bg.rectTransform, 150, 70, 8, 8);
-            var fill = Image(bg.transform, "Fill", color); Stretch(fill.rectTransform);
-            fill.rectTransform.anchorMax = new Vector2(1, 1);
-            var lbl = Text(root, "Label", label, 26, UiPalette.Cream, TextAlignmentOptions.MidlineLeft, bold: true);
-            Place(lbl.rectTransform, new Vector2(0, 0.5f), new Vector2(145, size.y), new Vector2(0, 0), new Vector2(0, 0.5f));
-            var val = Text(root, "Value", "100", 28, UiPalette.Cream, TextAlignmentOptions.MidlineRight, bold: true);
-            Place(val.rectTransform, new Vector2(1, 0.5f), new Vector2(64, size.y), Vector2.zero, new Vector2(1, 0.5f));
-            return new Bar { Root = root, Fill = fill, Value = val, Label = lbl };
+            bool themed = Theme != null && Theme.roundedRect != null;
+            float left = icon != null ? size.y + 14f : 150f;
+            var track = Image(root, "Bg", new Color(0.02f, 0.06f, 0.11f, 0.62f));
+            Stretch(track.rectTransform, left, 74, 6, 6);
+            Image fill;
+            if (themed)
+            {
+                Round(track, (size.y - 12f) * 0.5f);
+                track.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+                fill = Image(track.transform, "Fill", color);
+                Stretch(fill.rectTransform, 3, 3, 3, 3);
+                fill.rectTransform.anchorMax = new Vector2(1, 1);
+                var gloss = Image(fill.transform, "Gloss", new Color(1f, 1f, 1f, 0.22f));
+                gloss.sprite = Theme.sheen;
+                Stretch(gloss.rectTransform, 0, 0, 0, (size.y - 12f) * 0.45f);
+            }
+            else
+            {
+                fill = Image(track.transform, "Fill", color); Stretch(fill.rectTransform);
+                fill.rectTransform.anchorMax = new Vector2(1, 1);
+            }
+            TextMeshProUGUI lbl = null; Image ic = null;
+            if (icon != null)
+            {
+                var badge = Circle(root, "IconBadge", new Color(0.02f, 0.06f, 0.11f, 0.7f), size.y);
+                Place(badge.rectTransform, new Vector2(0, 0.5f), new Vector2(size.y, size.y), Vector2.zero, new Vector2(0, 0.5f));
+                ic = Icon(badge.transform, "Icon", icon, size.y * 0.62f, color);
+                Place(ic.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(size.y * 0.62f, size.y * 0.62f), Vector2.zero);
+            }
+            else
+            {
+                lbl = Text(root, "Label", label, 26, UiPalette.Cream, TextAlignmentOptions.MidlineLeft, bold: true);
+                Place(lbl.rectTransform, new Vector2(0, 0.5f), new Vector2(145, size.y), new Vector2(0, 0), new Vector2(0, 0.5f));
+            }
+            var val = Title(root, "Value", "100", 28, UiPalette.Cream, 0.15f, TextAlignmentOptions.MidlineRight);
+            Place(val.rectTransform, new Vector2(1, 0.5f), new Vector2(68, size.y), Vector2.zero, new Vector2(1, 0.5f));
+            return new Bar { Root = root, Fill = fill, Value = val, Label = lbl, IconImage = ic };
+        }
+    }
+
+    /// <summary>Applies a TMP outline the first time the text becomes active (after TMP's own Awake/OnEnable).</summary>
+    [DisallowMultipleComponent]
+    public sealed class DeferredTextOutline : MonoBehaviour
+    {
+        public float Width;
+        public Color Color;
+        private bool _applied;
+
+        private void OnEnable()
+        {
+            if (_applied) return;
+            var t = GetComponent<TMP_Text>();
+            if (t == null) return;
+            t.outlineWidth = Width;
+            t.outlineColor = Color;
+            _applied = true;
         }
     }
 

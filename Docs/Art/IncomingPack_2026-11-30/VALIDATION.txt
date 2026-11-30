@@ -1,0 +1,106 @@
+File-level validation only; no Unity, Blender, visual rigging or device tests performed.
+apply_bandage.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 1 clips; data checks passed
+climb_sideways.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 1 clips; data checks passed
+climb_up.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 1 clips; data checks passed
+eat.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 1 clips; data checks passed
+hang_idle.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 1 clips; data checks passed
+idle.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 1 clips; data checks passed
+jump.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 1 clips; data checks passed
+land.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 1 clips; data checks passed
+mantle.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 1 clips; data checks passed
+pick_up.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 1 clips; data checks passed
+raise_receiver.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 1 clips; data checks passed
+reach_grab_L.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 1 clips; data checks passed
+reach_grab_R.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 1 clips; data checks passed
+rope_climb.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 1 clips; data checks passed
+run.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 1 clips; data checks passed
+walk.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 1 clips; data checks passed
+climb_down.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+climb_left.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+climb_right.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+climb_up.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+eat.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+fall.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+hang.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+heal.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+idle.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+jump.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+land.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+mantle.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+pick_up.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+rope_climb.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+run.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+slide.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+take_damage.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+victory_wave.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+walk.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 1 clips; data checks passed
+Rowan_FirstPersonArms.glb: 2436 vertices, 4704 triangles, bounds [-0.793  1.205 -0.09 ] to [0.793 1.375 0.09 ], 16 clips; data checks passed
+Rowan_FullBody.glb: 7870 vertices, 15372 triangles, bounds [-0.793  0.006 -0.332] to [0.793 1.768 0.197], 19 clips; data checks passed
+crate.glb: mesh load passed
+fern.glb: mesh load passed
+jungle_rock.glb: mesh load passed
+jungle_tree.glb: mesh load passed
+palm.glb: mesh load passed
+rope_bridge.glb: mesh load passed
+tent.glb: mesh load passed
+waterfall.glb: mesh load passed
+wreck.glb: mesh load passed
+broken_bridge.glb: mesh load passed
+cave_wall.glb: mesh load passed
+crystal_cluster.glb: mesh load passed
+mechanism.glb: mesh load passed
+statue.glb: mesh load passed
+temple_block.glb: mesh load passed
+temple_gate.glb: mesh load passed
+basalt_rock.glb: mesh load passed
+helipad.glb: mesh load passed
+ice_cliff.glb: mesh load passed
+lava_pool.glb: mesh load passed
+radio_tower.glb: mesh load passed
+research_station.glb: mesh load passed
+snowy_pine.glb: mesh load passed
+ancient_ruins.png: (600, 800), RGB; image load passed
+beach_camp.png: (600, 800), RGB; image load passed
+burning_mountain.png: (600, 800), RGB; image load passed
+crystal_caves.png: (600, 800), RGB; image load passed
+frozen_heights.png: (600, 800), RGB; image load passed
+lost_jungle.png: (600, 800), RGB; image load passed
+sky_fortress.png: (600, 800), RGB; image load passed
+back.png: (256, 256), RGBA; image load passed
+checkpoint.png: (256, 256), RGBA; image load passed
+cold.png: (256, 256), RGBA; image load passed
+energy.png: (256, 256), RGBA; image load passed
+grab_hand.png: (256, 256), RGBA; image load passed
+heart.png: (256, 256), RGBA; image load passed
+heat.png: (256, 256), RGBA; image load passed
+inventory.png: (256, 256), RGBA; image load passed
+jump.png: (256, 256), RGBA; image load passed
+lock.png: (256, 256), RGBA; image load passed
+map.png: (256, 256), RGBA; image load passed
+pause.png: (256, 256), RGBA; image load passed
+run.png: (256, 256), RGBA; image load passed
+settings.png: (256, 256), RGBA; image load passed
+signal.png: (256, 256), RGBA; image load passed
+stamina.png: (256, 256), RGBA; image load passed
+star.png: (256, 256), RGBA; image load passed
+use.png: (256, 256), RGBA; image load passed
+bridge.png: (512, 512), RGBA; image load passed
+ice.png: (512, 512), RGBA; image load passed
+lava.png: (512, 512), RGBA; image load passed
+rockfall.png: (512, 512), RGBA; image load passed
+wind.png: (512, 512), RGBA; image load passed
+access_module.png: (512, 512), RGBA; image load passed
+anchor.png: (512, 512), RGBA; image load passed
+bandage.png: (512, 512), RGBA; image load passed
+battery.png: (512, 512), RGBA; image load passed
+food.png: (512, 512), RGBA; image load passed
+headlamp.png: (512, 512), RGBA; image load passed
+power_cell.png: (512, 512), RGBA; image load passed
+receiver.png: (512, 512), RGBA; image load passed
+relay_battery.png: (512, 512), RGBA; image load passed
+relay_fuse.png: (512, 512), RGBA; image load passed
+thermal_pack.png: (512, 512), RGBA; image load passed
+app_icon.png: (512, 512), RGB; image load passed
+feature_graphic.png: (1024, 500), RGB; image load passed
+logo.png: (2048, 650), RGBA; image load passed
+main_menu_background.png: (2400, 1080), RGB; image load passed

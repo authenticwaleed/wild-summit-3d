@@ -60,6 +60,7 @@ namespace WildSummit.Player
 
         public event Action<float, float> Landed;          // landing speed, damage applied
         public event Action Grabbed;
+        public event Action Jumped;
         public event Action<bool> Released;                // true = forced (stamina)
         public event Action MantleStarted;
         public event Action MantleFinished;
@@ -168,7 +169,7 @@ namespace WildSummit.Player
             if (_clock.Time - _jumpQueuedAt <= _t.jumpBuffer)
             {
                 _jumpQueuedAt = -10f; _jumpedSinceGrounded = true;
-                _velocity.y = _t.JumpVelocity;
+                _velocity.y = _t.JumpVelocity; Jumped?.Invoke();
                 State = MotorState.Airborne; _maxFallSpeed = 0f;
                 Move(dt);
                 return;
@@ -194,7 +195,7 @@ namespace WildSummit.Player
             // coyote jump
             if (!_jumpedSinceGrounded && _clock.Time - _jumpQueuedAt <= _t.jumpBuffer && _clock.Time - _lastGroundedAt <= _t.coyoteTime)
             {
-                _jumpQueuedAt = -10f; _jumpedSinceGrounded = true; _velocity.y = _t.JumpVelocity;
+                _jumpQueuedAt = -10f; _jumpedSinceGrounded = true; _velocity.y = _t.JumpVelocity; Jumped?.Invoke();
             }
 
             Vector3 wish = WishDir(f.Move) * _t.walkSpeed;
