@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3780bf2bb7a9b4b39af0a3c665c883d6, type: 3}
+  m_Name: WS041_Manifest
+  m_EditorClassIdentifier: WildSummit.Core::WildSummit.Core.Definitions.LevelManifest
+  levelId: WS041
+  definition: {fileID: 11400000, guid: ae42eab2a8b45432d9928e5550491f7b, type: 2}
+  sceneName: WS041_ThermalHut
+  layout: {fileID: 0}
+  objectiveSteps:
+  - id: WS041.OBJ.main
+    kind: 0
+    targetStableId: exit
+    itemId: 
+    textKey: level.WS041.objective
+  requiredFlags: []
+  setsFlags: []
+  consumesItems: []
+  guaranteedPickups:
+  - itemId: item.food
+    count: 1
+  optionalTokenId: WS041.OPT
+  optionalTargetStableId: 
+  checkpointIds:
+  - CP0
+  - CP1
+  - CP2
+  assistCheckpointIds: []
+  safeLevel: 0
+  energy: 0
+  difficulty: 4
+  targetMinutesMin: 5
+  targetMinutesMax: 8
+  qaStatus: 0
+  stage: 0
+  mappingNotes: 'Seeded by importer v1. Supply ''Food'': guaranteed pickup. Objective
+    steps are a placeholder until the level phase authors its layout.'

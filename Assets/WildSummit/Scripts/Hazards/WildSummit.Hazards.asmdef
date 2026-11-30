@@ -1,0 +1,16 @@
+{
+    "name": "WildSummit.Hazards",
+    "rootNamespace": "WildSummit.Hazards",
+    "references": [
+        "WildSummit.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

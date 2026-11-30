@@ -1,6 +1,19 @@
 # Build Report
 
-Status: IN PROGRESS · Last updated 2026-11-30 (M0)
+Status: IN PROGRESS · Last updated 2026-11-30 (M1)
+
+## M1-35 — Android builds with levels 1–3 (2026-11-30)
+
+| Build | Method | Result | Size | Notes |
+|---|---|---|---|---|
+| `Builds/Android/WildSummit-debug.apk` | `Wild Summit → Build → Android Debug APK` (same `AndroidBuild.Build` code path as the batch method), run inside the open Editor | **Succeeded**, 0 errors, 0 warnings, 1 m 44 s | **61,483,731 B** | Development; scenes Boot, MainMenu, Gameplay, WS001–WS003 |
+| `Builds/Android/WildSummit-releasecheck.apk` | `Android Release-Config Check APK` (non-development, debug-signed, never distributed) | **Succeeded**, 0 errors, 0 warnings, 2 m 58 s | **34,891,175 B** | For manifest/size checks only; the real release is a signed AAB (M5) |
+
+aapt2 for both: `com.yourstudio.wildsummit` 0.1.0 (1) · minSdk 25 · targetSdk 36 · **arm64-v8a only** · GameActivity. `zipalign -c -P 16` → **Verification successful** (16 KB pages) for both.
+**Permissions:** INTERNET is present in the release-config build too (not only development) → KI-007 updated. Once AdMob lands (ADS-1, D-37) INTERNET becomes required anyway. The exact current source is still to be traced before the data-safety form.
+**Size vs 150 MB download goal:** release-config APK 34.9 MB.
+**Device install / launch / logcat: BLOCKED (no device, KI-001).**
+The editor-menu route was used because MCP blocks programmatic editor quit, and the open Editor prevents a second (batch) instance on the same project.
 
 ## M0-14 — Android toolchain smoke build (debug APK, empty Boot scene)
 

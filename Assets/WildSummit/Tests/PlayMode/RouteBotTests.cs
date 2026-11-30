@@ -1,0 +1,384 @@
+using System;
+using System.Collections;
+using System.IO;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using WildSummit.Core;
+using WildSummit.Core.Input;
+using WildSummit.Game;
+using WildSummit.Player;
+
+namespace WildSummit.Tests.PlayMode
+{
+    /// <summary>
+    /// Route bots (M1-32): boot the real game, start a level and drive the player through input only.
+    /// Evidence that each level is completable from CP0 and after a CP1 retry. NOT a substitute for human playtests.
+    /// </summary>
+    public class RouteBotTests
+    {
+        private GameRoot _root;
+        private GameplayController _gc;
+        private ScriptedInputSource _bot;
+        private string _saveDir;
+        private const float TimeScale = 3f;
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            _saveDir = Path.Combine(Application.temporaryCachePath, "ws-routebot-" + Guid.NewGuid().ToString("N"));
+            GameRoot.AutoLoadMenu = false;
+            GameRoot.SaveDirectoryOverride = _saveDir;
+            SceneManager.LoadScene("Boot");
+            yield return null; yield return null;
+            _root = GameRoot.Current;
+            Assert.IsNotNull(_root, "GameRoot missing in Boot scene");
+            _bot = new ScriptedInputSource();
+            _root.Input.Add(_bot);
+            _root.Keyboard.MouseEnabled = false;   // the real mouse must not disturb the bot
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            Time.timeScale = 1f;
+            if (_root != null) UnityEngine.Object.Destroy(_root.gameObject);
+            if (EventSystem.current != null) UnityEngine.Object.Destroy(EventSystem.current.gameObject);
+            GameRoot.AutoLoadMenu = true;
+            GameRoot.SaveDirectoryOverride = null;
+            yield return null;
+            try { if (Directory.Exists(_saveDir)) Directory.Delete(_saveDir, true); } catch (IOException) { }
+        }
+
+        // ------------------------------------------------------------------ helpers
+        private IEnumerator StartLevel(string id, LevelEntryMode mode = LevelEntryMode.Campaign)
+        {
+            _root.StartLevel(id, mode);
+            float end = Time.realtimeSinceStartup + 30f;
+            while (Time.realtimeSinceStartup < end)
+            {
+                _gc = UnityEngine.Object.FindAnyObjectByType<GameplayController>();
+                if (_gc != null && _gc.Level != null && _gc.Level.LevelId == id) break;
+                yield return null;
+            }
+            Assert.IsNotNull(_gc?.Level, "level did not start: " + id);
+            yield return new WaitForSeconds(0.3f);
+            Time.timeScale = TimeScale;
+        }
+
+        private IEnumerator WaitForLevel(string id)
+        {
+            float end = Time.realtimeSinceStartup + 30f;
+            while (Time.realtimeSinceStartup < end)
+            {
+                _gc = UnityEngine.Object.FindAnyObjectByType<GameplayController>();
+                if (_gc != null && _gc.Level != null && _gc.Level.LevelId == id) break;
+                yield return null;
+            }
+            Assert.IsTrue(_gc != null && _gc.Level != null && _gc.Level.LevelId == id, "level did not start: " + id);
+            yield return new WaitForSecondsRealtime(0.3f);
+        }
+
+        private PlayerMotor Motor => _gc.Motor;
+
+        private void LookAt(Vector3 point, bool levelPitch = false)
+        {
+            var cam = Motor.CameraPivot.position;
+            Vector3 d = point - cam;
+            float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+            float dyaw = Mathf.DeltaAngle(Motor.transform.eulerAngles.y, yaw);
+            float pitch = levelPitch ? 0f : -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
+            _bot.Look = new Vector2(dyaw, Motor.Pitch - pitch);
+        }
+
+        private IEnumerator MoveTo(float x, float y, float z, float tolerance = 0.45f, float timeout = 25f)
+        {
+            var target = new Vector3(x, y, z);
+            float end = Time.time + timeout;
+            while (Time.time < end)
+            {
+                if (_gc.Level.Finished) { _bot.Move = Vector2.zero; yield break; }   // reached the exit on the way
+                Vector3 p = Motor.transform.position;
+                Vector2 flat = new Vector2(target.x - p.x, target.z - p.z);
+                if (flat.magnitude <= tolerance) break;
+                LookAt(new Vector3(target.x, Motor.CameraPivot.position.y, target.z), levelPitch: true);
+                _bot.Move = Vector2.up;
+                yield return null;
+            }
+            _bot.Move = Vector2.zero;
+            var q = Motor.transform.position;
+            Assert.LessOrEqual(new Vector2(target.x - q.x, target.z - q.z).magnitude, tolerance + 0.3f,
+                $"MoveTo({x},{y},{z}) did not arrive; at {q} state {Motor.State}");
+        }
+
+        private IEnumerator Face(Vector3 point)
+        {
+            for (int i = 0; i < 3; i++) { LookAt(point); yield return null; }
+        }
+
+        private IEnumerator Interact(Vector3 point)
+        {
+            yield return Face(point);
+            _bot.PressInteract();
+            yield return null; yield return null;
+        }
+
+        private IEnumerator Mantle(Vector3 ledgeFace, float minY)
+        {
+            yield return Face(ledgeFace);
+            _bot.Grab = true; yield return null; _bot.Grab = false;
+            float end = Time.time + 6f;
+            while (Time.time < end && !(Motor.State == MotorState.Grounded && Motor.transform.position.y >= minY)) yield return null;
+            Assert.GreaterOrEqual(Motor.transform.position.y, minY, $"mantle failed; state {Motor.State}");
+        }
+
+        private IEnumerator Climb(Vector3 wallPoint, float minY, float timeout = 20f)
+        {
+            yield return Face(wallPoint);
+            _bot.Grab = true;
+            yield return null;
+            Assert.AreEqual(MotorState.Climbing, Motor.State, "grab failed at " + wallPoint);
+            _bot.Move = Vector2.up;
+            float end = Time.time + timeout;
+            while (Time.time < end && !(Motor.State == MotorState.Grounded && Motor.transform.position.y >= minY))
+            {
+                Assert.AreNotEqual(MotorState.Airborne, Motor.State, $"fell off while climbing (stamina {Motor.Vitals.Stamina:0})");
+                yield return null;
+            }
+            _bot.Move = Vector2.zero; _bot.Grab = false;
+            yield return null;
+            Assert.GreaterOrEqual(Motor.transform.position.y, minY, $"climb to {minY} failed; state {Motor.State}");
+        }
+
+        private IEnumerator Rest(float stamina = 95f)
+        {
+            float end = Time.time + 15f;
+            while (Time.time < end && Motor.Vitals.Stamina < stamina) yield return null;
+        }
+
+        private IEnumerator WaitFinished()
+        {
+            float end = Time.time + 8f;
+            while (Time.time < end && !_gc.Level.Finished) yield return null;
+            Assert.IsTrue(_gc.Level.Finished, "level did not finish");
+            Assert.IsTrue(_gc.Overlays.ResultsOpen, "results screen not shown");
+        }
+
+        // ------------------------------------------------------------------ L1
+        [UnityTest]
+        public IEnumerator WS001_WreckedShore_CompletesFromCP0_WithToken()
+        {
+            yield return StartLevel("WS001");
+            Assert.IsFalse(Motor.Vitals.DamageEnabled, "WS001 is a safe level (no damage)");
+
+            yield return MoveTo(-6f, 0f, -1.7f);
+            yield return Interact(new Vector3(-6f, 0.85f, -3f));
+            Assert.IsTrue(_gc.Overlays.NoteOpen, "crew note opened");
+            _gc.Overlays.CloseNote();
+            Assert.IsTrue(_gc.Level.TokenFound, "crew note awards the optional token");
+
+            yield return MoveTo(2.5f, 0f, 12.2f);
+            yield return Interact(new Vector3(2.5f, 0.25f, 13f));
+            yield return MoveTo(-2.5f, 0f, 14.2f);
+            yield return Interact(new Vector3(-2.5f, 0.25f, 15f));
+            Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Food));
+            Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Bandage));
+
+            yield return MoveTo(0f, 0f, 21.2f);
+            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId, "CP1 before the principal challenge");
+            yield return Mantle(new Vector3(0f, 0.8f, 23f), 1.15f);
+            yield return MoveTo(0f, 1.2f, 29.2f);
+            yield return Climb(new Vector3(0f, 2.9f, 31f), 3.6f);
+
+            yield return MoveTo(0f, 3.7f, 45.6f);
+            yield return Interact(new Vector3(0f, 4.76f, 46.8f));
+            Assert.IsTrue(_gc.Level.Inventory.HasTool(Ids.Tools.Receiver), "receiver recovered");
+            Assert.IsTrue(_gc.Level.Objectives.AllComplete);
+
+            yield return MoveTo(1.0f, 3.7f, 49f);
+            yield return MoveTo(0f, 3.7f, 54f);
+            Assert.AreEqual("CP2", _gc.Level.LastSnapshot.checkpointId);
+            yield return MoveTo(0f, 3.7f, 58f);
+            yield return WaitFinished();
+
+            Assert.IsTrue(_root.Progression.IsCompleted("WS001"));
+            Assert.IsTrue(_root.Progression.IsUnlocked("WS002"), "successor unlocked");
+            Assert.IsTrue(_root.Progression.HasToken("WS001.OPT"));
+            Assert.Contains(Ids.Flags.ReceiverAcquired, _root.Save.campaign.flags);
+            Assert.AreEqual("WS002", _root.Save.campaign.currentLevelId);
+            Assert.IsTrue(File.Exists(Path.Combine(_saveDir, "campaign.json")), "campaign saved to disk");
+
+            // Transition to the successor (results "Next"): carried inventory and the receiver come along.
+            Time.timeScale = 1f;
+            _gc.Overlays.HideResults();
+            _root.PlayFromSelect("WS002");
+            yield return WaitForLevel("WS002");
+            Assert.IsTrue(_gc.Level.Inventory.HasTool(Ids.Tools.Receiver), "receiver carried into WS002");
+            Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Food), "food carried");
+            Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Bandage), "bandage carried");
+            Assert.AreEqual(LevelEntryMode.Campaign, _gc.Level.Mode);
+        }
+
+        [UnityTest]
+        public IEnumerator WS001_SaveAtCP1_ContinueAfterRestart_RestoresCheckpoint()
+        {
+            yield return StartLevel("WS001");
+            yield return MoveTo(2.5f, 0f, 12.2f);
+            yield return Interact(new Vector3(2.5f, 0.25f, 13f));
+            yield return MoveTo(0f, 0f, 20.2f);
+            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId);
+            Time.timeScale = 1f;
+
+            // Simulate an app restart: tear down the composition root and boot again from the same save folder.
+            UnityEngine.Object.Destroy(_root.gameObject);
+            if (EventSystem.current != null) UnityEngine.Object.Destroy(EventSystem.current.gameObject);
+            yield return null;
+            SceneManager.LoadScene("Boot");
+            yield return null; yield return null;
+            _root = GameRoot.Current;
+            Assert.IsNotNull(_root);
+            Assert.IsTrue(_root.HasProgress, "save survived the restart");
+            _bot = new ScriptedInputSource(); _root.Input.Add(_bot); _root.Keyboard.MouseEnabled = false;
+
+            _root.Continue();
+            yield return WaitForLevel("WS001");
+            Assert.AreEqual(LevelEntryMode.Continue, _gc.Level.Mode);
+            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId, "resumed at the saved checkpoint");
+            Assert.AreEqual(19f, Motor.transform.position.z, 1.0f, "spawned at CP1");
+            Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Food), "inventory restored from the checkpoint snapshot");
+        }
+
+        [UnityTest]
+        public IEnumerator WS001_Pause_FreezesSimulationAndResumes()
+        {
+            yield return StartLevel("WS001");
+            _bot.PressPause();
+            yield return null; yield return null;
+            Assert.IsTrue(_gc.IsPaused); Assert.IsTrue(_root.Clock.Paused); Assert.IsTrue(_gc.Overlays.PauseOpen);
+            Vector3 p = Motor.transform.position;
+            _bot.Move = Vector2.up;
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.Less(Vector3.Distance(p, Motor.transform.position), 0.001f, "no movement while paused");
+            _bot.PressPause();
+            yield return null; yield return null;
+            Assert.IsFalse(_gc.IsPaused); Assert.IsFalse(_root.Clock.Paused);
+            _bot.Move = Vector2.zero;
+        }
+
+        // ------------------------------------------------------------------ L2
+        [UnityTest]
+        public IEnumerator WS002_FernTrail_FollowsMarkers_TakesFallDamage_Completes()
+        {
+            yield return StartLevel("WS002");
+            Assert.IsTrue(Motor.Vitals.EnergyEnabled, "energy on from L2 (D-05)");
+            yield return MoveTo(0f, 0f, 6f);
+            yield return MoveTo(1.5f, 0f, 10f);
+            yield return MoveTo(2.5f, 0f, 13.5f);
+            yield return MoveTo(6f, 0f, 13.5f);
+            yield return MoveTo(7f, 0f, 18f);
+            yield return MoveTo(10f, 0f, 23f);
+            yield return MoveTo(14f, 0f, 23f);
+            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS002.OBJ.marker_1"));
+
+            yield return MoveTo(10f, 0f, 25.2f);
+            yield return Interact(new Vector3(10f, 0.25f, 26f));
+            Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Food));
+
+            yield return MoveTo(15f, 0f, 27.2f);
+            yield return Mantle(new Vector3(15f, 0.8f, 29f), 1.15f);
+            yield return MoveTo(15f, 1.2f, 44f);
+            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS002.OBJ.marker_2"));
+            yield return MoveTo(15f, 1.2f, 47.2f);
+            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId);
+            yield return Mantle(new Vector3(15f, 2.0f, 49f), 2.35f);
+
+            float hp = Motor.Vitals.Health;
+            yield return MoveTo(15f, 2.4f, 59.5f);
+            yield return MoveTo(15f, 0f, 62.5f, timeout: 6f);
+            yield return new WaitForSeconds(0.5f);
+            Assert.Less(Motor.Vitals.Health, hp, "2.4 m drop costs a little health (low ledges hazard)");
+            Assert.Greater(Motor.Vitals.Health, 80f);
+
+            yield return MoveTo(-10f, 0f, 65.2f);
+            yield return Climb(new Vector3(-10f, 1.6f, 67f), 3.4f);
+            yield return MoveTo(-10f, 3.5f, 71f);
+            Assert.IsTrue(_gc.Level.Objectives.AllComplete);
+            yield return MoveTo(-10f, 3.5f, 73.6f);
+            yield return MoveTo(-10f, 3.5f, 75.2f);
+            yield return WaitFinished();
+            Assert.IsFalse(_gc.Level.TokenFound, "survey tag deliberately skipped");
+            Assert.IsTrue(_root.Progression.IsUnlocked("WS003"));
+        }
+
+        // ------------------------------------------------------------------ L3
+        [UnityTest]
+        public IEnumerator WS003_MossSteps_DryRouteToken_Completes()
+        {
+            yield return StartLevel("WS003");
+            yield return MoveTo(3f, 0f, 5.2f);
+            yield return Interact(new Vector3(3f, 0.25f, 6f));
+            Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Bandage));
+
+            yield return MoveTo(0f, 0f, 13.2f);
+            float s0 = Motor.Vitals.Stamina;
+            yield return Climb(new Vector3(0f, 1.6f, 15f), 3.9f);
+            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS003.OBJ.ledge_1"));
+            Assert.Less(Motor.Vitals.Stamina, s0 - 15f, "moss drained stamina");
+
+            yield return Rest();
+            yield return MoveTo(8f, 4f, 21.2f);
+            yield return Climb(new Vector3(8f, 5.6f, 23f), 8.9f);
+            Assert.IsTrue(_gc.Level.TokenFound, "dry alternate route found");
+            yield return MoveTo(0f, 9f, 27f);
+            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS003.OBJ.ledge_2"));
+
+            yield return MoveTo(0f, 9f, 29.2f);
+            yield return Rest();
+            yield return Climb(new Vector3(0f, 10.6f, 31f), 13.9f);
+            Assert.IsTrue(_gc.Level.Objectives.AllComplete);
+            yield return MoveTo(0f, 14f, 35.6f);
+            yield return MoveTo(0f, 14f, 37.3f);
+            yield return WaitFinished();
+            Assert.IsTrue(_root.Progression.HasToken("WS003.OPT"));
+        }
+
+        [UnityTest]
+        public IEnumerator WS003_FailAfterCP1_RetryRestoresCheckpoint_ThenCompletes()
+        {
+            yield return StartLevel("WS003");
+            yield return MoveTo(3f, 0f, 5.2f);
+            yield return Interact(new Vector3(3f, 0.25f, 6f));
+            yield return MoveTo(0f, 0f, 12f);
+            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId);
+            yield return MoveTo(0f, 0f, 13.2f);
+            yield return Climb(new Vector3(0f, 1.6f, 15f), 3.9f);
+            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS003.OBJ.ledge_1"));
+
+            _gc.Level.Fail("fail.out_of_bounds");
+            yield return new WaitForSecondsRealtime(1.2f);   // fade runs on unscaled time
+            Assert.IsTrue(_gc.Level.Failed); Assert.IsTrue(_gc.Overlays.FailOpen, "fail screen explains the cause");
+            _gc.Level.RetryFromCheckpoint(true);
+            _root.Input.Suspended = false;
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.IsFalse(_gc.Level.Failed);
+            Assert.Less(Motor.transform.position.z, 12f, "respawned at CP1");
+            Assert.IsFalse(_gc.Level.Objectives.IsComplete("WS003.OBJ.ledge_1"), "progress after CP1 rolled back");
+            Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Bandage), "inventory restored from snapshot");
+            Assert.AreEqual(1, _gc.Level.Falls, "the setback counted once");
+
+            yield return MoveTo(0f, 0f, 13.2f);
+            yield return Climb(new Vector3(0f, 1.6f, 15f), 3.9f);
+            yield return Rest();
+            yield return MoveTo(0f, 4f, 21.2f);
+            yield return Climb(new Vector3(0f, 5.6f, 23f), 8.9f);
+            yield return Rest();
+            yield return MoveTo(0f, 9f, 29.2f);
+            yield return Climb(new Vector3(0f, 10.6f, 31f), 13.9f);
+            yield return MoveTo(0f, 14f, 35.6f);
+            yield return MoveTo(0f, 14f, 37.3f);
+            yield return WaitFinished();
+        }
+    }
+}

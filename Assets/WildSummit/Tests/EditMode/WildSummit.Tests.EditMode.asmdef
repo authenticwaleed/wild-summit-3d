@@ -3,7 +3,16 @@
     "rootNamespace": "WildSummit.Tests.EditMode",
     "references": [
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "WildSummit.Core",
+        "WildSummit.Persistence",
+        "WildSummit.Inventory",
+        "WildSummit.Progression",
+        "WildSummit.Climbing",
+        "WildSummit.Player",
+        "WildSummit.Hazards",
+        "WildSummit.Game",
+        "WildSummit.EditorTools"
     ],
     "includePlatforms": [
         "Editor"

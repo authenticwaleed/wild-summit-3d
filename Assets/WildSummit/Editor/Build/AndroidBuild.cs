@@ -22,7 +22,20 @@ namespace WildSummit.EditorTools.Build
 
         public static void BuildDebugApk() => BatchUtil.Run("BuildDebugApk", BuildDebug);
 
-        private static void BuildDebug()
+        public const string ReleaseCheckApkName = "WildSummit-releasecheck.apk";
+
+        /// <summary>
+        /// Non-development APK (debug-signed, never distributed) used to verify the merged manifest of a release configuration
+        /// (e.g. KI-007: INTERNET permission). The real release is a signed AAB with owner keys (M5).
+        /// </summary>
+        [MenuItem("Wild Summit/Build/Android Release-Config Check APK")]
+        public static void BuildReleaseCheckApkMenu() => Build(ReleaseCheckApkName, BuildOptions.StrictMode);
+
+        public static void BuildReleaseCheckApk() => BatchUtil.Run("BuildReleaseCheckApk", () => Build(ReleaseCheckApkName, BuildOptions.StrictMode));
+
+        private static void BuildDebug() => Build(DebugApkName, BuildOptions.Development | BuildOptions.StrictMode);
+
+        private static void Build(string apkName, BuildOptions buildOptions)
         {
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 throw new InvalidOperationException("Active build target is not Android. Run with -buildTarget Android.");
@@ -35,10 +48,10 @@ namespace WildSummit.EditorTools.Build
             var options = new BuildPlayerOptions
             {
                 scenes = scenes,
-                locationPathName = Path.Combine(OutputDir, DebugApkName),
+                locationPathName = Path.Combine(OutputDir, apkName),
                 target = BuildTarget.Android,
                 targetGroup = BuildTargetGroup.Android,
-                options = BuildOptions.Development | BuildOptions.StrictMode,
+                options = buildOptions,
             };
 
             var report = BuildPipeline.BuildPlayer(options);
@@ -50,7 +63,7 @@ namespace WildSummit.EditorTools.Build
                 foreach (var step in report.steps)
                 foreach (var m in step.messages.Where(m => m.type == LogType.Error || m.type == LogType.Exception))
                     Debug.LogError($"[WS-BUILD] {step.name}: {m.content}");
-                throw new Exception($"Android debug build failed: {s.result} ({s.totalErrors} errors)");
+                throw new Exception($"Android build failed: {s.result} ({s.totalErrors} errors)");
             }
         }
     }

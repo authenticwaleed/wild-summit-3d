@@ -1,0 +1,17 @@
+{
+    "name": "WildSummit.Progression",
+    "rootNamespace": "WildSummit.Progression",
+    "references": [
+        "WildSummit.Core",
+        "WildSummit.Inventory"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

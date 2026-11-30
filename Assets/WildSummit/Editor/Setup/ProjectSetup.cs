@@ -59,6 +59,7 @@ namespace WildSummit.EditorTools.Setup
             EditorSettings.serializationMode = SerializationMode.ForceText;
             VersionControlSettings.mode = "Visible Meta Files";
 
+            EnsureLayers();
             EnsureBootScene();
             AssetDatabase.SaveAssets();
             Debug.Log(BuildReport());
@@ -70,6 +71,23 @@ namespace WildSummit.EditorTools.Setup
         public static void LogReport() => Debug.Log(BuildReport());
 
         public static void LogReportBatch() => BatchUtil.Run("LogReport", LogReport);
+
+        /// <summary>User layers used by gameplay (Guide §6.2): 8 = Climbable, 9 = Player. Never moves existing layers.</summary>
+        public static void EnsureLayers()
+        {
+            var so = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
+            var layers = so.FindProperty("layers");
+            void Ensure(int index, string name)
+            {
+                for (int i = 0; i < layers.arraySize; i++) if (layers.GetArrayElementAtIndex(i).stringValue == name) return;
+                var el = layers.GetArrayElementAtIndex(index);
+                if (!string.IsNullOrEmpty(el.stringValue)) throw new IOException($"Layer {index} already used by '{el.stringValue}'");
+                el.stringValue = name;
+            }
+            Ensure(8, "Climbable");
+            Ensure(9, "Player");
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
 
         /// <summary>0 = Input Manager (old), 1 = Input System (new), 2 = both.</summary>
         private static void SetActiveInputHandler(int value)

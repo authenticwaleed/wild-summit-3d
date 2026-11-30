@@ -1,0 +1,22 @@
+{
+    "name": "WildSummit.UI",
+    "rootNamespace": "WildSummit.UI",
+    "references": [
+        "WildSummit.Core",
+        "WildSummit.Player",
+        "WildSummit.Inventory",
+        "WildSummit.Progression",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,18 @@
+{
+    "name": "WildSummit.Player",
+    "rootNamespace": "WildSummit.Player",
+    "references": [
+        "WildSummit.Core",
+        "WildSummit.Climbing",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

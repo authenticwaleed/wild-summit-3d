@@ -1,6 +1,36 @@
 # Progress
 
-Status: **M0 VERIFIED** (2026-11-30) · device install BLOCKED (KI-001) · M0-18 commit awaiting owner · M1 NOT STARTED
+Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5 human playthroughs) · M0 VERIFIED and pushed · 2026-11-30
+
+## Milestone report — M1 (prototype, levels 1–3)
+**Status:** IN PROGRESS: all implementation items done and automated-verified; **gate BLOCKED** until the owner connects a phone (KI-001).
+
+| Evidence | Result |
+|---|---|
+| Compile | 0 errors / 0 warnings across 9 runtime + editor + 2 test assemblies |
+| EditMode | **54/54** |
+| PlayMode | **17/17** (11 motor + 6 route bots: L1/L2/L3 complete, L3 fail→retry, save/continue after restart, pause, L1→L2 transition) |
+| Content validator | PASS, 0 errors (catalog, §21 graph, manifests, scenes/build for L1–3) |
+| Android | debug APK 61.5 MB + release-config APK 34.9 MB, both 0 errors; arm64-v8a; minSdk 25 / target 36; 16 KB aligned |
+| Device install, touch, 5 playthroughs | **BLOCKED** (no device) |
+
+**Owner steps to finish M1:**
+1. Connect an Android phone (USB debugging on) → I install `WildSummit-debug.apk` and check logcat.
+2. Play New Expedition → L1 → L2 → L3, five times, and report time per level, falls, and how climbing feels.
+3. I tune from your notes (M1-37), then you approve M1 (M1-40).
+
+**Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
+
+## M1 running log (2026-11-30)
+| Step | Result | Evidence |
+|---|---|---|
+| 1 Foundations: 9 runtime asmdefs + Core (IDs, GameState, pausable clock, PCG32, InputHub, StringTable, GameEvents, SceneFlow, FrameDriver, definitions, save DTOs) | Compiles, 0 errors/warnings | Editor log; `Library/ScriptAssemblies` |
+| 2 Persistence (atomic storage, versioned SaveService), Inventory (4×3, tools, quest states), Progression (canonical entry App. B, objectives, unlocks/records/replay isolation), Vitals, HazardCycle | **EditMode 48/48 passed** | MCP test job 6bc86482 |
+| 2b Data pipeline: QuestMatrix (§21), CatalogMapping (20 strings), LevelCatalogImporter, ContentBootstrap, ContentValidator, `en.json` | Import 100 defs + 100 manifests; bootstrap 9 surfaces/11 items/7 chapters; **validator PASS 0 errors**; re-import idempotent (0 created, 100 unchanged, 100 manifests kept) | Console `[WS-IMPORT]`, `[WS-BOOTSTRAP]`, `[WS-VALIDATE]` |
+| 3 Climbing (ClimbSurface, ClimbQuery), PlayerMotor (6 explicit states, grab/mantle/fall damage), KeyboardMouseSource, layers Climbable=8/Player=9 | **PlayMode 11/11 passed** after fixing frame-rate-dependent ground detection | MCP test jobs ab5bbf40 (8/11) → 433065b0 (11/11) |
+| 4 UI (UiKit, SafeAreaFitter, touch controls with per-finger ownership, HUD, overlays: pause/fail/results/settings/confirm/note/fade, main menu), Game (GameRoot composition root, LevelRuntime, GameplayController, MainMenuController, 11 level components), TMP essentials imported | Compiles 0 errors/warnings | Editor log |
+| 5 SceneSetup (Boot/MainMenu/Gameplay + build order), GreyboxGenerator (idempotent, layout JSON → scene, manifest sync), layouts WS001–WS003 | 3 levels generated; validator PASS 0 errors (incl. scene/build checks); overview captures `Docs/QA/Captures/WS00{1,2,3}_overview.png` | Console `[WS-GREYBOX]`, `[WS-VALIDATE]` |
+| 6 Route bots (6) + data-pipeline tests (6) | **PlayMode 16/16** (11 motor + 6 bots: L1 complete+token, L2 markers+fall damage, L3 dry-route token, L3 fail→CP1 retry, pause) · **EditMode 54/54** | MCP jobs 23c810eb (PlayMode), aded20cb (EditMode). Fixes along the way: stale asset refs after scene switches (DB cache self-heal; re-fetch after NewScene/OpenScene; Boot database ref), bot harness timing |
 
 ## Milestone report — M0 (Environment, repository, Unity project)
 

@@ -1,0 +1,26 @@
+{
+    "name": "WildSummit.Game",
+    "rootNamespace": "WildSummit.Game",
+    "references": [
+        "WildSummit.Core",
+        "WildSummit.Persistence",
+        "WildSummit.Inventory",
+        "WildSummit.Progression",
+        "WildSummit.Climbing",
+        "WildSummit.Player",
+        "WildSummit.Hazards",
+        "WildSummit.UI",
+        "Unity.InputSystem",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,6 +1,6 @@
 # Level QA
 
-Status: NOT STARTED (all 100 levels) · Last updated 2026-11-30 (M0) · Generated from `Docs/WildSummit/levels.json`
+Status: WS001–WS003 IMPLEMENTED BUT UNVERIFIED (greybox; human playthrough BLOCKED on device) · WS004–WS100 NOT STARTED · Last updated 2026-11-30 (M0) · Generated from `Docs/WildSummit/levels.json`
 
 Rules (master §19, Guide §8): a level is **VERIFIED** only with evidence for every per-level acceptance item: valid ID/predecessor, start and exit anchors, references assigned, mandatory objective, hazard warning + safe path, reachable CP1, checkpoint retry, optional reward granted once, save/reload, no out-of-bounds exploit, **human playthrough in normal AND assist mode**, route bots, clean transition to the successor. Data validation is never gameplay validation.
 
@@ -8,9 +8,9 @@ Status values: NOT STARTED · IN PROGRESS · IMPLEMENTED BUT UNVERIFIED · VERIF
 
 | ID | Name | Region | Status | Stage | Bots (N/A) | Human N | Human A | Retry | Save/Reload | Transition | Time (target) | Evidence |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| WS001 | Wrecked Shore | Beach Camp | NOT STARTED | — | — | — | — | — | — | — | — (3–5 min) | — |
-| WS002 | Fern Trail | Lost Jungle | NOT STARTED | — | — | — | — | — | — | — | — (5–8 min) | — |
-| WS003 | Moss Steps | Lost Jungle | NOT STARTED | — | — | — | — | — | — | — | — (5–8 min) | — |
+| WS001 | Wrecked Shore | Beach Camp | IMPLEMENTED BUT UNVERIFIED | Greybox | CP0 ✓ (+token, transition, save/continue, pause) | BLOCKED (no device) | — | n/a (safe level) | ✓ CP1 continue after restart | ✓ unlock + carry to WS002 | — (3–5 min) | Bots 2026-11-30; `Docs/QA/Captures/WS001_overview.png` |
+| WS002 | Fern Trail | Lost Jungle | IMPLEMENTED BUT UNVERIFIED | Greybox | CP0 ✓ (markers, fall damage) | BLOCKED (no device) | — | — | — | ✓ unlock WS003 | — (5–8 min) | Bot 2026-11-30; `WS002_overview.png` |
+| WS003 | Moss Steps | Lost Jungle | IMPLEMENTED BUT UNVERIFIED | Greybox | CP0 ✓ (dry-route token) + CP1 retry ✓ | BLOCKED (no device) | — | ✓ (bot) | — | ✓ (end of prototype set) | — (5–8 min) | Bots 2026-11-30; `WS003_overview.png` |
 | WS004 | River Bend | Lost Jungle | NOT STARTED | — | — | — | — | — | — | — | — (5–8 min) | — |
 | WS005 | Broken Crossing | Lost Jungle | NOT STARTED | — | — | — | — | — | — | — | — (5–8 min) | — |
 | WS006 | Waterfall Wall | Lost Jungle | NOT STARTED | — | — | — | — | — | — | — | — (5–8 min) | — |

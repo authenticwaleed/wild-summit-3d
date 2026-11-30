@@ -36,6 +36,16 @@ Rules: v2 changes need explicit owner approval recorded here. Developer defaults
 | D-19 (part) | Added ProBuilder **6.1.4** and Android Logcat **1.4.7**: the versions the installed editor recommends (`…/PackageManager/Editor/manifest.json`); nothing guessed | `Packages/manifest.json` |
 | M0-08 | Project created with the CLI (`-createProject` + `-cloneFromTemplate` with the bundled "3D URP" template `com.unity.template.3d-cross-platform-17.0.14`) in a temp folder, then `Assets/`, `Packages/` and `ProjectSettings/` moved into the repo | M0-08 |
 
+## Implementation decisions in M1 (developer; changeable)
+| ID | Decision | Why |
+|---|---|---|
+| D-35 | Confirmed: `WildSummit.Game` is a wiring-only composition root; Core owns GameState + SceneFlow | Matches master §10 ownership |
+| D-42 | Save DTOs live in `WildSummit.Core.Data`; Persistence owns storage/versioning/migration | Lets Inventory/Progression export/import without depending on Persistence |
+| D-43 | Debug input polls Keyboard/Mouse devices directly (no `.inputactions` asset); touch uses uGUI pointer handlers with per-finger ownership | Fewer moving parts; the gameplay layer only sees `InputHub` frames |
+| D-44 | Route-bot routes are C# in `Tests/PlayMode/RouteBotTests.cs` (not JSON files) | Type-checked, refactor-safe; JSON can come later if designers need it |
+| D-45 | UI built at runtime in code (uGUI + TMP), not prefabs | Reproducible and reviewable as diffs; the art pass restyles without changing structure |
+| D-46 | M1 builds run from the open editor menu (same build method as batch) | MCP blocks programmatic editor quit (KI-011) |
+
 ## Pending owner decisions raised in M0
 
 | ID | Question | Recommendation |

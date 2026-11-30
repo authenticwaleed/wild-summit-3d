@@ -1,0 +1,62 @@
+{
+  "levelId": "WS002",
+  "layoutVersion": 1,
+  "environment": { "sky": "#8FC1D9", "ambient": "#7FA08A", "fog": "#A9C8B4", "fogDensity": 0.012, "sunEuler": [55, 20, 0] },
+  "objectives": [
+    { "id": "WS002.OBJ.marker_1", "kind": "FollowSignal", "target": "marker_1_reach", "text": "obj.WS002.marker_1" },
+    { "id": "WS002.OBJ.marker_2", "kind": "FollowSignal", "target": "marker_2_reach", "text": "obj.WS002.marker_2" },
+    { "id": "WS002.OBJ.marker_3", "kind": "FollowSignal", "target": "marker_3_reach", "text": "obj.WS002.marker_3" }
+  ],
+  "elements": [
+    { "id": "ground", "type": "block", "pos": [0, -0.5, 35], "size": [70, 1, 92], "color": "#6B8F4E" },
+    { "id": "cliff_west", "type": "block", "pos": [-35.5, 6, 35], "size": [1, 12, 92], "color": "#5A5650" },
+    { "id": "cliff_east", "type": "block", "pos": [35.5, 6, 35], "size": [1, 12, 92], "color": "#5A5650" },
+    { "id": "wall_south", "type": "block", "pos": [0, 6, -11.5], "size": [72, 12, 1], "color": "#5A5650" },
+    { "id": "wall_north", "type": "block", "pos": [0, 8, 81.5], "size": [72, 16, 1], "color": "#5A5650" },
+
+    { "id": "shelter_post_1", "type": "block", "pos": [1.8, 1.25, -4.8], "size": [0.25, 2.5, 0.25], "surface": "surf.wood" },
+    { "id": "shelter_post_2", "type": "block", "pos": [-1.8, 1.25, -4.8], "size": [0.25, 2.5, 0.25], "surface": "surf.wood" },
+    { "id": "shelter_post_3", "type": "block", "pos": [1.8, 1.25, -1.2], "size": [0.25, 2.5, 0.25], "surface": "surf.wood" },
+    { "id": "shelter_post_4", "type": "block", "pos": [-1.8, 1.25, -1.2], "size": [0.25, 2.5, 0.25], "surface": "surf.wood" },
+    { "id": "shelter_roof", "type": "block", "pos": [0, 2.6, -3], "size": [4.4, 0.2, 4.4], "surface": "surf.wood" },
+
+    { "id": "cp0", "type": "checkpoint", "cp": "CP0", "pos": [0, 0, 0], "size": [4, 2, 4], "yaw": 0 },
+    { "id": "tut_signal", "type": "prompt", "pos": [0, 1, 3.5], "size": [8, 3, 5], "text": "tut.signal", "receiver": true },
+
+    { "id": "fern_01", "type": "block", "pos": [6, 1.5, 10], "size": [5, 3, 4], "color": "#2F6B3A" },
+    { "id": "fern_02", "type": "block", "pos": [-3, 1.5, 14], "size": [6, 3, 3], "color": "#2F6B3A" },
+    { "id": "fern_03", "type": "block", "pos": [11, 1.5, 17], "size": [4, 3, 5], "color": "#2F6B3A" },
+    { "id": "fern_04", "type": "block", "pos": [3, 1.5, 21], "size": [3, 3, 3], "color": "#2F6B3A" },
+    { "id": "fern_05", "type": "block", "pos": [21, 1.5, 12], "size": [4, 3, 8], "color": "#2F6B3A" },
+    { "id": "fern_06", "type": "block", "pos": [-12, 1.5, 22], "size": [6, 3, 6], "color": "#2F6B3A" },
+    { "id": "fern_07", "type": "block", "pos": [-8, 1.5, 40], "size": [8, 3, 6], "color": "#2F6B3A" },
+    { "id": "fern_08", "type": "block", "pos": [0, 1.5, 52], "size": [6, 3, 5], "color": "#2F6B3A" },
+    { "id": "fern_09", "type": "block", "pos": [-16, 1.5, 56], "size": [5, 3, 6], "color": "#2F6B3A" },
+    { "id": "fern_10", "type": "block", "pos": [8, 1.5, 70], "size": [6, 3, 4], "color": "#2F6B3A" },
+    { "id": "fern_11", "type": "block", "pos": [26, 1.5, 30], "size": [6, 3, 6], "color": "#2F6B3A" },
+    { "id": "fern_12", "type": "block", "pos": [-22, 1.5, 40], "size": [6, 3, 8], "color": "#2F6B3A" },
+
+    { "id": "marker_1", "type": "marker", "order": 1, "objective": "WS002.OBJ.marker_1", "pos": [14, 0, 23], "size": [5, 3, 5] },
+    { "id": "pk_food_01", "type": "pickup", "item": "item.food", "pos": [10, 0.25, 26] },
+    { "id": "tut_energy", "type": "prompt", "pos": [12, 1, 25.5], "size": [8, 3, 5], "text": "tut.energy" },
+
+    { "id": "terrace_low", "type": "block", "pos": [15, 0.6, 38], "size": [14, 1.2, 20], "color": "#7A6A4F" },
+    { "id": "marker_2", "type": "marker", "order": 2, "objective": "WS002.OBJ.marker_2", "pos": [15, 1.2, 44], "size": [5, 3, 5] },
+    { "id": "cp1", "type": "checkpoint", "cp": "CP1", "pos": [15, 1.2, 46.5], "size": [10, 2, 2], "yaw": 0 },
+    { "id": "terrace_high", "type": "block", "pos": [15, 1.2, 54], "size": [14, 2.4, 12], "color": "#7A6A4F" },
+    { "id": "tut_fall", "type": "prompt", "pos": [15, 3.4, 58], "size": [14, 2, 4], "text": "tut.fall" },
+
+    { "id": "stump_survey", "type": "block", "pos": [-20, 0.4, 30], "size": [0.8, 0.8, 0.8], "surface": "surf.wood" },
+    { "id": "note_survey_tag", "type": "inspect", "pos": [-20, 0.82, 30], "title": "note.WS002.survey_tag.title", "body": "note.WS002.survey_tag.body", "token": "WS002.OPT" },
+
+    { "id": "fern_overlook", "type": "block", "pos": [-10, 1.75, 71], "size": [12, 3.5, 10], "surface": "surf.rock", "climbable": true },
+    { "id": "marker_3", "type": "marker", "order": 3, "objective": "WS002.OBJ.marker_3", "pos": [-10, 3.5, 70.5], "size": [8, 2.5, 3] },
+    { "id": "cp2", "type": "checkpoint", "cp": "CP2", "pos": [-10, 3.5, 73.5], "size": [10, 2, 2], "yaw": 0 },
+    { "id": "exit", "type": "exit", "pos": [-10, 4.5, 75.2], "size": [6, 2, 1.2] }
+  ],
+  "captures": [
+    { "name": "overview", "pos": [30, 25, -5], "lookAt": [0, 0, 40] },
+    { "name": "terraces", "pos": [30, 8, 40], "lookAt": [15, 1.5, 50] },
+    { "name": "fern_overlook", "pos": [2, 8, 58], "lookAt": [-10, 3, 70] }
+  ]
+}

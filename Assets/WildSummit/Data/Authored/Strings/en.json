@@ -1,0 +1,432 @@
+{
+  "entries": [
+    {
+      "key": "game.title",
+      "value": "Wild Summit 3D"
+    },
+    {
+      "key": "ui.menu.continue",
+      "value": "Continue"
+    },
+    {
+      "key": "ui.menu.new_expedition",
+      "value": "New Expedition"
+    },
+    {
+      "key": "ui.menu.chapters",
+      "value": "Chapters"
+    },
+    {
+      "key": "ui.menu.settings",
+      "value": "Settings"
+    },
+    {
+      "key": "ui.menu.credits",
+      "value": "Credits"
+    },
+    {
+      "key": "ui.menu.level_select",
+      "value": "Select Level"
+    },
+    {
+      "key": "ui.menu.locked",
+      "value": "Locked"
+    },
+    {
+      "key": "ui.confirm.new_expedition",
+      "value": "Start a new expedition? Your current progress will be erased."
+    },
+    {
+      "key": "ui.confirm.quit_level",
+      "value": "Leave this level? Progress since the last checkpoint is kept only if the checkpoint was saved."
+    },
+    {
+      "key": "ui.yes",
+      "value": "Yes"
+    },
+    {
+      "key": "ui.no",
+      "value": "No"
+    },
+    {
+      "key": "ui.back",
+      "value": "Back"
+    },
+    {
+      "key": "ui.close",
+      "value": "Close"
+    },
+    {
+      "key": "ui.credits.body",
+      "value": "Wild Summit 3D (working title)\nPrototype build\nMade with Unity"
+    },
+    {
+      "key": "ui.pause.title",
+      "value": "Paused"
+    },
+    {
+      "key": "ui.pause.resume",
+      "value": "Resume"
+    },
+    {
+      "key": "ui.pause.retry",
+      "value": "Retry from checkpoint"
+    },
+    {
+      "key": "ui.pause.settings",
+      "value": "Settings"
+    },
+    {
+      "key": "ui.pause.quit",
+      "value": "Quit to menu"
+    },
+    {
+      "key": "ui.fail.title",
+      "value": "Expedition setback"
+    },
+    {
+      "key": "ui.fail.retry",
+      "value": "Retry from checkpoint"
+    },
+    {
+      "key": "ui.fail.quit",
+      "value": "Quit to menu"
+    },
+    {
+      "key": "ui.results.title",
+      "value": "Level complete"
+    },
+    {
+      "key": "ui.results.time",
+      "value": "Time: {0}"
+    },
+    {
+      "key": "ui.results.falls",
+      "value": "Falls: {0}"
+    },
+    {
+      "key": "ui.results.best",
+      "value": "New best time!"
+    },
+    {
+      "key": "ui.results.token_found",
+      "value": "Discovery found"
+    },
+    {
+      "key": "ui.results.token_missed",
+      "value": "Discovery not found"
+    },
+    {
+      "key": "ui.results.next",
+      "value": "Next level"
+    },
+    {
+      "key": "ui.results.menu",
+      "value": "Main menu"
+    },
+    {
+      "key": "ui.results.campaign_end",
+      "value": "That's the end of the prototype levels."
+    },
+    {
+      "key": "ui.settings.title",
+      "value": "Settings"
+    },
+    {
+      "key": "ui.settings.sensitivity",
+      "value": "Look sensitivity"
+    },
+    {
+      "key": "ui.settings.invert_y",
+      "value": "Invert look Y"
+    },
+    {
+      "key": "ui.settings.toggle_grab",
+      "value": "Toggle grab (tap instead of hold)"
+    },
+    {
+      "key": "ui.settings.left_handed",
+      "value": "Left-handed controls"
+    },
+    {
+      "key": "ui.settings.button_scale",
+      "value": "Button size"
+    },
+    {
+      "key": "ui.settings.sprint_button",
+      "value": "Show sprint button"
+    },
+    {
+      "key": "hud.health",
+      "value": "Health"
+    },
+    {
+      "key": "hud.stamina",
+      "value": "Stamina"
+    },
+    {
+      "key": "hud.energy",
+      "value": "Energy"
+    },
+    {
+      "key": "hud.stamina_low",
+      "value": "Grip weakening!"
+    },
+    {
+      "key": "hud.signal",
+      "value": "Signal"
+    },
+    {
+      "key": "hud.objective_done",
+      "value": "Head for the exit"
+    },
+    {
+      "key": "hud.inventory_full",
+      "value": "Inventory full"
+    },
+    {
+      "key": "button.grab",
+      "value": "Grab"
+    },
+    {
+      "key": "button.jump",
+      "value": "Jump"
+    },
+    {
+      "key": "button.use",
+      "value": "Use"
+    },
+    {
+      "key": "button.sprint",
+      "value": "Run"
+    },
+    {
+      "key": "prompt.pickup",
+      "value": "Tap Use to pick up"
+    },
+    {
+      "key": "prompt.read",
+      "value": "Tap Use to read"
+    },
+    {
+      "key": "prompt.grab",
+      "value": "Hold Grab to climb"
+    },
+    {
+      "key": "prompt.exit_locked",
+      "value": "Finish the objective first"
+    },
+    {
+      "key": "fail.fall_too_far",
+      "value": "You fell too far. Rest more often on long climbs."
+    },
+    {
+      "key": "fail.swept_away",
+      "value": "You slipped into the water. Stay on the marked path."
+    },
+    {
+      "key": "fail.out_of_bounds",
+      "value": "You left the safe route."
+    },
+    {
+      "key": "fail.health_depleted",
+      "value": "You ran out of health. Use bandages to recover."
+    },
+    {
+      "key": "tut.look",
+      "value": "Drag on the right side of the screen to look around."
+    },
+    {
+      "key": "tut.move",
+      "value": "Use the stick on the left to walk."
+    },
+    {
+      "key": "tut.pickup",
+      "value": "Supplies help you survive. Tap Use near them to pick them up."
+    },
+    {
+      "key": "tut.grab_ledge",
+      "value": "Face the ledge and hold Grab. Push up to climb, and you'll pull yourself over the top."
+    },
+    {
+      "key": "tut.stamina",
+      "value": "Climbing drains stamina (blue bar). Rest on flat ground to recover."
+    },
+    {
+      "key": "tut.receiver",
+      "value": "The receiver is in the shelter ahead. Go and pick it up."
+    },
+    {
+      "key": "tut.signal",
+      "value": "Your receiver points toward the next signal marker. Follow it."
+    },
+    {
+      "key": "tut.fall",
+      "value": "Long drops hurt. Climb down or find a lower ledge."
+    },
+    {
+      "key": "tut.moss",
+      "value": "Wet moss is slippery: it drains stamina faster. Plan your rests."
+    },
+    {
+      "key": "tut.energy",
+      "value": "Energy (orange bar) slowly drops. Eat food to restore it."
+    },
+    {
+      "key": "item.food.name",
+      "value": "Food"
+    },
+    {
+      "key": "item.bandage.name",
+      "value": "Bandage"
+    },
+    {
+      "key": "item.anchor.name",
+      "value": "Anchor"
+    },
+    {
+      "key": "item.battery.name",
+      "value": "Battery"
+    },
+    {
+      "key": "item.thermal_pack.name",
+      "value": "Thermal pack"
+    },
+    {
+      "key": "tool.receiver.name",
+      "value": "Receiver"
+    },
+    {
+      "key": "tool.headlamp.name",
+      "value": "Headlamp"
+    },
+    {
+      "key": "quest.relay_fuse.name",
+      "value": "Relay fuse"
+    },
+    {
+      "key": "quest.relay_battery.name",
+      "value": "Relay battery"
+    },
+    {
+      "key": "quest.power_cell.name",
+      "value": "Summit power cell"
+    },
+    {
+      "key": "quest.access_module.name",
+      "value": "Beacon access module"
+    },
+    {
+      "key": "chapter.tutorial.beach_camp",
+      "value": "Beach Camp"
+    },
+    {
+      "key": "chapter.ch1.lost_jungle",
+      "value": "Lost Jungle"
+    },
+    {
+      "key": "chapter.ch2.crystal_caves",
+      "value": "Crystal Caves"
+    },
+    {
+      "key": "chapter.ch3.frozen_heights",
+      "value": "Frozen Heights"
+    },
+    {
+      "key": "chapter.ch4.ancient_ruins",
+      "value": "Ancient Ruins"
+    },
+    {
+      "key": "chapter.ch5.burning_mountain",
+      "value": "Burning Mountain"
+    },
+    {
+      "key": "chapter.ch6.sky_fortress",
+      "value": "Sky Fortress"
+    },
+    {
+      "key": "level.WS001.name",
+      "value": "Wrecked Shore"
+    },
+    {
+      "key": "level.WS002.name",
+      "value": "Fern Trail"
+    },
+    {
+      "key": "level.WS003.name",
+      "value": "Moss Steps"
+    },
+    {
+      "key": "level.WS001.objective",
+      "value": "Recover the receiver from the shelter"
+    },
+    {
+      "key": "level.WS002.objective",
+      "value": "Follow the signal markers to the fern overlook"
+    },
+    {
+      "key": "level.WS003.objective",
+      "value": "Climb the three wet ledges to the moss shelf"
+    },
+    {
+      "key": "obj.WS001.recover_receiver",
+      "value": "Recover the receiver from the shelter"
+    },
+    {
+      "key": "obj.WS002.marker_1",
+      "value": "Follow the signal to the first marker"
+    },
+    {
+      "key": "obj.WS002.marker_2",
+      "value": "Follow the signal to the second marker"
+    },
+    {
+      "key": "obj.WS002.marker_3",
+      "value": "Reach the fern overlook marker"
+    },
+    {
+      "key": "obj.WS003.ledge_1",
+      "value": "Climb the first wet ledge"
+    },
+    {
+      "key": "obj.WS003.ledge_2",
+      "value": "Climb the second wet ledge"
+    },
+    {
+      "key": "obj.WS003.ledge_3",
+      "value": "Climb the third ledge to the moss shelf"
+    },
+    {
+      "key": "note.WS001.crew_note.title",
+      "value": "Crew note"
+    },
+    {
+      "key": "note.WS001.crew_note.body",
+      "value": "Rowan, if you find this: we've gone uphill by separate routes. Grab the receiver from the shelter and follow the relay signal. Keep your strength for the climb. Mira"
+    },
+    {
+      "key": "note.WS002.survey_tag.title",
+      "value": "Survey tag"
+    },
+    {
+      "key": "note.WS002.survey_tag.body",
+      "value": "Weather network survey tag #7. The relay path runs along the fern ridge."
+    },
+    {
+      "key": "note.WS003.dry_route.title",
+      "value": "Dry alternate route"
+    },
+    {
+      "key": "note.WS003.dry_route.body",
+      "value": "You found a drier way up. Dry rock costs less stamina than wet moss."
+    },
+    {
+      "key": "hud.checkpoint",
+      "value": "Checkpoint saved"
+    },
+    {
+      "key": "ui.menu.done",
+      "value": "done"
+    }
+  ]
+}
