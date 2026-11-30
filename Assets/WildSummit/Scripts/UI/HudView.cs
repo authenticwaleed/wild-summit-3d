@@ -64,6 +64,9 @@ namespace WildSummit.UI
             {
                 var b = UiKit.Button(slots, "Slot" + i, "", null, new Vector2(118, 110), 24, UiPalette.NavyTranslucent);
                 UiKit.Place((RectTransform)b.transform, new Vector2(0, 0.5f), new Vector2(118, 110), new Vector2(64 + i * 130, 0), new Vector2(0.5f, 0.5f));
+                var slotLabel = b.GetComponentInChildren<TMPro.TextMeshProUGUI>();
+                slotLabel.textWrappingMode = TMPro.TextWrappingModes.NoWrap;   // "Bandage" must not break mid-word
+                slotLabel.enableAutoSizing = true; slotLabel.fontSizeMin = 14; slotLabel.fontSizeMax = 24;
                 v.SlotButtons[i] = b;
                 v.Touch.Slots[i] = b.gameObject.AddComponent<HoldButton>();
             }

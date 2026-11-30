@@ -12,6 +12,7 @@ namespace WildSummit.UI
     {
         public static readonly Color Navy = Hex("#0D2A49");
         public static readonly Color NavyPanel = new Color(0.051f, 0.165f, 0.286f, 0.92f);
+        public static readonly Color NavyCard = new Color(0.051f, 0.165f, 0.286f, 1f);   // modal cards: opaque so nothing shows through
         public static readonly Color NavyTranslucent = new Color(0.051f, 0.165f, 0.286f, 0.55f);
         public static readonly Color Cream = Hex("#F4EBD6");
         public static readonly Color Gold = Hex("#D6B04C");
@@ -120,7 +121,7 @@ namespace WildSummit.UI
             var dim = Image(canvas, name, new Color(0, 0, 0, 0.55f), raycast: true);
             Stretch(dim.rectTransform);
             root = dim.gameObject;
-            var card = Image(dim.transform, "Card", UiPalette.NavyPanel, raycast: true);
+            var card = Image(dim.transform, "Card", UiPalette.NavyCard, raycast: true);
             Place(card.rectTransform, new Vector2(0.5f, 0.5f), cardSize, Vector2.zero);
             return card.rectTransform;
         }
@@ -138,6 +139,9 @@ namespace WildSummit.UI
         {
             var le = c.gameObject.GetComponent<LayoutElement>() ?? c.gameObject.AddComponent<LayoutElement>();
             le.preferredHeight = height; le.minHeight = height;
+            // Our layout groups don't control child height, so they position children by their rect height:
+            // keep the rect in sync or containers (e.g. the level list) collapse and siblings overlap.
+            if (c.transform is RectTransform rt) rt.sizeDelta = new Vector2(rt.sizeDelta.x, height);
             return le;
         }
 

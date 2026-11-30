@@ -47,3 +47,9 @@ Read-only discovery of the development machine and toolchain on 2026-11-30, plus
 ## Next action and owner
 - Owner: provide an Android device (before the M1 gate).
 - Dev: keep using the explicit editor/ADB paths from Guide §3.
+
+## Android emulator (added 2026-11-30, owner-approved)
+- SDK root: `~/Library/Android/sdk` (separate from Unity's bundled SDK). Packages via Unity's `cmdline-tools/21.0/sdkmanager`: `emulator` 37.3.10, `platform-tools` 37.0.3, `system-images;android-35;google_apis;arm64-v8a` r9 (1.78 GB download; 5.1 GB on disk total).
+- AVD: `WS_Pixel6` (`~/.android/avd/WS_Pixel6.avd/config.ini`, written by hand: 1080×2400, 420 dpi, 4 GB RAM, landscape, host GPU).
+- Start: `~/Library/Android/sdk/emulator/emulator -avd WS_Pixel6 -no-snapshot -no-audio -no-boot-anim -gpu host` (boot ≈30 s).
+- adb: `~/Library/Android/sdk/platform-tools/adb`.

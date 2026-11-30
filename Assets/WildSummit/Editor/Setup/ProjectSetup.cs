@@ -42,6 +42,10 @@ namespace WildSummit.EditorTools.Setup
             // Android: IL2CPP + ARM64, ASTC (master §15)
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            // D-49: predictive back (OnBackInvokedCallback) stops the Back key reaching scripts as Escape (verified on
+            // an Android 15 emulator 2026-11-30), so the Back → Pause mapping failed. Classic back for now; implement a
+            // proper predictive-back handler before release (KI-014; Android 16 opt-out is temporary).
+            PlayerSettings.Android.predictiveBackSupport = false;
             EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
 
             // Rendering
@@ -135,7 +139,7 @@ namespace WildSummit.EditorTools.Setup
             sb.AppendLine($"  versionName={PlayerSettings.bundleVersion} versionCode={PlayerSettings.Android.bundleVersionCode}");
             sb.AppendLine($"  orientation={PlayerSettings.defaultInterfaceOrientation} L={PlayerSettings.allowedAutorotateToLandscapeLeft} R={PlayerSettings.allowedAutorotateToLandscapeRight} P={PlayerSettings.allowedAutorotateToPortrait} PUD={PlayerSettings.allowedAutorotateToPortraitUpsideDown}");
             sb.AppendLine($"  scriptingBackend(Android)={PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android)} archs={PlayerSettings.Android.targetArchitectures}");
-            sb.AppendLine($"  minSdk={PlayerSettings.Android.minSdkVersion} targetSdk={PlayerSettings.Android.targetSdkVersion}");
+            sb.AppendLine($"  minSdk={PlayerSettings.Android.minSdkVersion} targetSdk={PlayerSettings.Android.targetSdkVersion} predictiveBack={PlayerSettings.Android.predictiveBackSupport}");
             sb.AppendLine($"  graphicsAPIs(Android) useDefault={PlayerSettings.GetUseDefaultGraphicsAPIs(BuildTarget.Android)} list={string.Join(",", PlayerSettings.GetGraphicsAPIs(BuildTarget.Android))}");
             sb.AppendLine($"  textureSubtarget={EditorUserBuildSettings.androidBuildSubtarget} colorSpace={PlayerSettings.colorSpace}");
             sb.AppendLine($"  activeInputHandler={GetActiveInputHandler()} (1 = Input System only)");

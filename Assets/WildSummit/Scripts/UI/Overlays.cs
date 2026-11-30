@@ -224,10 +224,11 @@ namespace WildSummit.UI
             var bg = UiKit.Image(v.Canvas.transform, "Background", UiPalette.Navy); UiKit.Stretch(bg.rectTransform);
             var safe = UiKit.Stretch(UiKit.Rect(v.Canvas.transform, "SafeArea")); safe.gameObject.AddComponent<SafeAreaFitter>();
             var content = UiKit.Stretch(UiKit.Rect(safe, "Content"), 0, 0, 0, 110);   // bottom 110 px reserved (ad banner area, D-41)
-            var title = UiKit.Text(content, "Title", L("game.title"), 96, UiPalette.Gold, TextAlignmentOptions.Center, true);
-            UiKit.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(1400, 160), new Vector2(0, -60), new Vector2(0.5f, 1f));
+            var title = UiKit.Text(content, "Title", L("game.title"), 88, UiPalette.Gold, TextAlignmentOptions.Center, true);
+            UiKit.Place(title.rectTransform, new Vector2(0.5f, 1f), new Vector2(1400, 130), new Vector2(0, -40), new Vector2(0.5f, 1f));
+            // buttons hang directly under the title (fixes overlap on wide 20:9 screens where the canvas is shorter)
             var col = UiKit.Rect(content, "Buttons");
-            UiKit.Place(col, new Vector2(0.5f, 0.45f), new Vector2(700, 560), Vector2.zero);
+            UiKit.Place(col, new Vector2(0.5f, 1f), new Vector2(700, 580), new Vector2(0, -190), new Vector2(0.5f, 1f));
             UiKit.VerticalLayout(col, 18, 0);
             v.Continue = UiKit.Button(col, "Continue", L("ui.menu.continue"), () => v.OnContinue?.Invoke(), new Vector2(700, 100)); UiKit.Layout(v.Continue, 100);
             UiKit.Layout(UiKit.Button(col, "New", L("ui.menu.new_expedition"), () => v.OnNewExpedition?.Invoke(), new Vector2(700, 100)), 100);

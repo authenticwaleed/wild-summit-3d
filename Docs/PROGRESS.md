@@ -21,6 +21,14 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## M1 step 8 — art pass + Android emulator (2026-11-30)
+- Owner feedback: the greybox "doesn't look like the design". Owner chose: keep first-person, free/own art, art pass on L1–3 now (D-48).
+- Built: procedural low-poly kit (49 prefabs), runtime faceted terrain, beach/jungle skies, sun and fog, ocean with shallows, beach slope and foam, headlands, islands, the summit mountain range, clouds, decor scatter, climb-hold cues, item models, checkpoint flags, signal beacons, exit gates, and Rowan's first-person arms (animated by motor state). Colliders and triggers unchanged.
+- Captures: `Docs/QA/Captures/art/` (8 shots).
+- Emulator installed (D-50); dev-only autoplay director (D-47). APK installs and auto-plays L1→L3 on Android 15: PASS, 0 exceptions.
+- Six UI/platform bugs found on the device and fixed (TEST_REPORT); one remaining (KI-014, first Back press).
+- Final: EditMode 54/54, PlayMode 17/17, debug APK 0 errors / 0 warnings.
+
 ## M1 running log (2026-11-30)
 | Step | Result | Evidence |
 |---|---|---|

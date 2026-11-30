@@ -46,6 +46,14 @@ Rules: v2 changes need explicit owner approval recorded here. Developer defaults
 | D-45 | UI built at runtime in code (uGUI + TMP), not prefabs | Reproducible and reviewable as diffs; the art pass restyles without changing structure |
 | D-46 | M1 builds run from the open editor menu (same build method as batch) | MCP blocks programmatic editor quit (KI-011) |
 
+## Art pass and emulator decisions (2026-11-30)
+| ID | Decision | Why / owner input |
+|---|---|---|
+| D-47 | Dev-only **autoplay director** (`AutoplayDirector`, compiled only in development builds/editor) replays the route-bot routes inside the APK when launched with `--es ws_autoplay 1`; uses an isolated save folder | Lets the emulator verify the real Android build end to end; never ships in release builds |
+| D-48 | **Original procedural low-poly art**: a code-built kit (49 prefabs: rocks, palms, jungle plants, camp props, markers, item models, mountains/islands/clouds, Rowan's first-person arms) plus runtime-generated faceted terrain (`FacetedBlockVisual`, no stored meshes). Colliders and triggers are unchanged. Owner chose: keep first-person, free/own art, art pass on L1–3 now | Owner feedback: greybox did not match the design. Kenney's site refused scripted downloads (HTTP 403), so no third-party art was imported |
+| D-49 | Android **predictive back disabled** (`PlayerSettings.Android.predictiveBackSupport = false`, also in ProjectSetup) | With it on, Back never reached the game (emulator test). Android 16 allows this opt-out for now; implement predictive back before release (KI-014) |
+| D-50 | Android Emulator + API 35 arm64 image installed to `~/Library/Android/sdk` (separate from Unity's bundled SDK); AVD `WS_Pixel6` configured by hand (Unity's avdmanager only sees its own SDK) | Owner approved the install; Unity's SDK left untouched |
+
 ## Pending owner decisions raised in M0
 
 | ID | Question | Recommendation |

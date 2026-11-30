@@ -16,6 +16,10 @@ namespace WildSummit.Core.Definitions
         public List<HazardDefinition> hazards = new List<HazardDefinition>();
         public List<LevelManifest> levels = new List<LevelManifest>();
 
+        [Header("Presentation (art pass, D-48)")]
+        [Tooltip("First-person arms prefab (FirstPersonArms component), parented to the gameplay camera.")]
+        public GameObject firstPersonArms;
+
         [NonSerialized] private Dictionary<string, ItemDefinition> _items;
         [NonSerialized] private Dictionary<string, LevelManifest> _levels;
 

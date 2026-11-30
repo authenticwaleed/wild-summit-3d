@@ -2,7 +2,7 @@
 
 An original 3D mountain-climbing survival adventure: first person, 100 levels across a Beach Camp tutorial and six regions, built with Unity, C# and URP for Android (landscape, touch, offline).
 
-> **Status:** M1 prototype: levels 1–3 playable as greybox (automated tests green); waiting for on-device playtests. See `Docs/PLAN.md` and `Docs/PROGRESS.md`.
+> **Status:** M1 prototype: levels 1–3 playable with stylized low-poly art; automated tests and Android-emulator autoplay pass; waiting for a phone playtest. See `Docs/PLAN.md` and `Docs/PROGRESS.md`.
 
 ## Requirements
 | Tool | Version / location |

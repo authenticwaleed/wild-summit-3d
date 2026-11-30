@@ -2,6 +2,11 @@
 
 Status: IN PROGRESS · Last updated 2026-11-30 (M1)
 
+## M1 art pass build (2026-11-30, final)
+`Builds/Android/WildSummit-debug.apk`: **Succeeded, 0 errors, 0 warnings**, ≈61.6 MB, development build with the art pass (procedural kit, faceted terrain, backdrop, first-person arms) and the dev-only autoplay director.
+Manifest change: `android:enableOnBackInvokedCallback=false` (predictive back off, D-49), verified with aapt2.
+**Installed and run on the Android emulator** (API 35 arm64): see TEST_REPORT "M1 art pass + Android emulator". A physical device is still not connected (KI-001).
+
 ## M1-35 — Android builds with levels 1–3 (2026-11-30)
 
 | Build | Method | Result | Size | Notes |

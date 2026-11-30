@@ -36,8 +36,28 @@ These smoke tests prove that the Unity Test Framework runs in batch mode on 6000
 
 Bots drive input only (move/look/grab/use) and run at 3× time scale. They are traversal **regression evidence, not human playtests**.
 
+## M1 art pass + Android emulator (2026-11-30)
+**Automated (open Editor, MCP runner), final state:** EditMode **54/54** (job 81570a63), PlayMode **17/17** (job c46ba394). Console: 0 errors / 0 warnings.
+
+**Emulator:** Android Emulator 37.3.10, AVD `WS_Pixel6` (Android 15 / API 35, arm64, 1080×2400 landscape), host GPU. Install with `adb install -r` → Success.
+
+| # | Test | Result | Evidence |
+|---|---|---|---|
+| E1 | Cold launch (fresh install, `pm clear`) | PASS: launch 0.4 s to first frame, menu shown, no exceptions | logcat; screenshots |
+| E2 | Autoplay L1→L3 (`--es ws_autoplay 1`, dev build only) | **PASS**: WS001 0:23 token ✓ · WS002 0:34 (1 designed fall, hp 94) · WS003 0:22 token ✓; load ≈1.1 s/level; 0 exceptions; 0 crash entries; PSS 273 MB | logcat `[WS-AUTOPLAY] RESULT PASS` (run twice) |
+| E3 | Manual: New Expedition → walk with touch stick | PASS | screenshots |
+| E4 | Settings: change sensitivity + invert, reopen | PASS: values persist; `settings.json` + `.bak` written | screenshots, `adb shell ls` |
+| E5 | Save on device | PASS: `campaign.json` (CP0, hp 100) + `.bak` | file contents via adb |
+| E6 | Pause button → pause menu → Quit → confirm → menu | PASS | screenshots |
+| E7 | Kill app → relaunch → **Continue** → resumes at checkpoint | PASS | screenshots |
+| E8 | App to background (Home) → return | PASS: auto-paused | screenshot |
+| E9 | Android Back → pause | PARTIAL: 2nd and later presses toggle pause/resume; **1st press after launch is swallowed** (KI-014) | screenshots |
+
+**Bugs found on the emulator and fixed (re-verified on device):** main-menu title overlapped the first button on 20:9 screens; level-select Back button covered level 2 and Credits Back covered the text (layout rect height not synced: `UiKit.Layout`); quick-slot label wrapped as "Bandag/e"; modal cards let the menu show through (now opaque); Back never paused with predictive back enabled (D-49); Android save emitted an SELinux `link` denial on every write (Android now uses the move-based replace directly).
+**Limits:** emulator FPS (~60) uses the Mac GPU and is **not** phone performance; touch was injected with `adb input` (single-finger), so two-finger climbing feel is unverified. A physical phone test is still required (M1-36).
+
 ## Not yet run
-- **Human playthroughs (M1-36, 5× L1→L3) and all device/touch tests: BLOCKED (no Android device, KI-001).**
+- **Human playthroughs (M1-36, 5× L1→L3) on a physical phone: BLOCKED (no physical device, KI-001).** Emulator tests above are done.
 - Batch-mode reruns of the M1 suites: the interactive Editor stayed open for MCP work (one Editor per project), so M1 suites ran through the Editor's test runner. The batch command (`tools/run_unity_tests.sh`) was verified in M0.
 
 ## Next action and owner

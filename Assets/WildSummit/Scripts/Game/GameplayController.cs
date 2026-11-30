@@ -68,7 +68,13 @@ namespace WildSummit.Game
             _camera = camGo.GetComponent<Camera>();
             _camera.nearClipPlane = 0.05f;
             _camera.fieldOfView = 70f;
-            _camera.farClipPlane = 600f;
+            _camera.farClipPlane = 650f;
+            if (_root.Db.firstPersonArms != null)
+            {
+                var arms = Instantiate(_root.Db.firstPersonArms, _camera.transform, false);
+                arms.name = "FirstPersonArms";
+                arms.GetComponent<FirstPersonArms>()?.Bind(_motor);
+            }
         }
 
         private void BuildUi()
