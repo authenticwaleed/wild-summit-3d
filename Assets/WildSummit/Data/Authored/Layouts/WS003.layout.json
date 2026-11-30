@@ -1,0 +1,41 @@
+{
+  "levelId": "WS003",
+  "layoutVersion": 1,
+  "environment": { "sky": "#86B9D2", "ambient": "#6F9580", "fog": "#9CBFAA", "fogDensity": 0.014, "sunEuler": [60, 30, 0] },
+  "objectives": [
+    { "id": "WS003.OBJ.ledge_1", "kind": "Reach", "target": "reach_ledge_1", "text": "obj.WS003.ledge_1" },
+    { "id": "WS003.OBJ.ledge_2", "kind": "Reach", "target": "reach_ledge_2", "text": "obj.WS003.ledge_2" },
+    { "id": "WS003.OBJ.ledge_3", "kind": "Reach", "target": "reach_ledge_3", "text": "obj.WS003.ledge_3" }
+  ],
+  "elements": [
+    { "id": "ground", "type": "block", "pos": [0, -0.5, 20], "size": [20, 1, 62], "color": "#5E7F48" },
+    { "id": "cliff_west", "type": "block", "pos": [-10.5, 8, 20], "size": [1, 16, 62], "color": "#5A5650" },
+    { "id": "cliff_east", "type": "block", "pos": [10.5, 8, 20], "size": [1, 16, 62], "color": "#5A5650" },
+    { "id": "wall_south", "type": "block", "pos": [0, 8, -11.5], "size": [22, 16, 1], "color": "#5A5650" },
+    { "id": "wall_north", "type": "block", "pos": [0, 10, 51.5], "size": [22, 20, 1], "color": "#5A5650" },
+
+    { "id": "cp0", "type": "checkpoint", "cp": "CP0", "pos": [0, 0, 0], "size": [4, 2, 4], "yaw": 0 },
+    { "id": "pk_bandage_01", "type": "pickup", "item": "item.bandage", "pos": [3, 0.25, 6] },
+    { "id": "tut_moss", "type": "prompt", "pos": [0, 1, 8], "size": [18, 3, 4], "text": "tut.moss" },
+    { "id": "cp1", "type": "checkpoint", "cp": "CP1", "pos": [0, 0, 10.5], "size": [18, 2, 2], "yaw": 0 },
+
+    { "id": "moss_ledge_1", "type": "block", "pos": [0, 2, 18], "size": [20, 4, 8], "surface": "surf.moss", "climbable": true },
+    { "id": "reach_ledge_1", "type": "reach", "pos": [0, 5, 18], "size": [20, 2, 8], "objective": "WS003.OBJ.ledge_1" },
+
+    { "id": "moss_ledge_2", "type": "block", "pos": [-2, 4.5, 26], "size": [16, 9, 8], "surface": "surf.moss", "climbable": true },
+    { "id": "reach_ledge_2", "type": "reach", "pos": [-2, 10, 26], "size": [16, 2, 8], "objective": "WS003.OBJ.ledge_2" },
+    { "id": "dry_face", "type": "block", "pos": [8, 4.5, 26], "size": [4, 9, 8], "surface": "surf.rock", "climbable": true },
+    { "id": "reach_dry_route", "type": "reach", "pos": [8, 10, 26], "size": [4, 2, 8], "token": "WS003.OPT", "toast": "note.WS003.dry_route.body" },
+
+    { "id": "moss_ledge_3", "type": "block", "pos": [0, 7, 34], "size": [20, 14, 8], "surface": "surf.moss", "climbable": true },
+    { "id": "reach_ledge_3", "type": "reach", "pos": [0, 15, 34], "size": [20, 2, 8], "objective": "WS003.OBJ.ledge_3" },
+    { "id": "shelf_rail", "type": "block", "pos": [0, 14.5, 38.3], "size": [20, 1, 0.4], "surface": "surf.wood" },
+
+    { "id": "cp2", "type": "checkpoint", "cp": "CP2", "pos": [0, 14, 35.5], "size": [18, 2, 2], "yaw": 0 },
+    { "id": "exit", "type": "exit", "pos": [0, 15, 37.3], "size": [8, 2, 1.0] }
+  ],
+  "captures": [
+    { "name": "overview", "pos": [9, 18, -6], "lookAt": [0, 7, 26] },
+    { "name": "moss_ledges", "pos": [0, 6, 6], "lookAt": [0, 7, 26] }
+  ]
+}

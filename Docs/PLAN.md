@@ -1,6 +1,6 @@
 # Wild Summit 3D — Plan and Phase Checklists
 
-Status: **M0 gate VERIFIED** (2026-11-30; device install BLOCKED, KI-001) · M0-18 commit awaiting owner · M1 NOT STARTED · Created 2026-11-30 · Revised 2026-11-30 after independent review · Engineering details: `Docs/IMPLEMENTATION_GUIDE.md` (cited as "Guide §x")
+Status: M0 VERIFIED (pushed) · **M1 implementation complete; gate BLOCKED on a device** (install + 5 playthroughs, KI-001) · 2026-11-30 · Created 2026-11-30 · Revised 2026-11-30 after independent review · Engineering details: `Docs/IMPLEMENTATION_GUIDE.md` (cited as "Guide §x")
 
 **Current position (2026-11-30):** M0 complete. The Unity 6000.3.29f1 URP project is in the repo; it compiles, tests pass (2/2) and a debug APK builds. Unity MCP and git-lfs are installed and verified. **Blocker:** no Android device. **Next:** owner approves the M0 commit (M0-18), then M1.
 
@@ -118,56 +118,56 @@ P0 scope mapping (master §4: "first-person movement, climbing, touch controls, 
 - Telegraphed hazards (first catalog use L9) arrive in M2. The M1-23 hazard core is an early de-risk.
 
 **A. Foundations**
-- [ ] **M1-01** Folder layout + asmdefs (Guide §5.1); everything compiles.
-- [ ] **M1-02** Core: IDs, GameState, pausable `IClock`, seeded `IRandomSource` (PCG32/xorshift), `ISaveStorage`, `IPlayerInput`, `ILocalizer` (EN table), event channels. EditMode tests: PRNG determinism, clock pause.
-- [ ] **M1-03** ScriptableObject definitions: PlayerTuning, SurfaceDefinition, ItemDefinition (all v2 items, tools and quest items), ChapterDefinition (tutorial + 6, incl. `energyEnabled`), HazardDefinition, AudioCatalog (stub), LevelDefinition (generated), LevelManifest (authored).
-- [ ] **M1-04** `LevelCatalogImporter`: reads `Docs/WildSummit/levels.json`; dry-run diff; generates 100 LevelDefinitions; creates missing manifests and never overwrites them; records importer version and source hash; menu + batch.
-- [ ] **M1-05** Catalog mapping table: the 20 supply/prerequisite strings → structured grants, requirements and consumption; quest matrix §21 + `headlampAcquired`; unmapped strings fail.
-- [ ] **M1-06** `ContentValidator`: count, IDs, names, region order, chain, endpoint continuity, objective handlers, checkpoint refs, item/flag IDs, quest graph, scenes; menu + batch + EditMode tests.
+- [x] **M1-01** Folder layout + asmdefs (Guide §5.1); everything compiles. → VERIFIED: 9 runtime + editor + 2 test asmdefs compile, 0 errors/warnings
+- [x] **M1-02** Core: IDs, GameState, pausable `IClock`, seeded `IRandomSource` (PCG32/xorshift), `ISaveStorage`, `IPlayerInput`, `ILocalizer` (EN table), event channels. EditMode tests: PRNG determinism, clock pause. → VERIFIED: Core services + EditMode tests (PCG32, clock, InputHub, StringTable)
+- [x] **M1-03** ScriptableObject definitions: PlayerTuning, SurfaceDefinition, ItemDefinition (all v2 items, tools and quest items), ChapterDefinition (tutorial + 6, incl. `energyEnabled`), HazardDefinition, AudioCatalog (stub), LevelDefinition (generated), LevelManifest (authored). → VERIFIED: SOs split one-per-file; ContentBootstrap creates them
+- [x] **M1-04** `LevelCatalogImporter`: reads `Docs/WildSummit/levels.json`; dry-run diff; generates 100 LevelDefinitions; creates missing manifests and never overwrites them; records importer version and source hash; menu + batch. → VERIFIED: 100 defs + 100 manifests; dry-run; idempotent re-import (EditMode test)
+- [x] **M1-05** Catalog mapping table: the 20 supply/prerequisite strings → structured grants, requirements and consumption; quest matrix §21 + `headlampAcquired`; unmapped strings fail. → VERIFIED: 20/20 strings mapped (EditMode test); QuestMatrix in code
+- [x] **M1-06** `ContentValidator`: count, IDs, names, region order, chain, endpoint continuity, objective handlers, checkpoint refs, item/flag IDs, quest graph, scenes; menu + batch + EditMode tests. → VERIFIED: ContentValidator 0 errors incl. scene/build checks (EditMode test)
 
 **B. Player, input, climbing**
-- [ ] **M1-07** Input Actions asset (Gameplay/UI) + keyboard/mouse debug adapter + `FakePlayerInput` for tests.
-- [ ] **M1-08** Touch router with per-finger ownership: left stick, right drag-look, buttons (grab hold/toggle, jump, interact, inventory, pause, optional sprint). Simultaneous move + look + grab. Input clears on pause, focus loss, `OnApplicationPause` and scene unload.
-- [ ] **M1-09** Player motor: CharacterController with explicit states (Grounded, Airborne, Climbing, Mantling, Incapacitated, Respawning); tuning per Guide §6.1; FP camera (pitch clamp, no roll); fall damage (threshold + cap).
-- [ ] **M1-10** Climbing: 1.5 m reach, Climbable mask, slope check, first-hit rule (no through-wall grabs), capsule fit, cooldown, minimum stamina; 1.8 m/s surface movement with edge blocking; release, push-off, mid-air re-grab; rock and moss surfaces; anti-exploit bounds.
-- [ ] **M1-11** Mantle: ledge detection, standing-capsule clearance, Mantling curve, input lock; ground-to-ledge mantle.
-- [ ] **M1-12** Vitals: stamina (100 / 8 / 5 / 12, warning ≤ 25 %, safe release at 0), health (fall damage, zero → fail), energy per D-05 (data toggle), modifier clamp. EditMode boundary tests.
+- [x] **M1-07** Input Actions asset (Gameplay/UI) + keyboard/mouse debug adapter + `FakePlayerInput` for tests. → VERIFIED: KeyboardMouseSource (direct device polling, no .inputactions asset; DECISIONS) + ScriptedInputSource
+- [?] **M1-08** Touch router with per-finger ownership: left stick, right drag-look, buttons (grab hold/toggle, jump, interact, inventory, pause, optional sprint). Simultaneous move + look + grab. Input clears on pause, focus loss, `OnApplicationPause` and scene unload. → IMPLEMENTED BUT UNVERIFIED: touch router with per-finger ownership built; **multi-touch needs a phone (BLOCKED)**
+- [x] **M1-09** Player motor: CharacterController with explicit states (Grounded, Airborne, Climbing, Mantling, Incapacitated, Respawning); tuning per Guide §6.1; FP camera (pitch clamp, no roll); fall damage (threshold + cap). → VERIFIED (automated): PlayMode motor tests 11/11; feel unverified on device
+- [x] **M1-10** Climbing: 1.5 m reach, Climbable mask, slope check, first-hit rule (no through-wall grabs), capsule fit, cooldown, minimum stamina; 1.8 m/s surface movement with edge blocking; release, push-off, mid-air re-grab; rock and moss surfaces; anti-exploit bounds. → VERIFIED (automated): valid/invalid grab tests, moss drain
+- [x] **M1-11** Mantle: ledge detection, standing-capsule clearance, Mantling curve, input lock; ground-to-ledge mantle. → VERIFIED (automated): mantle clear vs blocked tests; ground mantle in bots
+- [x] **M1-12** Vitals: stamina (100 / 8 / 5 / 12, warning ≤ 25 %, safe release at 0), health (fall damage, zero → fail), energy per D-05 (data toggle), modifier clamp. EditMode boundary tests. → VERIFIED (automated): vitals EditMode tests; energy on from L2
 
 **C. Level runtime**
-- [ ] **M1-13** Greybox prefabs (ProBuilder/primitives): block, climb wall, moss wall, ledge, shelter, checkpoint, pickup, signal marker, exit volume, reset volume, tutorial prompt, optional discovery; `StableId` component.
-- [ ] **M1-14** Layout JSON format + `GreyboxGenerator`: idempotent (`__Generated` root only, `Authored` untouched), deterministic IDs, Build Settings registration; menu + batch.
-- [ ] **M1-15** Scene flow: Boot (GameRoot) → minimal MainMenu (Continue, New Expedition with confirm, L1–3 select, Settings) → Gameplay shell + additive level (set active for lighting) → unload/transition.
-- [ ] **M1-16** Checkpoints CP0/CP1/CP2 + snapshot capture/restore (Guide §6.9); story checkpoints preserve objectives; respawn floors (D-13).
-- [ ] **M1-17** Fail and reset: non-graphic fade → cause message → Retry/Quit; reset volumes (fade-respawn, fall counted); respawn grace.
-- [ ] **M1-18** Objective framework: ReachVolume, CollectItem, Inspect/Read, FollowSignal. Idempotent. Exit requires objectives. Completion persisted atomically before the successor unlocks.
-- [ ] **M1-19** Minimal inventory: 4 slots × 3, separate tools and quest pouch, pickup with full-inventory handling, use bandage and food. EditMode tests: stacking, slot limit, quest protection.
-- [ ] **M1-20** Receiver v0: acquired in L1 as a permanent tool; signal-locator indicator for L2 markers; forecast widget placeholder.
-- [ ] **M1-21** Optional discoveries: one token per level (`WS00x.OPT`); never blocks; no duplicates.
-- [ ] **M1-22** Results v0 (time, falls, token) + next-level unlock. Level-select replay uses the canonical entry snapshot (App. B, D-17) with isolated state.
-- [ ] **M1-23** *(Recommended, not gate-blocking)* Hazard core: HazardController Warning/Active/Cooldown on `IClock`, seeded schedule, forecast registration, ≥ 2 s warning enforced. Sandbox scene only (first catalog use is L9 in M2). EditMode determinism tests.
+- [x] **M1-13** Greybox prefabs (ProBuilder/primitives): block, climb wall, moss wall, ledge, shelter, checkpoint, pickup, signal marker, exit volume, reset volume, tutorial prompt, optional discovery; `StableId` component. → VERIFIED: generator builds greybox primitives + StableIds
+- [x] **M1-14** Layout JSON format + `GreyboxGenerator`: idempotent (`__Generated` root only, `Authored` untouched), deterministic IDs, Build Settings registration; menu + batch. → VERIFIED: idempotent generator; 3 scenes in Build Settings
+- [x] **M1-15** Scene flow: Boot (GameRoot) → minimal MainMenu (Continue, New Expedition with confirm, L1–3 select, Settings) → Gameplay shell + additive level (set active for lighting) → unload/transition. → VERIFIED (automated): Boot→Gameplay+level in bots; main menu built (human check pending)
+- [x] **M1-16** Checkpoints CP0/CP1/CP2 + snapshot capture/restore (Guide §6.9); story checkpoints preserve objectives; respawn floors (D-13). → VERIFIED (automated): CP snapshots, CP2-after-objectives rule, save/continue after restart
+- [x] **M1-17** Fail and reset: non-graphic fade → cause message → Retry/Quit; reset volumes (fade-respawn, fall counted); respawn grace. → VERIFIED (automated): fail→fade→cause→retry bot
+- [x] **M1-18** Objective framework: ReachVolume, CollectItem, Inspect/Read, FollowSignal. Idempotent. Exit requires objectives. Completion persisted atomically before the successor unlocks. → VERIFIED (automated): objectives in all 3 bots; exit locked until complete
+- [x] **M1-19** Minimal inventory: 4 slots × 3, separate tools and quest pouch, pickup with full-inventory handling, use bandage and food. EditMode tests: stacking, slot limit, quest protection. → VERIFIED (automated): inventory EditMode + pickups/carry in bots
+- [x] **M1-20** Receiver v0: acquired in L1 as a permanent tool; signal-locator indicator for L2 markers; forecast widget placeholder. → VERIFIED (automated): receiver pickup + signal targets (markers L2)
+- [x] **M1-21** Optional discoveries: one token per level (`WS00x.OPT`); never blocks; no duplicates. → VERIFIED (automated): tokens WS001/WS003 found, WS002 skipped
+- [x] **M1-22** Results v0 (time, falls, token) + next-level unlock. Level-select replay uses the canonical entry snapshot (App. B, D-17) with isolated state. → VERIFIED (automated): results + unlock + transition; replay mode implemented (bot TBD)
+- [x] **M1-23** *(Recommended, not gate-blocking)* Hazard core: HazardController Warning/Active/Cooldown on `IClock`, seeded schedule, forecast registration, ≥ 2 s warning enforced. Sandbox scene only (first catalog use is L9 in M2). EditMode determinism tests. → VERIFIED (logic): HazardCycle + EditMode tests; sandbox scene not built (first use L9, M2)
 
 **D. UI, settings, persistence**
-- [ ] **M1-24** HUD v0: red health and cyan stamina bars with icon + number, gold objective, touch interaction prompts, receiver widget, quick inventory, pause button, safe-area fitter; 16:9 and ~20:9 layouts.
-- [ ] **M1-25** Pause menu (resume, retry checkpoint, settings, quit with confirm): freezes simulation, timers and input; resumes cleanly; Android back opens pause.
-- [ ] **M1-26** Settings v0: look sensitivity, invert Y, hold/toggle grab, left-handed layout, button scale; persisted.
-- [ ] **M1-27** Persistence v0: schema-v1 JSON, temp→replace with `.bak`, corruption fallback, migration hook. Save at checkpoint, level end, pause, background and settings change. EditMode tests: round-trip, corrupt → backup, migration fixture.
-- [ ] **M1-28** All UI strings go through `ILocalizer` keys from the start.
+- [?] **M1-24** HUD v0: red health and cyan stamina bars with icon + number, gold objective, touch interaction prompts, receiver widget, quick inventory, pause button, safe-area fitter; 16:9 and ~20:9 layouts. → IMPLEMENTED BUT UNVERIFIED: HUD built; readability on device BLOCKED
+- [x] **M1-25** Pause menu (resume, retry checkpoint, settings, quit with confirm): freezes simulation, timers and input; resumes cleanly; Android back opens pause. → VERIFIED (automated): pause bot; Android back = Escape mapping unverified on device
+- [?] **M1-26** Settings v0: look sensitivity, invert Y, hold/toggle grab, left-handed layout, button scale; persisted. → IMPLEMENTED BUT UNVERIFIED: settings v0 UI + persistence; needs human check
+- [x] **M1-27** Persistence v0: schema-v1 JSON, temp→replace with `.bak`, corruption fallback, migration hook. Save at checkpoint, level end, pause, background and settings change. EditMode tests: round-trip, corrupt → backup, migration fixture. → VERIFIED: SaveService EditMode tests + restart/continue bot
+- [x] **M1-28** All UI strings go through `ILocalizer` keys from the start. → VERIFIED: all UI text via en.json keys (107 strings)
 
 **E. Levels**
-- [ ] **M1-29** **WS001 Wrecked Shore** (3–5 min, `safeLevel` = no damage): wrecked tent CP0 → look/walk prompts (one action at a time) → food + bandage pickups → safe low ledge grab/mantle (CP1 before it) → short stamina demo wall → receiver shelter (objective: recover receiver) → exit CP2. Optional: crew note.
-- [ ] **M1-30** **WS002 Fern Trail** (5–8 min): receiver shelter CP0 → follow signal markers through foliage with the receiver → low ledges with fall damage active (CP1 before the main ledge section) → fern overlook CP2. Supply: food. Optional: survey tag.
-- [ ] **M1-31** **WS003 Moss Steps** (5–8 min): fern overlook CP0 → climb three wet moss ledges with reduced grip (CP1 before them) → moss shelf CP2. Supply: bandage. Optional: dry alternate route (discovery volume).
-- [ ] **M1-32** Route bots (PlayMode) for L1–3 from CP0 and CP1; batch route captures to `Docs/QA/Captures/`.
+- [?] **M1-29** **WS001 Wrecked Shore** (3–5 min, `safeLevel` = no damage): wrecked tent CP0 → look/walk prompts (one action at a time) → food + bandage pickups → safe low ledge grab/mantle (CP1 before it) → short stamina demo wall → receiver shelter (objective: recover receiver) → exit CP2. Optional: crew note. → IMPLEMENTED BUT UNVERIFIED: greybox built, bot-complete; human playtest BLOCKED
+- [?] **M1-30** **WS002 Fern Trail** (5–8 min): receiver shelter CP0 → follow signal markers through foliage with the receiver → low ledges with fall damage active (CP1 before the main ledge section) → fern overlook CP2. Supply: food. Optional: survey tag. → IMPLEMENTED BUT UNVERIFIED: greybox built, bot-complete; human playtest BLOCKED
+- [?] **M1-31** **WS003 Moss Steps** (5–8 min): fern overlook CP0 → climb three wet moss ledges with reduced grip (CP1 before them) → moss shelf CP2. Supply: bandage. Optional: dry alternate route (discovery volume). → IMPLEMENTED BUT UNVERIFIED: greybox built, bot-complete; human playtest BLOCKED
+- [x] **M1-32** Route bots (PlayMode) for L1–3 from CP0 and CP1; batch route captures to `Docs/QA/Captures/`. → VERIFIED: 6 route bots + overview captures (routes kept in C#; DECISIONS)
 
 **F. Tests, build, playtest, docs**
-- [ ] **M1-33** EditMode suite (Guide §10, items in M1 scope) passes via `run_unity_tests.sh`; XML recorded.
-- [ ] **M1-34** PlayMode suite: movement, valid/invalid grab, grip exhaustion, mantle clear vs blocked, checkpoint retry, objective sequence, fail/win, pause, scene transition, HUD binding, route bots.
-- [ ] **M1-35** Android debug APK via `BuildDebugApk` (BuildReport handling, exit code); ADB install and launch on an authorized device; logcat free of errors and exceptions; multi-finger touch check.
-- [ ] **M1-36** Five successful L1→L3 playthroughs on device, recording date, device, time per level, falls and issues. Zero blockers, zero console errors. **(Owner plays; dev records and runs bots)**
-- [ ] **M1-37** Tuning pass from playtest evidence (PlayerTuning, SurfaceDefinition); log changes in DECISIONS.md.
-- [ ] **M1-38** Docs: README (setup + controls), ARCHITECTURE, LEVEL_QA (WS001–003 with evidence), TEST_REPORT, BUILD_REPORT, KNOWN_ISSUES, PROGRESS; milestone report (Guide §13).
-- [ ] **M1-39** Validate the §17 draft decisions against prototype evidence and record the verdicts in DECISIONS.md: landscape, first-person solo, handcrafted chapters, radio-based NPCs, the forecast/anchor differentiator, no ads/backend. Forecast and anchor are judged from the M1-23 sandbox plus the M2 plan.
-- [ ] **M1-40** **STOP: owner approval required** ("first three genuinely enjoyable") before any M2 work. **(Owner)**
+- [x] **M1-33** EditMode suite (Guide §10, items in M1 scope) passes via `run_unity_tests.sh`; XML recorded. → VERIFIED: EditMode 54/54
+- [x] **M1-34** PlayMode suite: movement, valid/invalid grab, grip exhaustion, mantle clear vs blocked, checkpoint retry, objective sequence, fail/win, pause, scene transition, HUD binding, route bots. → VERIFIED: PlayMode 17/17
+- [!] **M1-35** Android debug APK via `BuildDebugApk` (BuildReport handling, exit code); ADB install and launch on an authorized device; logcat free of errors and exceptions; multi-finger touch check. → BLOCKED: debug APK built (61.5 MB, 0 errors); **install/launch needs a device (KI-001)**
+- [!] **M1-36** Five successful L1→L3 playthroughs on device, recording date, device, time per level, falls and issues. Zero blockers, zero console errors. **(Owner plays; dev records and runs bots)** → BLOCKED: needs the owner's phone (KI-001)
+- [!] **M1-37** Tuning pass from playtest evidence (PlayerTuning, SurfaceDefinition); log changes in DECISIONS.md. → BLOCKED: depends on M1-36 playtest evidence
+- [~] **M1-38** Docs: README (setup + controls), ARCHITECTURE, LEVEL_QA (WS001–003 with evidence), TEST_REPORT, BUILD_REPORT, KNOWN_ISSUES, PROGRESS; milestone report (Guide §13). → IN PROGRESS: reports updated 2026-11-30; final report after playtests
+- [~] **M1-39** Validate the §17 draft decisions against prototype evidence and record the verdicts in DECISIONS.md: landscape, first-person solo, handcrafted chapters, radio-based NPCs, the forecast/anchor differentiator, no ads/backend. Forecast and anchor are judged from the M1-23 sandbox plus the M2 plan. → IN PROGRESS: architecture/landscape/FP verified in code; feel-dependent verdicts await playtests
+- [ ] **M1-40** **STOP: owner approval required** ("first three genuinely enjoyable") before any M2 work. **(Owner)** → NOT STARTED: owner approval after playtests
 
 **Gate M1:** clean compile · EditMode + PlayMode pass (XML) · L1–3 completable (bots + 5 human playthroughs) · no blockers or console errors · Android debug install verified on device **or explicitly BLOCKED** · owner approval.
 

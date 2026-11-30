@@ -1,0 +1,198 @@
+using System.Collections;
+using UnityEngine;
+using WildSummit.Core;
+using WildSummit.Core.Data;
+using WildSummit.Core.Definitions;
+using WildSummit.Core.Input;
+using WildSummit.Persistence;
+using WildSummit.Player;
+using WildSummit.Progression;
+
+namespace WildSummit.Game
+{
+    public enum LevelEntryMode { Campaign, Continue, Replay }
+
+    public sealed class LevelSession
+    {
+        public string LevelId;
+        public LevelEntryMode Mode;
+    }
+
+    /// <summary>
+    /// Composition root (Guide §5.1, D-35): the single place that creates services and owns the campaign save.
+    /// Lives in Boot (build index 0) and persists. Scenes reach it through <see cref="Current"/> (the only global).
+    /// </summary>
+    [DefaultExecutionOrder(-1000)]
+    public sealed class GameRoot : MonoBehaviour
+    {
+        public static GameRoot Current { get; private set; }
+
+        [SerializeField] private GameDatabase database;
+
+        public GameDatabase Db => database;
+        public StringTable Strings { get; private set; }
+        public SaveService Saves { get; private set; }
+        public SaveData Save { get; private set; }
+        public LoadOutcome LastLoadOutcome { get; private set; }
+        public SettingsData Settings { get; private set; }
+        public ProgressionModel Progression { get; private set; }
+        public GameEvents Events { get; private set; }
+        public GameStateMachine State { get; private set; }
+        public GameClock Clock { get; private set; }
+        public InputHub Input { get; private set; }
+        public SceneFlow Flow { get; private set; }
+        public KeyboardMouseSource Keyboard { get; private set; }
+        public LevelSession PendingSession { get; private set; }
+
+        /// <summary>When false (tests/bots), Start does not auto-load the main menu.</summary>
+        public static bool AutoLoadMenu = true;
+
+        /// <summary>Tests/bots set this so they never touch the player's real save files.</summary>
+        public static string SaveDirectoryOverride;
+
+        public string L(string key) => Strings != null ? Strings.Get(key) : key;
+
+        private void Awake()
+        {
+            if (Current != null && Current != this) { Destroy(gameObject); return; }
+            Current = this;
+            DontDestroyOnLoad(gameObject);
+
+            Strings = StringTable.FromJson(database && database.stringsEnglish ? database.stringsEnglish.text : null);
+            Saves = new SaveService(string.IsNullOrEmpty(SaveDirectoryOverride) ? AtomicFileStorage.Default() : new AtomicFileStorage(SaveDirectoryOverride));
+            Save = Saves.Load(out var outcome);
+            LastLoadOutcome = outcome;
+            Settings = Saves.LoadSettings();
+            Progression = new ProgressionModel();
+            Progression.ImportFrom(Save);
+            Events = new GameEvents();
+            State = new GameStateMachine();
+            Clock = new GameClock();
+            Input = new InputHub();
+            Keyboard = new KeyboardMouseSource();
+            Input.Add(Keyboard);
+            Flow = new SceneFlow();
+            var driver = gameObject.AddComponent<FrameDriver>();
+            driver.Clock = Clock; driver.Input = Input;
+
+            Application.targetFrameRate = 60;   // 30 FPS is the floor target; capable devices get 60 (master §12, tuned in M4)
+            QualitySettings.vSyncCount = 0;
+            ApplySettings(save: false);
+            if (outcome != LoadOutcome.Loaded && outcome != LoadOutcome.Fresh)
+                Debug.LogWarning($"[WS] Save load outcome: {outcome}");
+        }
+
+        private IEnumerator Start()
+        {
+            if (!AutoLoadMenu) yield break;
+            State.Set(GameState.Loading);
+            yield return Flow.LoadMainMenu();
+            State.Set(GameState.MainMenu);
+        }
+
+        // ------------------------------------------------------------------ settings
+        public void ApplySettings(bool save = true)
+        {
+            Input.GrabMode = Settings.toggleGrab ? GrabMode.Toggle : GrabMode.Hold;
+            Keyboard.Sensitivity = Settings.lookSensitivity;
+            Keyboard.InvertY = Settings.invertY;
+            if (save) Saves.SaveSettings(Settings);
+            SettingsChanged?.Invoke(Settings);
+        }
+
+        public event System.Action<SettingsData> SettingsChanged;
+
+        // ------------------------------------------------------------------ campaign flow
+        public bool HasProgress => Save.campaign.completedLevels.Count > 0 || Save.campaign.checkpoint != null;
+
+        public LevelManifest Manifest(string levelId) => database ? database.Level(levelId) : null;
+
+        public bool IsPlayable(string levelId)
+        {
+            var m = Manifest(levelId);
+            return m != null && m.stage >= LevelStage.Greybox && Application.CanStreamedLevelBeLoaded(m.sceneName);
+        }
+
+        public void NewExpedition()
+        {
+            Save = SaveService.NewGame();
+            Progression.ImportFrom(Save);
+            Saves.Save(Save);
+            StartLevel(Ids.Level(1), LevelEntryMode.Campaign);
+        }
+
+        public void Continue()
+        {
+            string id = string.IsNullOrEmpty(Save.campaign.currentLevelId) ? Ids.Level(1) : Save.campaign.currentLevelId;
+            StartLevel(id, LevelEntryMode.Continue);
+        }
+
+        /// <summary>Level select: completed levels replay in isolation; the current campaign level starts fresh at CP0.</summary>
+        public void PlayFromSelect(string levelId)
+        {
+            if (!Progression.IsUnlocked(levelId)) return;
+            bool isCurrent = levelId == Save.campaign.currentLevelId && !Progression.IsCompleted(levelId);
+            if (isCurrent) Save.campaign.checkpoint = null;
+            StartLevel(levelId, isCurrent ? LevelEntryMode.Campaign : (Progression.IsCompleted(levelId) ? LevelEntryMode.Replay : LevelEntryMode.Campaign));
+        }
+
+        public void StartLevel(string levelId, LevelEntryMode mode)
+        {
+            var m = Manifest(levelId);
+            if (m == null) { Debug.LogError("[WS] No manifest for " + levelId); return; }
+            PendingSession = new LevelSession { LevelId = levelId, Mode = mode };
+            ResetTime();
+            State.Set(GameState.Loading);
+            StartCoroutine(Flow.LoadLevel(m.sceneName));
+        }
+
+        public void ReturnToMenu()
+        {
+            ResetTime();
+            PendingSession = null;
+            State.Set(GameState.Loading);
+            StartCoroutine(LoadMenu());
+        }
+
+        private IEnumerator LoadMenu()
+        {
+            yield return Flow.LoadMainMenu();
+            State.Set(GameState.MainMenu);
+        }
+
+        private void ResetTime()
+        {
+            Time.timeScale = 1f;
+            Clock.Resume();
+            Input.Suspended = true;
+            Cursor.lockState = CursorLockMode.None;
+        }
+
+        public void PersistCampaign()
+        {
+            Progression.ExportTo(Save);
+            Saves.Save(Save);
+        }
+
+        // ------------------------------------------------------------------ lifecycle (master §11)
+        private void OnApplicationPause(bool paused)
+        {
+            if (!paused) return;
+            Input.ResetAll();
+            AppPaused?.Invoke();
+            PersistCampaign();
+        }
+
+        private void OnApplicationFocus(bool focus)
+        {
+            if (focus) return;
+            Input.ResetAll();
+            AppPaused?.Invoke();
+        }
+
+        /// <summary>Raised on background/focus loss so gameplay can open the pause menu.</summary>
+        public event System.Action AppPaused;
+
+        private void OnDestroy() { if (Current == this) Current = null; }
+    }
+}

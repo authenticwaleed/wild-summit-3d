@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d564c0ae453a405794280aebef91f18, type: 3}
+  m_Name: WS003
+  m_EditorClassIdentifier: WildSummit.Core::WildSummit.Core.Definitions.LevelDefinition
+  id: WS003
+  number: 3
+  region: Lost Jungle
+  levelName: Moss Steps
+  start: Fern overlook
+  finish: moss shelf
+  objective: Climb three wet ledges
+  hazard: Reduced grip on moss
+  supplyOrPrerequisite: Bandage
+  optionalDiscovery: Dry alternate route
+  predecessor: WS002
+  successor: WS004
+  checkpointIds:
+  - CP0
+  - CP1
+  - CP2
+  targetMinutesMin: 5
+  targetMinutesMax: 8
+  importerVersion: 1
+  sourceSha256: 9e71d56c943cc60368b74bde5f0668d37d66759385faa3c54fe7226b0dc4f040

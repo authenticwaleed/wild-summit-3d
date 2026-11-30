@@ -1,0 +1,451 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using WildSummit.Core;
+using WildSummit.Core.Data;
+using WildSummit.Core.Definitions;
+using WildSummit.Core.Input;
+using WildSummit.Game.Level;
+using WildSummit.Inventory;
+using WildSummit.Player;
+using WildSummit.Progression;
+using WildSummit.UI;
+
+namespace WildSummit.Game
+{
+    /// <summary>
+    /// Runs one loaded level (Guide §6.8–6.10): entry state, checkpoints + snapshots, objectives, pickups, notes,
+    /// optional token, receiver signal, fail/retry and completion. Plain C#, ticked by <see cref="GameplayController"/>.
+    /// </summary>
+    public sealed class LevelRuntime : IDisposable
+    {
+        private readonly GameRoot _root;
+        private readonly GameplayController _host;
+        private readonly HudView _hud;
+        private readonly Overlays _ov;
+        private readonly PlayerMotor _motor;
+        private readonly PlayerVitals _vitals;
+        private readonly Scene _scene;
+        private readonly InventoryModel _inv;
+        private readonly QuestFlags _flags = new QuestFlags();
+
+        private LevelManifest _m;
+        private LevelEntryMode _mode;
+        private ObjectiveTracker _obj;
+        private readonly Dictionary<string, CheckpointMarker> _checkpoints = new Dictionary<string, CheckpointMarker>();
+        private readonly List<Interactable> _interactables = new List<Interactable>();
+        private readonly List<PickupItem> _pickups = new List<PickupItem>();
+        private readonly List<SignalMarker> _markers = new List<SignalMarker>();
+        private readonly List<ReachTrigger> _reaches = new List<ReachTrigger>();
+        private readonly List<InspectTarget> _inspects = new List<InspectTarget>();
+        private readonly List<TutorialPrompt> _prompts = new List<TutorialPrompt>();
+        private readonly List<ResetVolume> _resets = new List<ResetVolume>();
+        private readonly List<ExitTrigger> _exits = new List<ExitTrigger>();
+        private readonly HashSet<string> _collected = new HashSet<string>();
+
+        private CheckpointSnapshot _snapshot;
+        private int _cpOrder = -1;
+        private float _elapsed;
+        private int _falls;
+        private bool _token, _finished, _failed, _noteOpen;
+        private TutorialPrompt _activePrompt;
+        private Interactable _focus;
+
+        public string LevelId => _m != null ? _m.levelId : null;
+        public LevelEntryMode Mode => _mode;
+        public bool Finished => _finished;
+        public bool Failed => _failed;
+        public float Elapsed => _elapsed;
+        public int Falls => _falls;
+        public bool TokenFound => _token;
+        public InventoryModel Inventory => _inv;
+        public ObjectiveTracker Objectives => _obj;
+        public CheckpointSnapshot LastSnapshot => _snapshot;
+        public event Action<string> CheckpointSaved;
+        public event Action Completed;
+        public event Action<string> FailedWithCause;
+
+        public LevelRuntime(GameRoot root, GameplayController host, HudView hud, Overlays ov, PlayerMotor motor, PlayerVitals vitals, Scene scene)
+        {
+            _root = root; _host = host; _hud = hud; _ov = ov; _motor = motor; _vitals = vitals; _scene = scene;
+            _inv = new InventoryModel(new DatabaseItemCatalog(root.Db));
+        }
+
+        private string L(string key) => _root.L(key);
+        private PlayerTuning T => _root.Db.tuning;
+
+        // ------------------------------------------------------------------ begin
+        public void Begin(LevelSession session)
+        {
+            _m = _root.Manifest(session.LevelId) ?? throw new InvalidOperationException("No manifest for " + session.LevelId);
+            _mode = session.Mode;
+            Discover();
+            _obj = new ObjectiveTracker(_m.objectiveSteps.Select(s => s.id));
+            _vitals.DamageEnabled = !_m.safeLevel;
+            _vitals.EnergyEnabled = _root.Db.EnergyEnabledFor(_m);
+            _vitals.Died += OnDied;
+            _motor.Landed += OnLanded;
+            _inv.Changed += RefreshSlots;
+
+            var campaign = _root.Save.campaign;
+            var saved = campaign.checkpoint;
+            if (_mode == LevelEntryMode.Continue && saved != null && saved.levelId == _m.levelId && _checkpoints.ContainsKey(saved.checkpointId))
+            {
+                _snapshot = saved;
+                _elapsed = saved.elapsedSeconds; _falls = saved.falls;
+                Restore(saved, respawnFloor: false);
+            }
+            else
+            {
+                if (_mode == LevelEntryMode.Replay)
+                {
+                    CanonicalEntry.ApplyTo(CanonicalEntry.Build(Ids.LevelNumber(_m.levelId)), _inv, _flags);
+                    _vitals.Restore(T.healthMax, T.staminaMax, T.energyMax, false);
+                }
+                else
+                {
+                    _inv.Import(campaign.inventory);
+                    _flags.Import(campaign.flags);
+                    _vitals.Restore(Mathf.Max(campaign.health, T.respawnHealthFloor), T.staminaMax,
+                                    _vitals.EnergyEnabled ? Mathf.Max(campaign.energy, T.levelEntryEnergyFloor) : T.energyMax, false);
+                    campaign.currentLevelId = _m.levelId;
+                }
+                var cp0 = Checkpoint("CP0") ?? throw new InvalidOperationException(_m.levelId + " has no CP0");
+                SpawnAt(cp0);
+                TakeSnapshot(cp0, persist: _mode != LevelEntryMode.Replay);
+            }
+            RefreshSlots();
+            UpdateObjectiveHud();
+        }
+
+        private void Discover()
+        {
+            foreach (var go in _scene.GetRootGameObjects())
+            {
+                foreach (var c in go.GetComponentsInChildren<CheckpointMarker>(true)) { _checkpoints[c.checkpointId] = c; c.Entered += OnCheckpoint; }
+                foreach (var p in go.GetComponentsInChildren<PickupItem>(true)) { _pickups.Add(p); _interactables.Add(p); }
+                foreach (var i in go.GetComponentsInChildren<InspectTarget>(true)) { _inspects.Add(i); _interactables.Add(i); }
+                foreach (var r in go.GetComponentsInChildren<ReachTrigger>(true)) { _reaches.Add(r); r.Entered += OnReach; }
+                foreach (var t in go.GetComponentsInChildren<TutorialPrompt>(true)) { _prompts.Add(t); t.Changed += OnPrompt; }
+                foreach (var v in go.GetComponentsInChildren<ResetVolume>(true)) { _resets.Add(v); v.Entered += OnReset; }
+                foreach (var e in go.GetComponentsInChildren<ExitTrigger>(true)) { _exits.Add(e); e.Entered += OnExit; }
+                _markers.AddRange(go.GetComponentsInChildren<SignalMarker>(true));
+            }
+            _markers.Sort((a, b) => a.order.CompareTo(b.order));
+        }
+
+        public void Dispose()
+        {
+            _vitals.Died -= OnDied;
+            _motor.Landed -= OnLanded;
+            _inv.Changed -= RefreshSlots;
+            foreach (var c in _checkpoints.Values) if (c) c.Entered -= OnCheckpoint;
+            foreach (var r in _reaches) if (r) r.Entered -= OnReach;
+            foreach (var t in _prompts) if (t) t.Changed -= OnPrompt;
+            foreach (var v in _resets) if (v) v.Entered -= OnReset;
+            foreach (var e in _exits) if (e) e.Entered -= OnExit;
+        }
+
+        private CheckpointMarker Checkpoint(string id) => id != null && _checkpoints.TryGetValue(id, out var c) ? c : null;
+        private static string IdOf(Component c) { var s = c.GetComponent<StableId>(); return s != null && !string.IsNullOrEmpty(s.id) ? s.id : c.name; }
+
+        private void SpawnAt(CheckpointMarker cp)
+        {
+            _motor.SetIncapacitated(false);
+            _motor.Teleport(cp.transform.position, cp.transform.eulerAngles.y);
+        }
+
+        // ------------------------------------------------------------------ checkpoints / snapshots
+        private void TakeSnapshot(CheckpointMarker cp, bool persist)
+        {
+            _snapshot = new CheckpointSnapshot
+            {
+                levelId = _m.levelId, checkpointId = cp.checkpointId,
+                health = _vitals.Health, stamina = _vitals.Stamina, energy = _vitals.Energy,
+                inventory = _inv.Export(), flags = _flags.Export(), completedObjectives = _obj.Export(),
+                collectedPickups = _collected.ToList(), tokenFound = _token,
+                elapsedSeconds = _elapsed, falls = _falls, assistUsed = _root.Settings.assistMode,
+            };
+            _cpOrder = cp.Order;
+            if (persist)
+            {
+                _root.Save.campaign.checkpoint = _snapshot;
+                _root.Save.campaign.currentLevelId = _m.levelId;
+                _root.PersistCampaign();
+            }
+            CheckpointSaved?.Invoke(cp.checkpointId);
+        }
+
+        private void Restore(CheckpointSnapshot s, bool respawnFloor)
+        {
+            _inv.Import(s.inventory);
+            _flags.Import(s.flags);
+            _obj.Import(s.completedObjectives);
+            _collected.Clear();
+            foreach (var id in s.collectedPickups) _collected.Add(id);
+            foreach (var p in _pickups) p.gameObject.SetActive(!_collected.Contains(IdOf(p)));
+            _token = s.tokenFound;
+            _vitals.Restore(s.health, T.staminaMax, s.energy, respawnFloor);
+            var cp = Checkpoint(s.checkpointId) ?? Checkpoint("CP0");
+            SpawnAt(cp);
+            _cpOrder = cp.Order;
+            _activePrompt = null;
+            UpdateObjectiveHud();
+        }
+
+        private void OnCheckpoint(CheckpointMarker cp)
+        {
+            if (_finished || _failed) return;
+            if (cp.assistOnly && !_root.Settings.assistMode) return;
+            if (cp.Order <= _cpOrder) return;
+            if (cp.checkpointId == "CP2" && !_obj.AllComplete) return;   // CP2 only after all required objectives (master §19)
+            TakeSnapshot(cp, persist: _mode != LevelEntryMode.Replay);
+            _hud.ShowToast(L("hud.checkpoint"), 1.5f);
+        }
+
+        // ------------------------------------------------------------------ objectives & triggers
+        private void CompleteStep(string stepId)
+        {
+            if (string.IsNullOrEmpty(stepId) || !_obj.Complete(stepId)) return;
+            _root.Events.RaiseObjective(stepId);
+            UpdateObjectiveHud();
+        }
+
+        private void FoundToken()
+        {
+            if (_token) return;
+            _token = true;
+            _root.Events.RaiseToken(_m.optionalTokenId);
+            _hud.ShowToast(L("ui.results.token_found"), 2.5f);
+        }
+
+        private void OnReach(ReachTrigger r)
+        {
+            if (_finished || _failed) return;
+            CompleteStep(r.objectiveStepId);
+            if (!string.IsNullOrEmpty(r.tokenId)) FoundToken();
+            if (!string.IsNullOrEmpty(r.toastKey)) _hud.ShowToast(L(r.toastKey), 3f);
+        }
+
+        private void OnPrompt(TutorialPrompt p, bool inside)
+        {
+            if (inside)
+            {
+                if (p.requiresReceiver && !_inv.HasTool(Ids.Tools.Receiver)) return;
+                _activePrompt = p;
+            }
+            else if (_activePrompt == p) _activePrompt = null;
+        }
+
+        private void OnExit(ExitTrigger e)
+        {
+            if (_finished || _failed) return;
+            if (!_obj.AllComplete) { _hud.ShowToast(L("prompt.exit_locked"), 2f); return; }
+            Complete();
+        }
+
+        private void OnReset(ResetVolume v) => Fail(v.causeKey);
+
+        private void OnDied() => Fail(_motor.State == MotorState.Airborne ? "fail.fall_too_far" : "fail.health_depleted");
+
+        private void OnLanded(float speed, float damage) { if (damage > 0f && !_vitals.IsDead) _falls++; }
+
+        // ------------------------------------------------------------------ fail / retry (non-graphic, master §3)
+        public void Fail(string causeKey)
+        {
+            if (_failed || _finished) return;
+            _failed = true;
+            _falls++;
+            _motor.SetIncapacitated(true);
+            _root.Input.Suspended = true;
+            FailedWithCause?.Invoke(causeKey);
+            _host.Fade(0.85f, 0.5f, () => _ov.ShowFail(L(causeKey)));
+        }
+
+        public void RetryFromCheckpoint(bool fromFail)
+        {
+            if (_finished || _snapshot == null) return;
+            _ov.HideFail();
+            Restore(_snapshot, respawnFloor: true);
+            _failed = false;
+            _host.Fade(0f, 0.4f, null);
+        }
+
+        // ------------------------------------------------------------------ interaction & items
+        private Interactable FindFocus()
+        {
+            var cam = _motor.CameraPivot;
+            if (cam == null) return null;
+            Interactable best = null; float bestDist = float.MaxValue;
+            foreach (var it in _interactables)
+            {
+                if (it == null || !it.Available) continue;
+                Vector3 d = it.FocusPoint - cam.position;
+                float dist = d.magnitude;
+                if (dist > it.range) continue;
+                if (dist > 1.0f && Vector3.Angle(cam.forward, d) > 40f) continue;
+                if (dist < bestDist) { bestDist = dist; best = it; }
+            }
+            return best;
+        }
+
+        public void Use(Interactable it)
+        {
+            switch (it)
+            {
+                case PickupItem p:
+                    if (!_inv.CanAdd(p.itemId)) { _hud.ShowToast(L("hud.inventory_full"), 2f); return; }
+                    _inv.TryAdd(p.itemId, p.count);
+                    _collected.Add(IdOf(p));
+                    p.gameObject.SetActive(false);
+                    var def = _root.Db.Item(p.itemId);
+                    _hud.ShowToast("+ " + (def != null ? L(def.displayNameKey) : p.itemId), 2f);
+                    _root.Events.RaiseItem(p.itemId, p.count);
+                    CompleteStep(p.objectiveStepId);
+                    if (p.itemId == Ids.Tools.Receiver) _hud.ShowToast(L("tut.signal"), 4f);
+                    break;
+                case InspectTarget i:
+                    _noteOpen = true;
+                    _root.Input.Suspended = true;
+                    _ov.OnNoteClosed = () => { _noteOpen = false; if (!_failed && !_finished) _root.Input.Suspended = false; };
+                    _ov.ShowNote(L(i.titleKey), L(i.bodyKey));
+                    if (!string.IsNullOrEmpty(i.tokenId)) FoundToken();
+                    CompleteStep(i.objectiveStepId);
+                    break;
+            }
+        }
+
+        public void UseSlot(int slot)
+        {
+            var (id, count) = _inv.GetSlot(slot);
+            if (count <= 0) return;
+            var def = _root.Db.Item(id);
+            if (def == null) return;
+            switch (def.effect)
+            {
+                case ItemEffect.Heal:
+                    if (_vitals.Health >= _vitals.HealthMax) { _hud.ShowToast(L("hud.health") + " 100", 1.5f); return; }
+                    _vitals.Heal(def.effectAmount); _inv.RemoveFromSlot(slot);
+                    break;
+                case ItemEffect.Energy:
+                    if (!_vitals.EnergyEnabled || _vitals.Energy >= _vitals.EnergyMax) { _hud.ShowToast(L("hud.energy") + " 100", 1.5f); return; }
+                    _vitals.AddEnergy(def.effectAmount); _inv.RemoveFromSlot(slot);
+                    break;
+                default:
+                    _hud.ShowToast(L(def.displayNameKey), 1.5f);
+                    break;
+            }
+        }
+
+        private void RefreshSlots()
+        {
+            for (int i = 0; i < InventoryModel.SlotCount; i++)
+            {
+                var (id, count) = _inv.GetSlot(i);
+                var def = id != null ? _root.Db.Item(id) : null;
+                _hud.SetSlot(i, def != null ? L(def.displayNameKey) : "", count);
+            }
+        }
+
+        // ------------------------------------------------------------------ completion
+        private void Complete()
+        {
+            _finished = true;
+            _motor.SetIncapacitated(true);
+            _root.Input.Suspended = true;
+            foreach (var f in _m.setsFlags) _flags.Set(f);
+            bool replay = _mode == LevelEntryMode.Replay;
+            if (_token) _root.Progression.AwardToken(_m.optionalTokenId);
+            var result = _root.Progression.Complete(new LevelCompletion
+            {
+                LevelId = _m.levelId, Seconds = _elapsed, Falls = _falls, AssistUsed = _root.Settings.assistMode, IsReplay = replay,
+            });
+            string next = _m.definition != null && !string.IsNullOrEmpty(_m.definition.successor) ? _m.definition.successor : null;
+            if (!replay)
+            {
+                var c = _root.Save.campaign;
+                c.flags = _flags.Export(); c.inventory = _inv.Export();
+                c.health = _vitals.Health; c.energy = _vitals.Energy;
+                c.checkpoint = null; c.currentLevelId = next ?? _m.levelId;
+            }
+            _root.PersistCampaign();
+            bool hasNext = next != null && _root.IsPlayable(next);
+            _root.Events.RaiseLevelCompleted();
+            Completed?.Invoke();
+            _host.ShowResults(
+                string.Format(L("ui.results.time"), FormatTime(_elapsed)),
+                string.Format(L("ui.results.falls"), _falls),
+                L(_token ? "ui.results.token_found" : "ui.results.token_missed"),
+                result.NewBestTime, hasNext ? next : null, hasNext ? null : L("ui.results.campaign_end"));
+        }
+
+        public static string FormatTime(float seconds)
+        {
+            int s = Mathf.Max(0, Mathf.FloorToInt(seconds));
+            return $"{s / 60}:{s % 60:00}";
+        }
+
+        // ------------------------------------------------------------------ per frame
+        public void Tick(float dt, in PlayerInputFrame f)
+        {
+            if (_m == null) return;
+            bool active = !_finished && !_failed && !_noteOpen;
+            if (active && dt > 0f) _elapsed += dt;
+
+            if (active)
+            {
+                _focus = FindFocus();
+                if (f.InteractPressed && _focus != null) Use(_focus);
+                if (f.UseSlot >= 0) UseSlot(f.UseSlot);
+            }
+            else _focus = null;
+
+            string prompt = _focus != null ? L(_focus.PromptKey) : (_activePrompt != null ? L(_activePrompt.textKey) : string.Empty);
+            _hud.SetPrompt(active ? prompt : string.Empty);
+            _hud.SetVitals(_vitals.Health, _vitals.HealthMax, _vitals.Stamina, _vitals.StaminaMax, _vitals.Energy, _vitals.EnergyMax,
+                           _vitals.EnergyEnabled, _vitals.StaminaLow && _motor.State == MotorState.Climbing);
+            UpdateSignal();
+        }
+
+        private void UpdateObjectiveHud()
+        {
+            string step = _obj.CurrentStep;
+            if (step == null) { _hud.SetObjective(L("hud.objective_done")); return; }
+            var def = _m.objectiveSteps.FirstOrDefault(s => s.id == step);
+            _hud.SetObjective(def != null ? L(def.textKey) : step);
+        }
+
+        private Vector3? SignalTarget()
+        {
+            foreach (var m in _markers)
+                if (m && (string.IsNullOrEmpty(m.objectiveStepId) || !_obj.IsComplete(m.objectiveStepId))) return m.transform.position;
+            string step = _obj.CurrentStep;
+            if (step != null)
+            {
+                foreach (var r in _reaches) if (r && r.objectiveStepId == step) return r.transform.position;
+                foreach (var p in _pickups) if (p && p.gameObject.activeSelf && p.objectiveStepId == step) return p.transform.position;
+                foreach (var i in _inspects) if (i && i.objectiveStepId == step) return i.transform.position;
+            }
+            foreach (var e in _exits) if (e) return e.transform.position;
+            return null;
+        }
+
+        private void UpdateSignal()
+        {
+            bool has = _inv.HasTool(Ids.Tools.Receiver) && !_finished;
+            var target = has ? SignalTarget() : null;
+            if (target == null || _motor.CameraPivot == null) { _hud.SetSignal(false, 0, null); return; }
+            Vector3 cam = _motor.CameraPivot.position;
+            Vector3 to = Vector3.ProjectOnPlane(target.Value - cam, Vector3.up);
+            Vector3 fwd = Vector3.ProjectOnPlane(_motor.CameraPivot.forward, Vector3.up);
+            float angle = Vector3.SignedAngle(fwd, to, Vector3.up);
+            _hud.SetSignal(true, angle, $"{L("hud.signal")} {Mathf.RoundToInt(to.magnitude)} m");
+        }
+
+        // ------------------------------------------------------------------ test/bot helpers
+        public IReadOnlyDictionary<string, CheckpointMarker> Checkpoints => _checkpoints;
+        public IReadOnlyList<Interactable> Interactables => _interactables;
+    }
+}

@@ -1,0 +1,50 @@
+{
+  "levelId": "WS001",
+  "layoutVersion": 1,
+  "environment": { "sky": "#9CC7E8", "ambient": "#9FB0C2", "fog": "#CFE0EA", "fogDensity": 0.006, "sunEuler": [50, -40, 0] },
+  "objectives": [
+    { "id": "WS001.OBJ.recover_receiver", "kind": "Collect", "target": "pk_receiver", "item": "tool.receiver", "text": "obj.WS001.recover_receiver" }
+  ],
+  "elements": [
+    { "id": "ground", "type": "block", "pos": [0, -0.5, 25], "size": [16, 1, 72], "surface": "surf.ground" },
+    { "id": "cliff_west", "type": "block", "pos": [-8.5, 6, 25], "size": [1, 12, 72], "color": "#5A5650" },
+    { "id": "cliff_east", "type": "block", "pos": [8.5, 6, 25], "size": [1, 12, 72], "color": "#5A5650" },
+    { "id": "sea_cliff", "type": "block", "pos": [0, 6, -11.5], "size": [18, 12, 1], "color": "#4C6E8A" },
+    { "id": "end_wall", "type": "block", "pos": [0, 8, 61.5], "size": [18, 16, 1], "color": "#5A5650" },
+
+    { "id": "wrecked_tent", "type": "block", "pos": [-4, 0.75, 3], "size": [3, 1.5, 3], "color": "#C9783A" },
+    { "id": "damaged_boat", "type": "block", "pos": [5, 0.5, -6], "size": [2, 1, 5], "color": "#7A5A3A" },
+    { "id": "crate_note", "type": "block", "pos": [-6, 0.4, -3], "size": [0.8, 0.8, 0.8], "surface": "surf.wood" },
+    { "id": "note_crew", "type": "inspect", "pos": [-6, 0.82, -3], "title": "note.WS001.crew_note.title", "body": "note.WS001.crew_note.body", "token": "WS001.OPT" },
+
+    { "id": "cp0", "type": "checkpoint", "cp": "CP0", "pos": [0, 0, 0], "size": [4, 2, 4], "yaw": 0 },
+    { "id": "tut_look", "type": "prompt", "pos": [0, 1, 3], "size": [14, 3, 6], "text": "tut.look" },
+    { "id": "tut_move", "type": "prompt", "pos": [0, 1, 9], "size": [14, 3, 6], "text": "tut.move" },
+    { "id": "pk_food_01", "type": "pickup", "item": "item.food", "pos": [2.5, 0.25, 13] },
+    { "id": "pk_bandage_01", "type": "pickup", "item": "item.bandage", "pos": [-2.5, 0.25, 15] },
+    { "id": "tut_pickup", "type": "prompt", "pos": [0, 1, 14], "size": [14, 3, 4], "text": "tut.pickup" },
+
+    { "id": "cp1", "type": "checkpoint", "cp": "CP1", "pos": [0, 0, 19], "size": [14, 2, 2], "yaw": 0 },
+    { "id": "tut_grab", "type": "prompt", "pos": [0, 1, 20.5], "size": [14, 3, 3], "text": "tut.grab_ledge" },
+    { "id": "low_ledge", "type": "block", "pos": [0, 0.6, 26], "size": [16, 1.2, 8], "surface": "surf.rock", "climbable": true },
+    { "id": "tut_stamina", "type": "prompt", "pos": [0, 2.2, 28], "size": [14, 2, 4], "text": "tut.stamina" },
+    { "id": "plateau", "type": "block", "pos": [0, 1.85, 45], "size": [16, 3.7, 30], "surface": "surf.rock", "climbable": true },
+    { "id": "tut_receiver", "type": "prompt", "pos": [0, 4.7, 36], "size": [14, 2, 6], "text": "tut.receiver" },
+
+    { "id": "shelter_post_1", "type": "block", "pos": [1.8, 4.95, 44.2], "size": [0.25, 2.5, 0.25], "surface": "surf.wood" },
+    { "id": "shelter_post_2", "type": "block", "pos": [-1.8, 4.95, 44.2], "size": [0.25, 2.5, 0.25], "surface": "surf.wood" },
+    { "id": "shelter_post_3", "type": "block", "pos": [1.8, 4.95, 47.8], "size": [0.25, 2.5, 0.25], "surface": "surf.wood" },
+    { "id": "shelter_post_4", "type": "block", "pos": [-1.8, 4.95, 47.8], "size": [0.25, 2.5, 0.25], "surface": "surf.wood" },
+    { "id": "shelter_roof", "type": "block", "pos": [0, 6.3, 46], "size": [4.4, 0.2, 4.4], "surface": "surf.wood" },
+    { "id": "crate_receiver", "type": "block", "pos": [0, 4.15, 46.8], "size": [0.9, 0.9, 0.9], "surface": "surf.wood" },
+    { "id": "pk_receiver", "type": "pickup", "item": "tool.receiver", "objective": "WS001.OBJ.recover_receiver", "pos": [0, 4.76, 46.8] },
+
+    { "id": "cp2", "type": "checkpoint", "cp": "CP2", "pos": [0, 3.7, 54], "size": [14, 2, 2], "yaw": 0 },
+    { "id": "exit", "type": "exit", "pos": [0, 4.7, 58], "size": [6, 2, 2] }
+  ],
+  "captures": [
+    { "name": "overview", "pos": [12, 14, -8], "lookAt": [0, 2, 25] },
+    { "name": "ledge_and_climb", "pos": [6, 4, 17], "lookAt": [0, 2, 28] },
+    { "name": "receiver_shelter", "pos": [5, 7, 40], "lookAt": [0, 4.5, 47] }
+  ]
+}

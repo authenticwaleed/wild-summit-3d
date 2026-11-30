@@ -8,6 +8,21 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/WildSummit/Scenes/Boot.unity
     guid: 72fda1bc0a6204ed6a81efaaf859bcca
+  - enabled: 1
+    path: Assets/WildSummit/Scenes/MainMenu.unity
+    guid: 967e5847f082f4c4f93e3246ab51e10e
+  - enabled: 1
+    path: Assets/WildSummit/Scenes/Gameplay.unity
+    guid: 8bda385659e9f4cc79b66b7bea54fe08
+  - enabled: 1
+    path: Assets/WildSummit/Scenes/Levels/WS001_WreckedShore.unity
+    guid: 98a5e3518cb354783ab7a6777b52ed45
+  - enabled: 1
+    path: Assets/WildSummit/Scenes/Levels/WS002_FernTrail.unity
+    guid: 5ae52b658af8b41d99563887f5f34674
+  - enabled: 1
+    path: Assets/WildSummit/Scenes/Levels/WS003_MossSteps.unity
+    guid: 8f628548e4c9b4295b7bff52a72b7867
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

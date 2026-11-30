@@ -2,7 +2,7 @@
 
 An original 3D mountain-climbing survival adventure: first person, 100 levels across a Beach Camp tutorial and six regions, built with Unity, C# and URP for Android (landscape, touch, offline).
 
-> **Status:** M0 (setup) complete; M1 (levels 1–3 prototype) in progress. No gameplay is implemented yet. See `Docs/PLAN.md` and `Docs/PROGRESS.md`.
+> **Status:** M1 prototype: levels 1–3 playable as greybox (automated tests green); waiting for on-device playtests. See `Docs/PLAN.md` and `Docs/PROGRESS.md`.
 
 ## Requirements
 | Tool | Version / location |
@@ -43,7 +43,12 @@ bash tools/run_unity_tests.sh PlayMode
 Editor menu equivalents are under **Wild Summit → Setup / Build**.
 
 ## Controls
-Not implemented yet (M1). Planned: left virtual stick to move, right-side drag to look, grab / jump / interact / inventory / pause buttons. Keyboard + mouse debug mapping in the editor.
+**Touch (phone):** left half: move stick · right side: drag to look · **Grab** (hold, or tap in toggle mode) to climb; push the stick up to climb and you'll pull over ledges automatically · **Jump** · **Use** (pick up / read) · **Run** (optional) · quick slots (tap to eat food or use a bandage) · **II** pause. Android back = pause.
+**Editor (keyboard + mouse):** WASD/arrows move · mouse look (cursor locks while playing) · LMB or F grab · Space jump · E use · Left Shift run · 1–4 quick slots · Esc/P pause.
+Settings: look sensitivity, invert Y, toggle grab, left-handed layout, button size, run button.
+
+## Play in the editor
+Open `Assets/WildSummit/Scenes/Boot.unity` and press Play (Boot → main menu → New Expedition).
 
 ## Documentation
 - `Docs/WildSummit/`: design inputs (`levels.json` canonical level catalog, concept references)

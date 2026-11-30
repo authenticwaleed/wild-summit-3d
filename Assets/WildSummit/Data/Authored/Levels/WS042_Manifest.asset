@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3780bf2bb7a9b4b39af0a3c665c883d6, type: 3}
+  m_Name: WS042_Manifest
+  m_EditorClassIdentifier: WildSummit.Core::WildSummit.Core.Definitions.LevelManifest
+  levelId: WS042
+  definition: {fileID: 11400000, guid: cb29152e527894319a866250528fbf55, type: 2}
+  sceneName: WS042_PowerCell
+  layout: {fileID: 0}
+  objectiveSteps:
+  - id: WS042.OBJ.main
+    kind: 0
+    targetStableId: exit
+    itemId: 
+    textKey: level.WS042.objective
+  requiredFlags: []
+  setsFlags:
+  - powerCellCollected
+  consumesItems: []
+  guaranteedPickups: []
+  optionalTokenId: WS042.OPT
+  optionalTargetStableId: 
+  checkpointIds:
+  - CP0
+  - CP1
+  - CP2
+  assistCheckpointIds: []
+  safeLevel: 0
+  energy: 0
+  difficulty: 4
+  targetMinutesMin: 5
+  targetMinutesMax: 8
+  qaStatus: 0
+  stage: 0
+  mappingNotes: 'Seeded by importer v1. Supply ''Power cell quest item'': quest item
+    collected by objective (QuestMatrix L42). Objective steps are a placeholder until
+    the level phase authors its layout.'

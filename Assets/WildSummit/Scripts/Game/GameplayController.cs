@@ -1,0 +1,204 @@
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using WildSummit.Core;
+using WildSummit.Player;
+using WildSummit.UI;
+
+namespace WildSummit.Game
+{
+    /// <summary>
+    /// Persistent gameplay shell (Gameplay.unity, Guide §5.2): builds the player rig, HUD and overlays once, then runs a
+    /// <see cref="LevelRuntime"/> each time a level scene loads additively. Handles pause, Android back, app background.
+    /// </summary>
+    public sealed class GameplayController : MonoBehaviour
+    {
+        private GameRoot _root;
+        private HudView _hud;
+        private Overlays _ov;
+        private PlayerMotor _motor;
+        private PlayerVitals _vitals;
+        private Camera _camera;
+        private LevelRuntime _level;
+        private Coroutine _fade;
+        private string _nextLevel;
+        private bool _paused;
+
+        public LevelRuntime Level => _level;
+        public PlayerMotor Motor => _motor;
+        public HudView Hud => _hud;
+        public Overlays Overlays => _ov;
+        public bool IsPaused => _paused;
+
+        private void Start()
+        {
+            _root = GameRoot.Current;
+            if (_root == null) { Debug.LogError("[WS] Gameplay scene must be started from Boot (GameRoot missing)."); enabled = false; return; }
+            UiKit.EnsureEventSystem();
+            BuildRig();
+            BuildUi();
+            _root.Flow.LevelSceneLoaded += OnLevelLoaded;
+            _root.SettingsChanged += ApplySettings;
+            _root.AppPaused += OnAppPaused;
+            ApplySettings(_root.Settings);
+            if (!string.IsNullOrEmpty(_root.Flow.ActiveLevelScene) && !_root.Flow.IsLoading) OnLevelLoaded(_root.Flow.ActiveLevelScene);
+        }
+
+        private void OnDestroy()
+        {
+            _level?.Dispose();
+            if (_root == null) return;
+            _root.Flow.LevelSceneLoaded -= OnLevelLoaded;
+            _root.SettingsChanged -= ApplySettings;
+            _root.AppPaused -= OnAppPaused;
+            _root.Input.Remove(_hud?.Touch);
+        }
+
+        private void BuildRig()
+        {
+            var t = _root.Db.tuning;
+            var go = new GameObject("Player");
+            go.AddComponent<CharacterController>();
+            _motor = go.AddComponent<PlayerMotor>();
+            _vitals = new PlayerVitals(t);
+            _motor.Initialize(t, _root.Clock, _root.Input, _vitals);
+            var camGo = new GameObject("MainCamera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" };
+            camGo.transform.SetParent(_motor.CameraPivot, false);
+            _camera = camGo.GetComponent<Camera>();
+            _camera.nearClipPlane = 0.05f;
+            _camera.fieldOfView = 70f;
+            _camera.farClipPlane = 600f;
+        }
+
+        private void BuildUi()
+        {
+            _hud = HudView.Build(_root.L);
+            _root.Input.Add(_hud.Touch);
+            _ov = Overlays.Build(_root.L);
+            _ov.OnResume = Resume;
+            _ov.OnRetry = () => { Resume(); _level?.RetryFromCheckpoint(false); };
+            _ov.OnPauseSettings = () => { _ov.ShowPause(false); _ov.Settings.Open(_root.Settings); };
+            _ov.Settings.OnChanged = s => _root.ApplySettings();
+            _ov.Settings.OnClosed = () => { if (_paused) _ov.ShowPause(true); };
+            _ov.OnQuit = () => _ov.Confirm(_root.L("ui.confirm.quit_level"), QuitToMenu);
+            _ov.OnFailRetry = () => { _level?.RetryFromCheckpoint(true); _root.Input.Suspended = false; _root.State.Set(GameState.Playing); };
+            _ov.OnFailQuit = QuitToMenu;
+            _ov.OnNext = () => { _ov.HideResults(); if (_nextLevel != null) _root.PlayFromSelect(_nextLevel); };
+            _ov.OnResultsMenu = QuitToMenu;
+            _ov.SetFade(1f, _root.L("game.title"));
+        }
+
+        private void ApplySettings(Core.Data.SettingsData s)
+        {
+            if (_hud == null) return;
+            _hud.ApplyLayout(s.leftHanded, s.buttonScale);
+            _hud.Touch.Look.Sensitivity = s.lookSensitivity;
+            _hud.Touch.Look.InvertY = s.invertY;
+            _hud.SetSprintVisible(s.showSprintButton);
+        }
+
+        private void OnLevelLoaded(string sceneName)
+        {
+            _level?.Dispose();
+            _ov.CloseAll();
+            _paused = false;
+            var scene = SceneManager.GetSceneByName(sceneName);
+            _level = new LevelRuntime(_root, this, _hud, _ov, _motor, _vitals, scene);
+            _level.Begin(_root.PendingSession ?? new LevelSession { LevelId = sceneName.Substring(0, 5), Mode = LevelEntryMode.Campaign });
+            _root.Input.ResetAll();
+            _root.Input.Suspended = false;
+            _root.State.Set(GameState.Playing);
+            _hud.SetControlsVisible(true);
+            Fade(0f, 0.6f, null);
+        }
+
+        private void Update()
+        {
+            if (_root == null) return;
+            _hud.Tick();
+            var f = _root.Input.Current;
+
+            if (f.PausePressed)
+            {
+                if (_ov.Settings.IsOpen) _ov.Settings.Close();
+                else if (_paused) Resume();
+                else if (_level != null && !_level.Finished && !_level.Failed && !_ov.AnyModalOpen) Pause();
+            }
+
+            bool modal = _ov.AnyModalOpen || _paused;
+            _hud.SetControlsVisible(!modal);
+            _level?.Tick(_root.Clock.DeltaTime, f);
+            UpdateCursor(modal);
+        }
+
+        private void UpdateCursor(bool modal)
+        {
+            if (Application.isMobilePlatform) return;
+            bool want = !modal && _level != null && !_level.Finished && !_level.Failed && Application.isFocused;
+            var desired = want ? CursorLockMode.Locked : CursorLockMode.None;
+            if (Cursor.lockState != desired) { Cursor.lockState = desired; Cursor.visible = !want; }
+        }
+
+        public void Pause()
+        {
+            if (_paused) return;
+            _paused = true;
+            _root.Clock.Pause();
+            Time.timeScale = 0f;
+            _root.Input.Suspended = true;
+            _root.State.Set(GameState.Paused);
+            _root.Events.RaisePause(true);
+            _ov.ShowPause(true);
+        }
+
+        public void Resume()
+        {
+            if (!_paused) return;
+            _paused = false;
+            _ov.ShowPause(false);
+            _ov.Settings.Close();
+            Time.timeScale = 1f;
+            _root.Clock.Resume();
+            _root.Input.ResetAll();
+            _root.Input.Suspended = false;
+            _root.State.Set(GameState.Playing);
+            _root.Events.RaisePause(false);
+        }
+
+        private void OnAppPaused()
+        {
+            if (_level != null && !_level.Finished && !_level.Failed && !_paused) Pause();
+        }
+
+        private void QuitToMenu()
+        {
+            _ov.CloseAll();
+            _paused = false;
+            _root.ReturnToMenu();
+        }
+
+        public void ShowResults(string time, string falls, string token, bool newBest, string nextLevel, string note)
+        {
+            _nextLevel = nextLevel;
+            _root.State.Set(GameState.LevelComplete);
+            _ov.ShowResults(time, falls, token, newBest, nextLevel != null, note);
+        }
+
+        /// <summary>Non-graphic fade using unscaled time so it works while paused.</summary>
+        public void Fade(float to, float seconds, Action done)
+        {
+            if (_fade != null) StopCoroutine(_fade);
+            _fade = StartCoroutine(FadeRoutine(to, seconds, done));
+        }
+
+        private IEnumerator FadeRoutine(float to, float seconds, Action done)
+        {
+            float from = to > 0.5f ? 0f : 1f, t = 0f;
+            while (t < seconds) { t += Time.unscaledDeltaTime; _ov.SetFade(Mathf.Lerp(from, to, t / seconds)); yield return null; }
+            _ov.SetFade(to);
+            _fade = null;
+            done?.Invoke();
+        }
+    }
+}

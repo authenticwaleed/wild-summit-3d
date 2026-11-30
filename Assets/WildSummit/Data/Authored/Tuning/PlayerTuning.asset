@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e92f05057007c49bc965493096900e97, type: 3}
+  m_Name: PlayerTuning
+  m_EditorClassIdentifier: WildSummit.Core::WildSummit.Core.Definitions.PlayerTuning
+  walkSpeed: 3.5
+  sprintSpeed: 5
+  climbSpeed: 1.8
+  jumpHeight: 1
+  gravity: -18
+  airControl: 0.6
+  terminalFallSpeed: 30
+  coyoteTime: 0.1
+  jumpBuffer: 0.12
+  controllerHeight: 1.8
+  controllerRadius: 0.3
+  eyeHeight: 1.6
+  pitchMin: -80
+  pitchMax: 80
+  reach: 1.5
+  grabSphereRadius: 0.12
+  minWallAngle: 55
+  maxWallAngle: 125
+  grabCooldown: 0.3
+  minGrabStamina: 10
+  attachDuration: 0.15
+  pushOffSpeed: 0.5
+  wallStandoff: 0.05
+  mantleMaxHeight: 1.2
+  mantleDuration: 0.6
+  mantleForward: 0.45
+  staminaMax: 100
+  climbDrain: 8
+  sprintDrain: 5
+  recoveryRate: 12
+  recoveryDelay: 0.5
+  staminaWarningFraction: 0.25
+  healthMax: 100
+  fallSafeSpeed: 8
+  fallDamagePerSpeed: 6
+  fallDamageCap: 60
+  respawnHealthFloor: 50
+  energyMax: 100
+  energyDrainPerSecond: 0.15
+  lowEnergyThreshold: 25
+  lowEnergyRecoveryMultiplier: 0.75
+  levelEntryEnergyFloor: 25
+  maxDrainMultiplier: 2
+  minRecoveryMultiplier: 0.4

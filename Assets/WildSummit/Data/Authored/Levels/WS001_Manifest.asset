@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3780bf2bb7a9b4b39af0a3c665c883d6, type: 3}
+  m_Name: WS001_Manifest
+  m_EditorClassIdentifier: WildSummit.Core::WildSummit.Core.Definitions.LevelManifest
+  levelId: WS001
+  definition: {fileID: 11400000, guid: e99f9539f89524d54a414810b93c2c57, type: 2}
+  sceneName: WS001_WreckedShore
+  layout: {fileID: 4900000, guid: 78d656f24aba0422586602eb8d9cd6f3, type: 3}
+  objectiveSteps:
+  - id: WS001.OBJ.recover_receiver
+    kind: 1
+    targetStableId: pk_receiver
+    itemId: tool.receiver
+    textKey: obj.WS001.recover_receiver
+  requiredFlags: []
+  setsFlags:
+  - receiverAcquired
+  consumesItems: []
+  guaranteedPickups:
+  - itemId: item.food
+    count: 1
+  - itemId: item.bandage
+    count: 1
+  optionalTokenId: WS001.OPT
+  optionalTargetStableId: 
+  checkpointIds:
+  - CP0
+  - CP1
+  - CP2
+  assistCheckpointIds: []
+  safeLevel: 1
+  energy: 0
+  difficulty: 1
+  targetMinutesMin: 3
+  targetMinutesMax: 5
+  qaStatus: 1
+  stage: 1
+  mappingNotes: 'Seeded by importer v1. Supply ''Food, bandage'': guaranteed pickups.
+    Objective steps are a placeholder until the level phase authors its layout.'

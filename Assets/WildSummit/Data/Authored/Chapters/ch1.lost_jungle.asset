@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 013fce5c858b94ebcae67d939af10745, type: 3}
+  m_Name: ch1.lost_jungle
+  m_EditorClassIdentifier: WildSummit.Core::WildSummit.Core.Definitions.ChapterDefinition
+  id: ch1.lost_jungle
+  displayNameKey: chapter.ch1.lost_jungle
+  region: Lost Jungle
+  order: 1
+  firstLevel: 2
+  lastLevel: 18
+  energyEnabled: 1
+  accent: {r: 0.21176471, g: 0.7019608, b: 0.41960785, a: 1}
