@@ -1,0 +1,46 @@
+# Decisions
+
+Status: IN PROGRESS (living log) · Last updated 2026-11-30 (M0)
+
+Rules: v2 changes need explicit owner approval recorded here. Developer defaults are labeled as such. The full open-decision table with recommended defaults lives in `Docs/IMPLEMENTATION_GUIDE.md` §14.2. This file records what has been **decided**.
+
+## Owner-approved decisions
+
+| Date | ID | Decision | Approved by | Implementation |
+|---|---|---|---|---|
+| 2026-11-30 | M0-01 | Start M0 | Owner ("start M0") | This milestone |
+| 2026-11-30 | D-01 | Install Unity MCP | Owner ("install both") | MCP for Unity **v10.3.0** (MIT, CoplayDev/unity-mcp, latest stable tag on 2026-11-30): Unity package `com.coplaydev.unity-mcp` pinned to `#v10.3.0`; server `mcpforunityserver==10.3.0` launched by the dev agent via `uvx`, **stdio** transport; telemetry disabled on both sides (EditorPrefs `MCPForUnity.TelemetryDisabled=true`, env `UNITY_MCP_DISABLE_TELEMETRY=true`) |
+| 2026-11-30 | D-02 | Install git-lfs and use LFS for binaries | Owner ("install both") | git-lfs **v3.8.1** darwin-arm64 from the official GitHub release, SHA-256 verified against `sha256sums.asc` (`0ba10e89…222c`; the PGP signature was not checked because gpg isn't installed), installed to `~/.local/bin/git-lfs`. Enabled **per repository** (`git lfs install --local`; global git config untouched). Patterns in `.gitattributes` |
+| 2026-11-30 | M0-18 | Commit M0 to branch `m0-setup` (no push) | Owner ("yes please") | Commit `30d5084` |
+| 2026-11-30 | D-19 | Remove template packages: Visual Scripting, Collab Proxy, AI Navigation, Multiplayer Center | Owner ("yes please") | Removed through Unity Package Manager (MCP `manage_packages remove_package`); console showed no compile errors; EditMode 2/2 still pass (MCP test job) |
+| 2026-11-30 | D-37 | **Add advertising (Google AdMob)**: banner, interstitial and rewarded, per `Docs/MONETIZATION_GUIDE.md`. **Supersedes v2** "no ads in prototype/default launch" (master §4, §8, §22) and narrows "no personal data/analytics" (master §11) to what the AdMob SDK + UMP consent require | Owner ("also we need to apply ads", pasted AdMob spec) | Ads track in PLAN.md; privacy policy, data safety and "contains ads" declarations must change accordingly (M5) |
+| 2026-11-30 | D-38 | **Per-level phases after M1:** each level is its own phase → playable **greybox** + the mechanics it needs → **APK** → owner tests on a phone → only if it works does the next level start. Region art is applied in separate art phases | Owner (message + "Playable greybox" answer) | PLAN.md §1b; the per-level checklists under M2/M3 become one phase each |
+| 2026-11-30 | D-39 | Rewarded ads **may** give gameplay help (revive, stamina, health, food/bandage) **with fairness rules**: free checkpoint retry always remains; every level stays beatable with no ads; ad-assisted runs are excluded from best-time records (like assist mode); quest items never come from ads. Deviation from v2 §8 "cosmetic rewards only" | Owner ("Allowed + fairness rules") | Ads track AD-F |
+| 2026-11-30 | D-40 | **No economy for now:** no coins, shop, outfits/cosmetics or rope items (rope is not a v2 item). Rewarded ads only grant existing things. An economy can be designed later as a separate decision | Owner ("Skip for now") | The MONETIZATION_GUIDE "bonus coins", "equipment shop" and "cosmetic unlocks" items are deferred |
+| 2026-11-30 | D-41 | **Ads timing:** from the first level phase, build the ad system with a mock provider and reserve banner space on every screen. Integrate the real Google Mobile Ads SDK (Google's demo IDs) once L1–L18 are stable. Production IDs only before release | Owner ("Mock early, real SDK after L18") | Ads track phases AD-B → AD-C…H → AD-I/J |
+| 2026-11-30 | — | Development ad IDs = Google's public demo IDs supplied by the owner and verified against developers.google.com the same day (sample App ID `ca-app-pub-3940256099942544~3347511713`) | Owner (pasted list + link) | `MONETIZATION_GUIDE.md` "Development test configuration" |
+| 2026-11-30 | D-05 | Energy meter **ON from L2** (deviation from the literal "after chapter 1") | Owner ("energy from level 2") | ChapterDefinition `energyEnabled`: tutorial (L1) = false; ch1–ch6 = true. Food in Chapter 1 therefore restores energy |
+
+### D-01 implementation details (2026-11-30)
+- Unity side (EditorPrefs, machine-local, applied by `UnityMcpPrefs.Apply`): `UseHttpTransport=false` (stdio), `TelemetryDisabled=true`, `AutoRegisterEnabled=false` (stops `StartupConfigRewrite` rewriting client configs at every start).
+- MCP client side (local machine config, not in Git): entry `UnityMCP` → `uvx --from mcpforunityserver==10.3.0 mcp-for-unity --transport stdio`, env `UNITY_MCP_DISABLE_TELEMETRY=true`. Configured locally for the project folders on the dev machine.
+- Verified live 2026-11-30 (see PROGRESS M0-15). Rules for use are in Guide §3 (no asset-generation or paid tools without approval).
+
+## Dev defaults applied in M0 (from Guide §14; changeable)
+
+| ID | Default applied | Where |
+|---|---|---|
+| D-04 | App ID placeholder `com.yourstudio.wildsummit`; company placeholder `YourStudio` | `ProjectSetup.cs` |
+| D-22 | Internal version `0.1.0`, versionCode `1` | `ProjectSetup.cs` |
+| D-29 | 8 root-only renders stored in `Docs/WildSummit/references/extra/{canonical,noncanonical}` | M0-05 |
+| D-19 (part) | Added ProBuilder **6.1.4** and Android Logcat **1.4.7**: the versions the installed editor recommends (`…/PackageManager/Editor/manifest.json`); nothing guessed | `Packages/manifest.json` |
+| M0-08 | Project created with the CLI (`-createProject` + `-cloneFromTemplate` with the bundled "3D URP" template `com.unity.template.3d-cross-platform-17.0.14`) in a temp folder, then `Assets/`, `Packages/` and `ProjectSettings/` moved into the repo | M0-08 |
+
+## Pending owner decisions raised in M0
+
+| ID | Question | Recommendation |
+|---|---|---|
+| — | The template ships sample content (`Assets/Scenes/SampleScene`, `Assets/TutorialInfo`, `Assets/Readme.asset`). Remove? | Remove once M1 scenes exist; it is kept for now and excluded from the build |
+| — | Android test device | Needed for the M1 gate and for **every** per-level phase test (D-38). No device was connected on 2026-11-30 |
+| D-24 (now urgent for ads) | **Target audience / age.** The cartoon art may appeal to children. If under-13s are a target audience, Google Play's Families policy and child-directed ad settings apply (restricted ad formats/content, `tagForChildDirectedTreatment`) | Decide **before the real AdMob SDK is integrated** (after L18). Recommendation to discuss: 13+ target audience, with ads configured for a general audience |
+| — | Rewarded "checkpoint revival" must offer more than the free retry (D-39) | Proposed: revive at the checkpoint with full health and stamina instead of the free retry's health ≥ 50 floor. Confirm when AD-F is built |

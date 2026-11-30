@@ -136,3 +136,17 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# ---- Wild Summit 3D additions (M0-07, 2026-11-30) ----
+# macOS
+.DS_Store
+# Signing material: never commit (owner-held keys)
+*.keystore
+*.jks
+*.p12
+keystore.properties
+# Unity batch/test output
+/[Tt]est[Rr]esults/
+/[Pp]rofiler[Cc]aptures/
+# Editor-generated IDE settings (machine-specific)
+.vscode/

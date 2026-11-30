@@ -1,0 +1,2306 @@
+{
+  "schema_version": 2,
+  "level_count": 100,
+  "levels": [
+    {
+      "id": "WS001",
+      "number": 1,
+      "region": "Beach Camp",
+      "name": "Wrecked Shore",
+      "start": "Wrecked tent",
+      "finish": "receiver shelter",
+      "objective": "Recover receiver and practice walk/look/grab/mantle",
+      "hazard": "Safe low ledge, no damage",
+      "guaranteed_supply_or_prerequisite": "Food, bandage",
+      "optional_discovery": "Find crew note",
+      "predecessor": null,
+      "successor": "WS002",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        3,
+        5
+      ]
+    },
+    {
+      "id": "WS002",
+      "number": 2,
+      "region": "Lost Jungle",
+      "name": "Fern Trail",
+      "start": "Receiver shelter",
+      "finish": "fern overlook",
+      "objective": "Follow signal markers through foliage",
+      "hazard": "Low ledges",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find survey tag",
+      "predecessor": "WS001",
+      "successor": "WS003",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS003",
+      "number": 3,
+      "region": "Lost Jungle",
+      "name": "Moss Steps",
+      "start": "Fern overlook",
+      "finish": "moss shelf",
+      "objective": "Climb three wet ledges",
+      "hazard": "Reduced grip on moss",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Dry alternate route",
+      "predecessor": "WS002",
+      "successor": "WS004",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS004",
+      "number": 4,
+      "region": "Lost Jungle",
+      "name": "River Bend",
+      "start": "Moss shelf",
+      "finish": "river landing",
+      "objective": "Cross stepping stones",
+      "hazard": "Water reset boundary",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find supply crate",
+      "predecessor": "WS003",
+      "successor": "WS005",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS005",
+      "number": 5,
+      "region": "Lost Jungle",
+      "name": "Broken Crossing",
+      "start": "River landing",
+      "finish": "bridge post",
+      "objective": "Recover anchor and bypass collapsed bridge",
+      "hazard": "Missing planks",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Inspect wreck",
+      "predecessor": "WS004",
+      "successor": "WS006",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS006",
+      "number": 6,
+      "region": "Lost Jungle",
+      "name": "Waterfall Wall",
+      "start": "Bridge post",
+      "finish": "waterfall shelf",
+      "objective": "Climb beside falling water",
+      "hazard": "Wet grip, stamina",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Dry side ledge",
+      "predecessor": "WS005",
+      "successor": "WS007",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS007",
+      "number": 7,
+      "region": "Lost Jungle",
+      "name": "Canopy Walk",
+      "start": "Waterfall shelf",
+      "finish": "canopy hut",
+      "objective": "Cross elevated walkway",
+      "hazard": "Swaying bridge",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find survey tag",
+      "predecessor": "WS006",
+      "successor": "WS008",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS008",
+      "number": 8,
+      "region": "Lost Jungle",
+      "name": "Root Passage",
+      "start": "Canopy hut",
+      "finish": "root arch",
+      "objective": "Navigate roots and mantle",
+      "hazard": "Low ceiling",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Hidden cache",
+      "predecessor": "WS007",
+      "successor": "WS009",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS009",
+      "number": 9,
+      "region": "Lost Jungle",
+      "name": "First Tremor",
+      "start": "Root arch",
+      "finish": "rockfall shelter",
+      "objective": "Read receiver and cross after warning",
+      "hazard": "Telegraphed rockfall",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Sheltered route",
+      "predecessor": "WS008",
+      "successor": "WS010",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS010",
+      "number": 10,
+      "region": "Lost Jungle",
+      "name": "Anchor Practice",
+      "start": "Rockfall shelter",
+      "finish": "anchor platform",
+      "objective": "Deploy anchor in marked socket and rest",
+      "hazard": "Long climb",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Reach optional ledge",
+      "predecessor": "WS009",
+      "successor": "WS011",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS011",
+      "number": 11,
+      "region": "Lost Jungle",
+      "name": "Twin Ravines",
+      "start": "Anchor platform",
+      "finish": "ravine junction",
+      "objective": "Choose short exposed or long sheltered route",
+      "hazard": "Wet holds or longer climb",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find survey tag",
+      "predecessor": "WS010",
+      "successor": "WS012",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS012",
+      "number": 12,
+      "region": "Lost Jungle",
+      "name": "Ranger Cache",
+      "start": "Ravine junction",
+      "finish": "ranger cache",
+      "objective": "Recover relay fuse",
+      "hazard": "Minor debris",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Open side crate",
+      "predecessor": "WS011",
+      "successor": "WS013",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS013",
+      "number": 13,
+      "region": "Lost Jungle",
+      "name": "High Canopy",
+      "start": "Ranger cache",
+      "finish": "upper walkway",
+      "objective": "Traverse staggered handholds",
+      "hazard": "Grip management",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find journal scrap",
+      "predecessor": "WS012",
+      "successor": "WS014",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS014",
+      "number": 14,
+      "region": "Lost Jungle",
+      "name": "Signal Ridge",
+      "start": "Upper walkway",
+      "finish": "signal marker",
+      "objective": "Locate relay using receiver",
+      "hazard": "Gusts",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Optional lookout",
+      "predecessor": "WS013",
+      "successor": "WS015",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS015",
+      "number": 15,
+      "region": "Lost Jungle",
+      "name": "Relay Approach",
+      "start": "Signal marker",
+      "finish": "relay base",
+      "objective": "Cross damaged maintenance path",
+      "hazard": "Loose planks",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find spare food",
+      "predecessor": "WS014",
+      "successor": "WS016",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS016",
+      "number": 16,
+      "region": "Lost Jungle",
+      "name": "Power the Signal",
+      "start": "Relay base",
+      "finish": "powered relay",
+      "objective": "Install fuse and activate relay one",
+      "hazard": "Safe puzzle area",
+      "guaranteed_supply_or_prerequisite": "Fuse guaranteed from L12",
+      "optional_discovery": "Read Mira message",
+      "predecessor": "WS015",
+      "successor": "WS017",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS017",
+      "number": 17,
+      "region": "Lost Jungle",
+      "name": "Ranger Shelter",
+      "start": "Powered relay",
+      "finish": "ranger shelter",
+      "objective": "Reach ranger shelter",
+      "hazard": "Wet climb and brief rockfall",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find shelter log",
+      "predecessor": "WS016",
+      "successor": "WS018",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS018",
+      "number": 18,
+      "region": "Lost Jungle",
+      "name": "Trail Collapse",
+      "start": "Ranger shelter",
+      "finish": "cave entrance",
+      "objective": "Follow detour after trail collapse",
+      "hazard": "Scripted collapse, safe alternative",
+      "guaranteed_supply_or_prerequisite": "Headlamp",
+      "optional_discovery": "Find trail marker",
+      "predecessor": "WS017",
+      "successor": "WS019",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS019",
+      "number": 19,
+      "region": "Crystal Caves",
+      "name": "Into Darkness",
+      "start": "Cave entrance",
+      "finish": "lamp station",
+      "objective": "Switch on headlamp and descend",
+      "hazard": "Darkness",
+      "guaranteed_supply_or_prerequisite": "Headlamp charge",
+      "optional_discovery": "Find miner note",
+      "predecessor": "WS018",
+      "successor": "WS020",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS020",
+      "number": 20,
+      "region": "Crystal Caves",
+      "name": "Blue Glow",
+      "start": "Lamp station",
+      "finish": "blue chamber",
+      "objective": "Follow crystal landmarks",
+      "hazard": "Narrow ledges",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Collect crystal sample",
+      "predecessor": "WS019",
+      "successor": "WS021",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS021",
+      "number": 21,
+      "region": "Crystal Caves",
+      "name": "Echo Bridge",
+      "start": "Blue chamber",
+      "finish": "bridge landing",
+      "objective": "Cross plank bridge",
+      "hazard": "Missing planks",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find crystal sample",
+      "predecessor": "WS020",
+      "successor": "WS022",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS022",
+      "number": 22,
+      "region": "Crystal Caves",
+      "name": "Dust Warning",
+      "start": "Bridge landing",
+      "finish": "dust shelter",
+      "objective": "Wait for dust warning to clear",
+      "hazard": "Rockfall",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find safe alcove",
+      "predecessor": "WS021",
+      "successor": "WS023",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS023",
+      "number": 23,
+      "region": "Crystal Caves",
+      "name": "Battery Cache",
+      "start": "Dust shelter",
+      "finish": "battery station",
+      "objective": "Recover backup battery",
+      "hazard": "Darkness",
+      "guaranteed_supply_or_prerequisite": "Relay battery quest item",
+      "optional_discovery": "Find maintenance note",
+      "predecessor": "WS022",
+      "successor": "WS024",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS024",
+      "number": 24,
+      "region": "Crystal Caves",
+      "name": "Underground River",
+      "start": "Battery station",
+      "finish": "river shelf",
+      "objective": "Cross via dry ledges",
+      "hazard": "Water boundary",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find crystal sample",
+      "predecessor": "WS023",
+      "successor": "WS025",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS025",
+      "number": 25,
+      "region": "Crystal Caves",
+      "name": "Stalactite Hall",
+      "start": "River shelf",
+      "finish": "stone arch",
+      "objective": "Traverse timed debris lanes",
+      "hazard": "Falling stones",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Sheltered route",
+      "predecessor": "WS024",
+      "successor": "WS026",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS026",
+      "number": 26,
+      "region": "Crystal Caves",
+      "name": "Split Tunnel",
+      "start": "Stone arch",
+      "finish": "tunnel junction",
+      "objective": "Choose lit detour or short dark route",
+      "hazard": "Lamp drain",
+      "guaranteed_supply_or_prerequisite": "Battery",
+      "optional_discovery": "Find cache",
+      "predecessor": "WS025",
+      "successor": "WS027",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS027",
+      "number": 27,
+      "region": "Crystal Caves",
+      "name": "Crystal Shaft",
+      "start": "Tunnel junction",
+      "finish": "shaft rim",
+      "objective": "Climb vertical shaft",
+      "hazard": "Stamina, darkness",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find crystal sample",
+      "predecessor": "WS026",
+      "successor": "WS028",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS028",
+      "number": 28,
+      "region": "Crystal Caves",
+      "name": "Old Lift",
+      "start": "Shaft rim",
+      "finish": "lift landing",
+      "objective": "Restore lift switch and ride platform",
+      "hazard": "Moving platform",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find service note",
+      "predecessor": "WS027",
+      "successor": "WS029",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS029",
+      "number": 29,
+      "region": "Crystal Caves",
+      "name": "Broken Rail",
+      "start": "Lift landing",
+      "finish": "rail shelter",
+      "objective": "Bypass broken rail",
+      "hazard": "Gap, debris",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find spare battery",
+      "predecessor": "WS028",
+      "successor": "WS030",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS030",
+      "number": 30,
+      "region": "Crystal Caves",
+      "name": "Signal Echo",
+      "start": "Rail shelter",
+      "finish": "repeater alcove",
+      "objective": "Align receiver with signal marker",
+      "hazard": "Dark passages",
+      "guaranteed_supply_or_prerequisite": "Battery",
+      "optional_discovery": "Optional crystal",
+      "predecessor": "WS029",
+      "successor": "WS031",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS031",
+      "number": 31,
+      "region": "Crystal Caves",
+      "name": "Maintenance Gate",
+      "start": "Repeater alcove",
+      "finish": "gate",
+      "objective": "Locate switch and open gate",
+      "hazard": "Rockfall warning",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find service log",
+      "predecessor": "WS030",
+      "successor": "WS032",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS032",
+      "number": 32,
+      "region": "Crystal Caves",
+      "name": "Relay Two",
+      "start": "Gate",
+      "finish": "powered cave relay",
+      "objective": "Install recovered battery in relay and activate",
+      "hazard": "Safe interaction area",
+      "guaranteed_supply_or_prerequisite": "Quest battery reserved from L23",
+      "optional_discovery": "Read Sol message",
+      "predecessor": "WS031",
+      "successor": "WS033",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS033",
+      "number": 33,
+      "region": "Crystal Caves",
+      "name": "Upper Shaft",
+      "start": "Powered cave relay",
+      "finish": "upper vent",
+      "objective": "Ascend maintenance ladder and holds",
+      "hazard": "Long climb",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find supply pack",
+      "predecessor": "WS032",
+      "successor": "WS034",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS034",
+      "number": 34,
+      "region": "Crystal Caves",
+      "name": "Snowlight Exit",
+      "start": "Upper vent",
+      "finish": "snow shelter",
+      "objective": "Exit cavern into frozen ridge",
+      "hazard": "Cold introduced",
+      "guaranteed_supply_or_prerequisite": "Thermal pack",
+      "optional_discovery": "Find expedition marker",
+      "predecessor": "WS033",
+      "successor": "WS035",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS035",
+      "number": 35,
+      "region": "Frozen Heights",
+      "name": "Frost Line",
+      "start": "Snow shelter",
+      "finish": "frost marker",
+      "objective": "Learn temperature and warming",
+      "hazard": "Cold",
+      "guaranteed_supply_or_prerequisite": "Thermal pack",
+      "optional_discovery": "Find insulated cache",
+      "predecessor": "WS034",
+      "successor": "WS036",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS036",
+      "number": 36,
+      "region": "Frozen Heights",
+      "name": "Ice Steps",
+      "start": "Frost marker",
+      "finish": "ice shelf",
+      "objective": "Climb spaced ice holds",
+      "hazard": "Low grip",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Dry rock detour",
+      "predecessor": "WS035",
+      "successor": "WS037",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS037",
+      "number": 37,
+      "region": "Frozen Heights",
+      "name": "Windbreak",
+      "start": "Ice shelf",
+      "finish": "wind shelter",
+      "objective": "Cross between gusts",
+      "hazard": "Forecast gust",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find weather log",
+      "predecessor": "WS036",
+      "successor": "WS038",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS038",
+      "number": 38,
+      "region": "Frozen Heights",
+      "name": "Snow Bridge",
+      "start": "Wind shelter",
+      "finish": "bridge post",
+      "objective": "Traverse icy bridge",
+      "hazard": "Slip risk",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find spare food",
+      "predecessor": "WS037",
+      "successor": "WS039",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS039",
+      "number": 39,
+      "region": "Frozen Heights",
+      "name": "Whiteout",
+      "start": "Bridge post",
+      "finish": "marked shelter",
+      "objective": "Follow flags in reduced visibility",
+      "hazard": "Blizzard",
+      "guaranteed_supply_or_prerequisite": "Thermal pack",
+      "optional_discovery": "Find marker tag",
+      "predecessor": "WS038",
+      "successor": "WS040",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS040",
+      "number": 40,
+      "region": "Frozen Heights",
+      "name": "Frozen Waterfall",
+      "start": "Marked shelter",
+      "finish": "waterfall rim",
+      "objective": "Climb ice wall in stages",
+      "hazard": "Cold, stamina",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find optional rest shelf",
+      "predecessor": "WS039",
+      "successor": "WS041",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS041",
+      "number": 41,
+      "region": "Frozen Heights",
+      "name": "Thermal Hut",
+      "start": "Waterfall rim",
+      "finish": "heated hut",
+      "objective": "Restore heater switch",
+      "hazard": "Cold before shelter",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find engineer log",
+      "predecessor": "WS040",
+      "successor": "WS042",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS042",
+      "number": 42,
+      "region": "Frozen Heights",
+      "name": "Power Cell",
+      "start": "Heated hut",
+      "finish": "equipment shed",
+      "objective": "Recover summit power cell",
+      "hazard": "Short ice traverse",
+      "guaranteed_supply_or_prerequisite": "Power cell quest item",
+      "optional_discovery": "Find spare thermal pack",
+      "predecessor": "WS041",
+      "successor": "WS043",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS043",
+      "number": 43,
+      "region": "Frozen Heights",
+      "name": "Ridge Choice",
+      "start": "Equipment shed",
+      "finish": "ridge junction",
+      "objective": "Choose exposed ridge or sheltered climb",
+      "hazard": "Wind or longer route",
+      "guaranteed_supply_or_prerequisite": "Thermal pack",
+      "optional_discovery": "Find survey tag",
+      "predecessor": "WS042",
+      "successor": "WS044",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS044",
+      "number": 44,
+      "region": "Frozen Heights",
+      "name": "Snow Slab",
+      "start": "Ridge junction",
+      "finish": "avalanche shelter",
+      "objective": "Cross after warning",
+      "hazard": "Scripted snow slide",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find safe alcove",
+      "predecessor": "WS043",
+      "successor": "WS045",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS045",
+      "number": 45,
+      "region": "Frozen Heights",
+      "name": "Glacier Split",
+      "start": "Avalanche shelter",
+      "finish": "glacier rim",
+      "objective": "Cross via marked ledges",
+      "hazard": "Crevasse reset boundary",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find cache",
+      "predecessor": "WS044",
+      "successor": "WS046",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS046",
+      "number": 46,
+      "region": "Frozen Heights",
+      "name": "Weather Mast",
+      "start": "Glacier rim",
+      "finish": "mast platform",
+      "objective": "Read forecast and activate mast",
+      "hazard": "Gusts",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find weather data",
+      "predecessor": "WS045",
+      "successor": "WS047",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS047",
+      "number": 47,
+      "region": "Frozen Heights",
+      "name": "Ridge Relay Approach",
+      "start": "Mast platform",
+      "finish": "relay base",
+      "objective": "Reach ridge relay",
+      "hazard": "Ice and wind",
+      "guaranteed_supply_or_prerequisite": "Thermal pack",
+      "optional_discovery": "Find lookout",
+      "predecessor": "WS046",
+      "successor": "WS048",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS048",
+      "number": 48,
+      "region": "Frozen Heights",
+      "name": "Relay Three",
+      "start": "Relay base",
+      "finish": "powered ridge relay",
+      "objective": "Activate relay three",
+      "hazard": "Safe interaction",
+      "guaranteed_supply_or_prerequisite": "Quest power cell retained",
+      "optional_discovery": "Read Mira message",
+      "predecessor": "WS047",
+      "successor": "WS049",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS049",
+      "number": 49,
+      "region": "Frozen Heights",
+      "name": "High Pass",
+      "start": "Powered ridge relay",
+      "finish": "stone pass",
+      "objective": "Traverse upper ridge",
+      "hazard": "Cold and stamina",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find expedition tag",
+      "predecessor": "WS048",
+      "successor": "WS050",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS050",
+      "number": 50,
+      "region": "Frozen Heights",
+      "name": "Thawing Gate",
+      "start": "Stone pass",
+      "finish": "ruins entrance",
+      "objective": "Descend into protected ruins approach",
+      "hazard": "Ice-to-rock transition",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find ruin inscription",
+      "predecessor": "WS049",
+      "successor": "WS051",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS051",
+      "number": 51,
+      "region": "Ancient Ruins",
+      "name": "Stone Threshold",
+      "start": "Ruins entrance",
+      "finish": "courtyard",
+      "objective": "Inspect old observation complex",
+      "hazard": "Low broken steps",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find inscription",
+      "predecessor": "WS050",
+      "successor": "WS052",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS052",
+      "number": 52,
+      "region": "Ancient Ruins",
+      "name": "Counterweight",
+      "start": "Courtyard",
+      "finish": "weight gate",
+      "objective": "Move counterweight onto marked plate",
+      "hazard": "Safe puzzle",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find optional note",
+      "predecessor": "WS051",
+      "successor": "WS053",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS053",
+      "number": 53,
+      "region": "Ancient Ruins",
+      "name": "Broken Aqueduct",
+      "start": "Weight gate",
+      "finish": "aqueduct landing",
+      "objective": "Cross stone arches",
+      "hazard": "Gaps",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find relic fragment",
+      "predecessor": "WS052",
+      "successor": "WS054",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS054",
+      "number": 54,
+      "region": "Ancient Ruins",
+      "name": "Sun Dial",
+      "start": "Aqueduct landing",
+      "finish": "dial chamber",
+      "objective": "Align three symbols using clues",
+      "hazard": "Safe puzzle",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find archive note",
+      "predecessor": "WS053",
+      "successor": "WS055",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS055",
+      "number": 55,
+      "region": "Ancient Ruins",
+      "name": "Moving Stones",
+      "start": "Dial chamber",
+      "finish": "platform terrace",
+      "objective": "Time moving platform crossing",
+      "hazard": "Moving platforms",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find hidden ledge",
+      "predecessor": "WS054",
+      "successor": "WS056",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS056",
+      "number": 56,
+      "region": "Ancient Ruins",
+      "name": "Flooded Gallery",
+      "start": "Platform terrace",
+      "finish": "gallery exit",
+      "objective": "Follow dry stepping stones",
+      "hazard": "Water boundary",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find relic fragment",
+      "predecessor": "WS055",
+      "successor": "WS057",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS057",
+      "number": 57,
+      "region": "Ancient Ruins",
+      "name": "Watcher Tower",
+      "start": "Gallery exit",
+      "finish": "tower balcony",
+      "objective": "Climb exterior tower",
+      "hazard": "Stamina",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find observation log",
+      "predecessor": "WS056",
+      "successor": "WS058",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS058",
+      "number": 58,
+      "region": "Ancient Ruins",
+      "name": "Twin Gates",
+      "start": "Tower balcony",
+      "finish": "gate junction",
+      "objective": "Open one of two route gates",
+      "hazard": "Puzzle reset lever",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find alternate cache",
+      "predecessor": "WS057",
+      "successor": "WS059",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS059",
+      "number": 59,
+      "region": "Ancient Ruins",
+      "name": "Suspended Walk",
+      "start": "Gate junction",
+      "finish": "walkway shelter",
+      "objective": "Cross suspended stone walkway",
+      "hazard": "Loose masonry",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find relic fragment",
+      "predecessor": "WS058",
+      "successor": "WS060",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS060",
+      "number": 60,
+      "region": "Ancient Ruins",
+      "name": "Archive Room",
+      "start": "Walkway shelter",
+      "finish": "archive",
+      "objective": "Read volcanic research records",
+      "hazard": "Safe exploration",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find full archive entry",
+      "predecessor": "WS059",
+      "successor": "WS061",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS061",
+      "number": 61,
+      "region": "Ancient Ruins",
+      "name": "Access Module",
+      "start": "Archive",
+      "finish": "module pedestal",
+      "objective": "Solve counterweight variant and recover module",
+      "hazard": "Safe puzzle",
+      "guaranteed_supply_or_prerequisite": "Access module quest item",
+      "optional_discovery": "Find relic fragment",
+      "predecessor": "WS060",
+      "successor": "WS062",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS062",
+      "number": 62,
+      "region": "Ancient Ruins",
+      "name": "Relay Courtyard",
+      "start": "Module pedestal",
+      "finish": "relay courtyard",
+      "objective": "Reach relay via restored bridge",
+      "hazard": "Moving platform",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find supply box",
+      "predecessor": "WS061",
+      "successor": "WS063",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS063",
+      "number": 63,
+      "region": "Ancient Ruins",
+      "name": "Relay Four",
+      "start": "Relay courtyard",
+      "finish": "powered ruins relay",
+      "objective": "Activate relay four",
+      "hazard": "Safe interaction",
+      "guaranteed_supply_or_prerequisite": "Module retained",
+      "optional_discovery": "Read network log",
+      "predecessor": "WS062",
+      "successor": "WS064",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS064",
+      "number": 64,
+      "region": "Ancient Ruins",
+      "name": "Upper Passage",
+      "start": "Powered ruins relay",
+      "finish": "upper gate",
+      "objective": "Unlock safe upper passage",
+      "hazard": "Timed stone gate, reset",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find optional inscription",
+      "predecessor": "WS063",
+      "successor": "WS065",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS065",
+      "number": 65,
+      "region": "Ancient Ruins",
+      "name": "Ash Horizon",
+      "start": "Upper gate",
+      "finish": "ash shelter",
+      "objective": "Cross final terrace as ash appears",
+      "hazard": "Reduced visibility",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find weather log",
+      "predecessor": "WS064",
+      "successor": "WS066",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS066",
+      "number": 66,
+      "region": "Ancient Ruins",
+      "name": "Volcanic Door",
+      "start": "Ash shelter",
+      "finish": "volcano base",
+      "objective": "Open exit and enter upper slope",
+      "hazard": "Warm terrain introduction",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find expedition tag",
+      "predecessor": "WS065",
+      "successor": "WS067",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS067",
+      "number": 67,
+      "region": "Burning Mountain",
+      "name": "Ash Trail",
+      "start": "Volcano base",
+      "finish": "ash marker",
+      "objective": "Follow forecast through ash",
+      "hazard": "Visibility",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find survey tag",
+      "predecessor": "WS066",
+      "successor": "WS068",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS068",
+      "number": 68,
+      "region": "Burning Mountain",
+      "name": "Heat Warning",
+      "start": "Ash marker",
+      "finish": "cool shelter",
+      "objective": "Learn heat meter and rest",
+      "hazard": "Heat zones",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find cool detour",
+      "predecessor": "WS067",
+      "successor": "WS069",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS069",
+      "number": 69,
+      "region": "Burning Mountain",
+      "name": "Lava Channels",
+      "start": "Cool shelter",
+      "finish": "basalt shelf",
+      "objective": "Cross marked solid ledges",
+      "hazard": "Telegraphed lava lanes",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find supply cache",
+      "predecessor": "WS068",
+      "successor": "WS070",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS070",
+      "number": 70,
+      "region": "Burning Mountain",
+      "name": "Rockfall Ridge",
+      "start": "Basalt shelf",
+      "finish": "ridge shelter",
+      "objective": "Wait for rockfall cycle",
+      "hazard": "Falling debris",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find alternate ledge",
+      "predecessor": "WS069",
+      "successor": "WS071",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS071",
+      "number": 71,
+      "region": "Burning Mountain",
+      "name": "Black Glass",
+      "start": "Ridge shelter",
+      "finish": "glass outcrop",
+      "objective": "Climb basalt holds",
+      "hazard": "Low grip",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find sample",
+      "predecessor": "WS070",
+      "successor": "WS072",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS072",
+      "number": 72,
+      "region": "Burning Mountain",
+      "name": "Steam Vents",
+      "start": "Glass outcrop",
+      "finish": "vent shelter",
+      "objective": "Cross after vent warnings",
+      "hazard": "Timed steam",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find sheltered path",
+      "predecessor": "WS071",
+      "successor": "WS073",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS073",
+      "number": 73,
+      "region": "Burning Mountain",
+      "name": "Anchor Above Fire",
+      "start": "Vent shelter",
+      "finish": "high anchor ledge",
+      "objective": "Deploy anchor and climb",
+      "hazard": "Long climb, heat",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find cache",
+      "predecessor": "WS072",
+      "successor": "WS074",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS074",
+      "number": 74,
+      "region": "Burning Mountain",
+      "name": "Ash Bridge",
+      "start": "High anchor ledge",
+      "finish": "bridge post",
+      "objective": "Cross intact bridge segment",
+      "hazard": "Debris, wind",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find service tag",
+      "predecessor": "WS073",
+      "successor": "WS075",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS075",
+      "number": 75,
+      "region": "Burning Mountain",
+      "name": "Split Flow",
+      "start": "Bridge post",
+      "finish": "flow junction",
+      "objective": "Choose cool detour or short ledge route",
+      "hazard": "Heat or stamina",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find optional sample",
+      "predecessor": "WS074",
+      "successor": "WS076",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS076",
+      "number": 76,
+      "region": "Burning Mountain",
+      "name": "Lava Surge",
+      "start": "Flow junction",
+      "finish": "safe terrace",
+      "objective": "Reach marked safe terrace before surge",
+      "hazard": "Telegraphed rising lava",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find lookout",
+      "predecessor": "WS075",
+      "successor": "WS077",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS077",
+      "number": 77,
+      "region": "Burning Mountain",
+      "name": "Service Tunnel",
+      "start": "Safe terrace",
+      "finish": "tunnel hatch",
+      "objective": "Traverse old maintenance tunnel",
+      "hazard": "Darkness, heat",
+      "guaranteed_supply_or_prerequisite": "Battery",
+      "optional_discovery": "Find engineer note",
+      "predecessor": "WS076",
+      "successor": "WS078",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS078",
+      "number": 78,
+      "region": "Burning Mountain",
+      "name": "Crater Edge",
+      "start": "Tunnel hatch",
+      "finish": "crater shelter",
+      "objective": "Climb protected crater-side route",
+      "hazard": "Ash and rockfall",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find sample",
+      "predecessor": "WS077",
+      "successor": "WS079",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS079",
+      "number": 79,
+      "region": "Burning Mountain",
+      "name": "Signal Through Ash",
+      "start": "Crater shelter",
+      "finish": "signal post",
+      "objective": "Locate relay using receiver",
+      "hazard": "Low visibility",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find supply cache",
+      "predecessor": "WS078",
+      "successor": "WS080",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS080",
+      "number": 80,
+      "region": "Burning Mountain",
+      "name": "Relay Five",
+      "start": "Signal post",
+      "finish": "powered volcano relay",
+      "objective": "Activate relay five",
+      "hazard": "Safe interaction",
+      "guaranteed_supply_or_prerequisite": "Power cell and module retained",
+      "optional_discovery": "Read Sol message",
+      "predecessor": "WS079",
+      "successor": "WS081",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS081",
+      "number": 81,
+      "region": "Burning Mountain",
+      "name": "Last Eruption",
+      "start": "Powered volcano relay",
+      "finish": "upper shelter",
+      "objective": "Cross staged hazard sequence",
+      "hazard": "Lava, debris; safe windows",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find optional ledge",
+      "predecessor": "WS080",
+      "successor": "WS082",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS082",
+      "number": 82,
+      "region": "Burning Mountain",
+      "name": "Basalt Stair",
+      "start": "Upper shelter",
+      "finish": "upper stair",
+      "objective": "Ascend final basalt steps",
+      "hazard": "Heat and stamina",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find survey tag",
+      "predecessor": "WS081",
+      "successor": "WS083",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS083",
+      "number": 83,
+      "region": "Burning Mountain",
+      "name": "Summit Passage",
+      "start": "Upper stair",
+      "finish": "fortress approach",
+      "objective": "Reach cooler summit approach",
+      "hazard": "Wind transition",
+      "guaranteed_supply_or_prerequisite": "Thermal pack",
+      "optional_discovery": "Find rescue marker",
+      "predecessor": "WS082",
+      "successor": "WS084",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS084",
+      "number": 84,
+      "region": "Sky Fortress",
+      "name": "First Ascent",
+      "start": "Fortress approach",
+      "finish": "lower platform",
+      "objective": "Climb research station access wall",
+      "hazard": "Gusts",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find station log",
+      "predecessor": "WS083",
+      "successor": "WS085",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS085",
+      "number": 85,
+      "region": "Sky Fortress",
+      "name": "Service Ladder",
+      "start": "Lower platform",
+      "finish": "ladder landing",
+      "objective": "Ascend damaged ladder bypass",
+      "hazard": "Missing rungs",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find service tag",
+      "predecessor": "WS084",
+      "successor": "WS086",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS086",
+      "number": 86,
+      "region": "Sky Fortress",
+      "name": "Cable Walk",
+      "start": "Ladder landing",
+      "finish": "cable shelter",
+      "objective": "Cross maintenance walkway",
+      "hazard": "Wind",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find optional lookout",
+      "predecessor": "WS085",
+      "successor": "WS087",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS087",
+      "number": 87,
+      "region": "Sky Fortress",
+      "name": "Backup Switch",
+      "start": "Cable shelter",
+      "finish": "switch room",
+      "objective": "Restore local platform power",
+      "hazard": "Safe puzzle",
+      "guaranteed_supply_or_prerequisite": "Battery",
+      "optional_discovery": "Find maintenance note",
+      "predecessor": "WS086",
+      "successor": "WS088",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS088",
+      "number": 88,
+      "region": "Sky Fortress",
+      "name": "Lift Timing",
+      "start": "Switch room",
+      "finish": "lift platform",
+      "objective": "Ride powered platform",
+      "hazard": "Moving platform",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find service tag",
+      "predecessor": "WS087",
+      "successor": "WS089",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS089",
+      "number": 89,
+      "region": "Sky Fortress",
+      "name": "Storm Window",
+      "start": "Lift platform",
+      "finish": "storm shelter",
+      "objective": "Cross during forecast calm",
+      "hazard": "Gusts",
+      "guaranteed_supply_or_prerequisite": "Thermal pack",
+      "optional_discovery": "Find sheltered detour",
+      "predecessor": "WS088",
+      "successor": "WS090",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS090",
+      "number": 90,
+      "region": "Sky Fortress",
+      "name": "Antenna Base",
+      "start": "Storm shelter",
+      "finish": "antenna base",
+      "objective": "Reach antenna support",
+      "hazard": "Long climb",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find station log",
+      "predecessor": "WS089",
+      "successor": "WS091",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS091",
+      "number": 91,
+      "region": "Sky Fortress",
+      "name": "Broken Catwalk",
+      "start": "Antenna base",
+      "finish": "catwalk landing",
+      "objective": "Bypass damaged catwalk",
+      "hazard": "Gaps and wind",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find cache",
+      "predecessor": "WS090",
+      "successor": "WS092",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS092",
+      "number": 92,
+      "region": "Sky Fortress",
+      "name": "Research Archive",
+      "start": "Catwalk landing",
+      "finish": "archive room",
+      "objective": "Recover research logs",
+      "hazard": "Safe exploration",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find optional extra log",
+      "predecessor": "WS091",
+      "successor": "WS093",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS093",
+      "number": 93,
+      "region": "Sky Fortress",
+      "name": "Power Socket",
+      "start": "Archive room",
+      "finish": "power room",
+      "objective": "Install summit power cell",
+      "hazard": "Safe interaction",
+      "guaranteed_supply_or_prerequisite": "Quest cell from L42",
+      "optional_discovery": "Find diagnostics log",
+      "predecessor": "WS092",
+      "successor": "WS094",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS094",
+      "number": 94,
+      "region": "Sky Fortress",
+      "name": "Access Console",
+      "start": "Power room",
+      "finish": "control room",
+      "objective": "Install beacon access module",
+      "hazard": "Safe interaction",
+      "guaranteed_supply_or_prerequisite": "Quest module from L61",
+      "optional_discovery": "Find engineer note",
+      "predecessor": "WS093",
+      "successor": "WS095",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS095",
+      "number": 95,
+      "region": "Sky Fortress",
+      "name": "Signal Alignment",
+      "start": "Control room",
+      "finish": "antenna console",
+      "objective": "Align signal using three marked controls",
+      "hazard": "Resettable puzzle",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Find weather data",
+      "predecessor": "WS094",
+      "successor": "WS096",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS096",
+      "number": 96,
+      "region": "Sky Fortress",
+      "name": "Final Climb",
+      "start": "Antenna console",
+      "finish": "summit shelf",
+      "objective": "Climb final exterior holds",
+      "hazard": "Wind, stamina",
+      "guaranteed_supply_or_prerequisite": "Anchor",
+      "optional_discovery": "Find expedition tag",
+      "predecessor": "WS095",
+      "successor": "WS097",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS097",
+      "number": 97,
+      "region": "Sky Fortress",
+      "name": "Beacon Online",
+      "start": "Summit shelf",
+      "finish": "beacon platform",
+      "objective": "Activate beacon and confirm signal",
+      "hazard": "Safe interaction",
+      "guaranteed_supply_or_prerequisite": "Power and access flags required",
+      "optional_discovery": "Read Mira message",
+      "predecessor": "WS096",
+      "successor": "WS098",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS098",
+      "number": 98,
+      "region": "Sky Fortress",
+      "name": "Landing Route",
+      "start": "Beacon platform",
+      "finish": "helipad gate",
+      "objective": "Follow rescue route",
+      "hazard": "Gusts, moving platform",
+      "guaranteed_supply_or_prerequisite": "Bandage",
+      "optional_discovery": "Find final cache",
+      "predecessor": "WS097",
+      "successor": "WS099",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS099",
+      "number": 99,
+      "region": "Sky Fortress",
+      "name": "Crew Reunion",
+      "start": "Helipad gate",
+      "finish": "safe landing shelter",
+      "objective": "Meet Mira and Sol in scripted scene",
+      "hazard": "Safe zone",
+      "guaranteed_supply_or_prerequisite": "Food",
+      "optional_discovery": "Read crew dialogue",
+      "predecessor": "WS098",
+      "successor": "WS100",
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    },
+    {
+      "id": "WS100",
+      "number": 100,
+      "region": "Sky Fortress",
+      "name": "Rescue at Dawn",
+      "start": "Safe landing shelter",
+      "finish": "helicopter extraction",
+      "objective": "Reach marked helipad and trigger rescue ending",
+      "hazard": "Final short gust window; no forced timer",
+      "guaranteed_supply_or_prerequisite": "All rescue flags required",
+      "optional_discovery": "Recover expedition badge",
+      "predecessor": "WS099",
+      "successor": null,
+      "checkpoint_ids": [
+        "CP0",
+        "CP1",
+        "CP2"
+      ],
+      "target_minutes": [
+        5,
+        8
+      ]
+    }
+  ]
+}
