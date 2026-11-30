@@ -38,6 +38,7 @@ namespace WildSummit.Player
             if (animator == null) animator = GetComponentInChildren<Animator>();
             _renderers = GetComponentsInChildren<Renderer>(true);
             if (_motor == null) return;
+            GetComponent<ClimbIK>()?.Bind(_motor);
             _motor.Jumped += OnJumped;
             _motor.MantleStarted += OnMantle;
             _hasLast = false;

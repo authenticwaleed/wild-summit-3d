@@ -21,6 +21,15 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## M1 step 12 — third person phase 2: animations + climbing (2026-11-30)
+- **Done (D-58):**
+  - 15 authored animations matched to the motor speeds.
+  - Climbing IK: hands and feet on the wall, stepping limb by limb; ledge grip during the mantle; low-stamina tremble.
+  - Climbing camera framing and recentre.
+- **Bug fixed (KI-025, Critical):** Continue after finishing Level 3 hung on the loading screen with NullReferenceExceptions. It now shows "More levels coming soon" and opens level select.
+- **Verified:** EditMode 59/59, PlayMode 32/32 (+1 explicit capture test); emulator autoplay PASS; KI-025 repro re-tested on the emulator.
+- **Still open:** production Rowan model (KI-020); remaining clips for later mechanics (KI-023); phone playtests (KI-001).
+
 ## M1 step 11 — PUBG-style third person, phase 1 (2026-11-30)
 - **Owner plan:** smooth 360° movement + camera rotation first; animations and climbing next.
 - **Done (D-57):**

@@ -456,6 +456,7 @@ namespace WildSummit.Game
         /// <summary>Where the player should go next: the current objective's target, else the exit. Hidden tokens are never shown.</summary>
         public Vector3? GuideTarget()
         {
+            if (_obj == null) return null;   // level not started (e.g. its scene failed to load)
             string step = _obj.CurrentStep;
             if (step != null)
             {

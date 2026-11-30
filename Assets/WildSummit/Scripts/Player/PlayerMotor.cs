@@ -72,6 +72,26 @@ namespace WildSummit.Player
         public Vector3 AimForward => Quaternion.Euler(_pitch, ViewYaw, 0f) * Vector3.forward;
         private float CurrentHeight => Crouching ? _t.crouchHeight : _t.controllerHeight;
 
+        // ---- climbing presentation (IK / camera, phase 2)
+        /// <summary>Normal of the wall being climbed (valid while Climbing).</summary>
+        public Vector3 WallNormal => _wallNormal;
+        /// <summary>Yaw that faces the climbed wall.</summary>
+        public float WallFacingYaw { get { var f = Vector3.ProjectOnPlane(-_wallNormal, Vector3.up); return f.sqrMagnitude > 1e-4f ? Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg : transform.eulerAngles.y; } }
+        public Vector3 MantleFrom => _mantleFrom;
+        public Vector3 MantleTo => _mantleTo;
+        /// <summary>0..1 progress of the current mantle.</summary>
+        public float MantleProgress => _mantleT;
+        public PlayerTuning Tuning => _t;
+        /// <summary>Unscaled time of the last camera-look input (for auto-recentre).</summary>
+        public float LastLookInputTime { get; private set; } = -10f;
+
+        /// <summary>Third person: ease the camera yaw toward <paramref name="targetYaw"/> (degrees per call max).</summary>
+        public void SetCameraYawTowards(float targetYaw, float maxDelta)
+        {
+            if (!ThirdPerson) return;
+            _camYaw = Mathf.Repeat(Mathf.MoveTowardsAngle(_camYaw, targetYaw, maxDelta), 360f);
+        }
+
         /// <summary>Extra drain/recovery multipliers from hazards/temperature (1 = none). Set by gameplay systems.</summary>
         public float ExtraDrainMultiplier { get; set; } = 1f;
         public float ExtraRecoveryMultiplier { get; set; } = 1f;
@@ -196,6 +216,7 @@ namespace WildSummit.Player
         private void ApplyLook(Vector2 look)
         {
             if (look.sqrMagnitude <= 0f) return;
+            LastLookInputTime = Time.unscaledTime;
             if (ThirdPerson)
             {
                 // camera orbits independently of the body (simultaneous move + look)

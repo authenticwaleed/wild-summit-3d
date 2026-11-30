@@ -18,6 +18,8 @@ namespace WildSummit.Core
         public string ActiveLevelScene { get; private set; }
         public bool IsLoading { get; private set; }
         public event Action<string> LevelSceneLoaded;
+        /// <summary>Raised instead of <see cref="LevelSceneLoaded"/> when a level scene is not in the build or fails to load.</summary>
+        public event Action<string> LevelSceneFailed;
 
         public IEnumerator LoadMainMenu()
         {
@@ -31,6 +33,12 @@ namespace WildSummit.Core
         public IEnumerator LoadLevel(string levelScene)
         {
             if (string.IsNullOrEmpty(levelScene)) throw new ArgumentException("levelScene");
+            if (!Application.CanStreamedLevelBeLoaded(levelScene))
+            {
+                Debug.LogWarning("[WS] Level scene not in the build: " + levelScene);
+                LevelSceneFailed?.Invoke(levelScene);
+                yield break;
+            }
             IsLoading = true;
 
             if (SceneManager.GetActiveScene().name != Gameplay && !SceneManager.GetSceneByName(Gameplay).isLoaded)
@@ -44,7 +52,14 @@ namespace WildSummit.Core
 
             yield return SceneManager.LoadSceneAsync(levelScene, LoadSceneMode.Additive);
             var scene = SceneManager.GetSceneByName(levelScene);
-            if (scene.IsValid()) SceneManager.SetActiveScene(scene); // RenderSettings come from the active scene
+            if (!scene.IsValid() || !scene.isLoaded)
+            {
+                Debug.LogError("[WS] Level scene failed to load: " + levelScene);
+                IsLoading = false;
+                LevelSceneFailed?.Invoke(levelScene);
+                yield break;
+            }
+            SceneManager.SetActiveScene(scene); // RenderSettings come from the active scene
             ActiveLevelScene = levelScene;
             IsLoading = false;
             LevelSceneLoaded?.Invoke(levelScene);

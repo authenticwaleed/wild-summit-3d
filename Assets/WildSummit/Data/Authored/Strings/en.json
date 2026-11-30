@@ -129,6 +129,14 @@
       "value": "Main menu"
     },
     {
+      "key": "ui.menu.more_coming.title",
+      "value": "More levels coming soon"
+    },
+    {
+      "key": "ui.menu.more_coming.body",
+      "value": "You've finished every level in this version. New levels are on the way! Meanwhile, replay any level to beat your best time or find the hidden tokens."
+    },
+    {
       "key": "ui.results.campaign_end",
       "value": "That's the end of the prototype levels."
     },

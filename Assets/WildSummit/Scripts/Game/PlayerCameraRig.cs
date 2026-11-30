@@ -102,6 +102,20 @@ namespace WildSummit.Game
             _brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, 0.35f);
         }
 
+        private void Update()
+        {
+            if (_motor == null || _follow == null || !ThirdPerson) return;
+            bool climbing = _motor.State == MotorState.Climbing || _motor.State == MotorState.Mantling;
+            float dt = Time.deltaTime, k = 1f - Mathf.Exp(-4f * dt);
+            // pull back and up while climbing so the wall and the next holds are visible
+            _follow.CameraDistance = Mathf.Lerp(_follow.CameraDistance, climbing ? 4.7f : 4.2f, k);
+            _follow.VerticalArmLength = Mathf.Lerp(_follow.VerticalArmLength, climbing ? 0.55f : 0.4f, k);
+            _follow.ShoulderOffset = Vector3.Lerp(_follow.ShoulderOffset, climbing ? new Vector3(0.6f, 0.25f, 0f) : new Vector3(0.45f, 0.25f, 0f), k);
+            // swing the camera behind Rowan on the wall unless the player is steering it
+            if (_motor.State == MotorState.Climbing && Time.unscaledTime - _motor.LastLookInputTime > 0.6f)
+                _motor.SetCameraYawTowards(_motor.WallFacingYaw, 110f * dt);
+        }
+
         private void OnTeleported()
         {
             // respawn/checkpoint: snap the follow camera instead of sweeping across the level

@@ -450,6 +450,7 @@ namespace WildSummit.UI
 
         /// <summary>Android Back / Escape: close the level picker or credits.</summary>
         public void CloseModals() { _levels.SetActive(false); _credits.SetActive(false); }
+        public void OpenLevels() { _levels.SetActive(true); _levels.transform.SetAsLastSibling(); }
 
         /// <summary>Shows Continue (gold, primary) when there is progress; otherwise New Expedition becomes the gold button.</summary>
         public void SetContinueVisible(bool visible)

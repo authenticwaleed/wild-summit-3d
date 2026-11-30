@@ -12,9 +12,7 @@ namespace WildSummit.EditorTools.Characters
 {
     /// <summary>
     /// Third-person Rowan setup (D-57), configured as real Unity assets:
-    /// - copies the prototype GLB's Mecanim clips into standalone .anim files (loop flags set per clip),
-    /// - authors crouch idle / crouch walk clips on the same rig (identity-rest humanoid: thighs forward, knees bent,
-    ///   feet kept flat, hips lowered, spine leaning), reusing the idle/walk arm motion,
+    /// - authors the full animation set on the rig's bone paths (RowanAnimationAuthoring, phase 2 / D-58),
     /// - builds an Animator Controller (locomotion blend idle→walk→run→sprint, crouch blend, jump→fall→land,
     ///   2D directional climbing, mantle) with short smooth transitions,
     /// - saves the body prefab (Animator + ThirdPersonAnimator, Player layer) and links it in the GameDatabase.
@@ -28,8 +26,6 @@ namespace WildSummit.EditorTools.Characters
         public const string ControllerPath = Folder + "/RowanPrototype.controller";
         public const string BodyPrefabPath = Folder + "/RowanBody.prefab";
 
-        private static readonly string[] Looping = { "idle", "walk", "run", "fall", "hang", "climb_up", "climb_down", "climb_left", "climb_right" };
-        private static readonly string[] OneShot = { "jump", "land", "mantle" };
 
         [MenuItem("Wild Summit/Characters/Build Rowan Third-Person Rig")]
         public static void BuildMenu() => Debug.Log(Build());
@@ -44,11 +40,14 @@ namespace WildSummit.EditorTools.Characters
                 if (a is AnimationClip c && !src.ContainsKey(c.name)) src[c.name] = c;
             if (src.Count == 0) return "[WS-ROWAN] no clips in " + SourceGlb + " (is glTFast installed?)";
 
+            // phase 2 (D-58): authored animation set on the rig's bone paths (prototype clips no longer used)
+            var model = AssetDatabase.LoadMainAssetAtPath(SourceGlb) as GameObject;
+            var paths = new Dictionary<string, string>();
+            foreach (var tr in model.GetComponentsInChildren<Transform>(true))
+                if (tr != model.transform && !paths.ContainsKey(tr.name)) paths[tr.name] = AnimationUtility.CalculateTransformPath(tr, model.transform);
             var clips = new Dictionary<string, AnimationClip>();
-            foreach (var n in Looping) clips[n] = SaveClip(Object.Instantiate(src[n]), n, true);
-            foreach (var n in OneShot) clips[n] = SaveClip(Object.Instantiate(src[n]), n, false);
-            clips["crouch_idle"] = SaveClip(Crouch(src["idle"], false), "crouch_idle", true);
-            clips["crouch_walk"] = SaveClip(Crouch(src["walk"], true), "crouch_walk", true);
+            foreach (var spec in RowanAnimationAuthoring.Specs)
+                clips[spec.Name] = SaveClip(RowanAnimationAuthoring.Build(spec, paths), spec.Name, spec.Loop);
 
             var ctrl = BuildController(clips);
             var prefab = BuildBodyPrefab(ctrl);
@@ -73,55 +72,6 @@ namespace WildSummit.EditorTools.Characters
             return clip;
         }
 
-        /// <summary>Crouch built on the idle/walk clip (keeps its arm motion), overriding hips, spine and legs.</summary>
-        private static AnimationClip Crouch(AnimationClip baseClip, bool walk)
-        {
-            var c = Object.Instantiate(baseClip);
-            float len = baseClip.length > 0.1f ? baseClip.length : 1.2f;
-            int n = 9;
-            var times = new float[n];
-            for (int i = 0; i < n; i++) times[i] = len * i / (n - 1);
-
-            // hips lowered and slightly back so the feet stay under the body; small bob when walking
-            SetConst(c, "Hips", "m_LocalPosition.x", 0f);
-            SetCurve(c, "Hips", "m_LocalPosition.y", times, t => 0.5f + (walk ? 0.015f * Mathf.Abs(Mathf.Sin(2f * Mathf.PI * t / len)) : 0.005f * Mathf.Sin(2f * Mathf.PI * t / len)));
-            SetConst(c, "Hips", "m_LocalPosition.z", -0.1f);
-            SetXRotation(c, "Hips/Spine", times, t => 18f);
-
-            foreach (var side in new[] { "Left", "Right" })
-            {
-                float sign = side == "Left" ? 1f : -1f;
-                System.Func<float, float> upper = t => -60f + (walk ? 22f * sign * Mathf.Sin(2f * Mathf.PI * t / len) : 0f);
-                System.Func<float, float> lower = t => 100f + (walk ? 10f * sign * Mathf.Cos(2f * Mathf.PI * t / len) : 0f);
-                string thigh = $"Hips/{side}UpperLeg", shin = thigh + $"/{side}LowerLeg", foot = shin + $"/{side}Foot";
-                SetXRotation(c, thigh, times, upper);
-                SetXRotation(c, shin, times, lower);
-                SetXRotation(c, foot, times, t => -(upper(t) + lower(t)));   // keep the sole flat on the ground
-            }
-            return c;
-        }
-
-        private static void SetConst(AnimationClip c, string path, string prop, float v) =>
-            c.SetCurve(path, typeof(Transform), prop, AnimationCurve.Constant(0f, c.length > 0f ? c.length : 1f, v));
-
-        private static void SetCurve(AnimationClip c, string path, string prop, float[] times, System.Func<float, float> f)
-        {
-            var keys = new Keyframe[times.Length];
-            for (int i = 0; i < times.Length; i++) keys[i] = new Keyframe(times[i], f(times[i]));
-            var curve = new AnimationCurve(keys);
-            for (int i = 0; i < keys.Length; i++) curve.SmoothTangents(i, 0f);
-            c.SetCurve(path, typeof(Transform), prop, curve);
-        }
-
-        /// <summary>Rotation about the bone's local X axis (rest rotations are identity on this rig).</summary>
-        private static void SetXRotation(AnimationClip c, string path, float[] times, System.Func<float, float> degrees)
-        {
-            SetCurve(c, path, "m_LocalRotation.x", times, t => Mathf.Sin(degrees(t) * Mathf.Deg2Rad * 0.5f));
-            SetCurve(c, path, "m_LocalRotation.y", times, t => 0f);
-            SetCurve(c, path, "m_LocalRotation.z", times, t => 0f);
-            SetCurve(c, path, "m_LocalRotation.w", times, t => Mathf.Cos(degrees(t) * Mathf.Deg2Rad * 0.5f));
-        }
-
         // ------------------------------------------------------------------ animator
         private static AnimatorController BuildController(Dictionary<string, AnimationClip> clip)
         {
@@ -144,10 +94,9 @@ namespace WildSummit.EditorTools.Characters
             var loco = ctrl.CreateBlendTreeInController("Locomotion", out var locoTree, 0);
             locoTree.blendType = BlendTreeType.Simple1D; locoTree.blendParameter = "Speed"; locoTree.useAutomaticThresholds = false;
             locoTree.AddChild(clip["idle"], 0f);
-            locoTree.AddChild(clip["walk"], 1.2f);
-            locoTree.AddChild(clip["run"], 3.5f);
-            locoTree.AddChild(clip["run"], 5.0f);
-            var lc = locoTree.children; lc[3].timeScale = 1.35f; locoTree.children = lc;   // sprint = faster run cycle
+            locoTree.AddChild(clip["walk"], 1.5f);     // partial stick
+            locoTree.AddChild(clip["jog"], 3.5f);      // walkSpeed
+            locoTree.AddChild(clip["sprint"], 5.0f);   // sprintSpeed
             sm.defaultState = loco;
 
             var crouch = ctrl.CreateBlendTreeInController("Crouch", out var crouchTree, 0);
@@ -165,8 +114,8 @@ namespace WildSummit.EditorTools.Characters
 
             var jump = sm.AddState("Jump"); jump.motion = clip["jump"];
             var fall = sm.AddState("Fall"); fall.motion = clip["fall"];
-            var land = sm.AddState("Land"); land.motion = clip["land"]; land.speed = 1.6f;
-            var mantle = sm.AddState("Mantle"); mantle.motion = clip["mantle"]; mantle.speed = 2f;
+            var land = sm.AddState("Land"); land.motion = clip["land"];
+            var mantle = sm.AddState("Mantle"); mantle.motion = clip["mantle"];   // 0.6 s = mantleDuration
 
             T(loco, crouch, 0.15f).AddCondition(AnimatorConditionMode.If, 0, "Crouch");
             T(crouch, loco, 0.15f).AddCondition(AnimatorConditionMode.IfNot, 0, "Crouch");
@@ -176,9 +125,9 @@ namespace WildSummit.EditorTools.Characters
                 T(ground, fall, 0.15f).AddCondition(AnimatorConditionMode.IfNot, 0, "Grounded");
             }
             T(jump, loco, 0.12f).AddCondition(AnimatorConditionMode.If, 0, "Grounded");
-            T(jump, fall, 0.2f, exit: true, exitTime: 0.55f);
+            T(jump, fall, 0.2f, exit: true, exitTime: 0.9f);
             T(fall, land, 0.05f).AddCondition(AnimatorConditionMode.If, 0, "Grounded");
-            T(land, loco, 0.15f, exit: true, exitTime: 0.35f);
+            T(land, loco, 0.15f, exit: true, exitTime: 0.75f);
 
             var toClimb = sm.AddAnyStateTransition(climb);
             toClimb.AddCondition(AnimatorConditionMode.If, 0, "Climbing");
@@ -189,7 +138,7 @@ namespace WildSummit.EditorTools.Characters
             var toMantle = sm.AddAnyStateTransition(mantle);
             toMantle.AddCondition(AnimatorConditionMode.If, 0, "Mantle");
             toMantle.duration = 0.08f; toMantle.hasFixedDuration = true; toMantle.canTransitionToSelf = false;
-            T(mantle, loco, 0.15f, exit: true, exitTime: 0.85f).AddCondition(AnimatorConditionMode.If, 0, "Grounded");
+            T(mantle, loco, 0.12f, exit: true, exitTime: 0.92f).AddCondition(AnimatorConditionMode.If, 0, "Grounded");
 
             EditorUtility.SetDirty(ctrl);
             return ctrl;
@@ -217,6 +166,7 @@ namespace WildSummit.EditorTools.Characters
             var tpa = inst.GetComponent<ThirdPersonAnimator>();
             if (tpa == null) tpa = inst.AddComponent<ThirdPersonAnimator>();
             tpa.animator = anim;
+            if (inst.GetComponent<ClimbIK>() == null) inst.AddComponent<ClimbIK>();   // phase 2: planted hands/feet while climbing
             int player = LayerMask.NameToLayer(Ids.Layers.Player);
             if (player >= 0) foreach (var t in inst.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = player;
             var prefab = PrefabUtility.SaveAsPrefabAsset(inst, BodyPrefabPath);

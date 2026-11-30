@@ -29,7 +29,13 @@ namespace WildSummit.Game
             _view.SetMuted(_root.Muted);
             _view.OnToggleMute = () => { _root.ToggleMute(); _view.SetMuted(_root.Muted); };
             _ov.Settings.OnClosed = () => _view.SetMuted(_root.Muted);
-            _view.OnContinue = _root.Continue;
+            _view.OnContinue = () =>
+            {
+                if (_root.Continue()) return;
+                // the saved campaign level is not in this build yet: say so and offer the built levels
+                _ov.OnNoteClosed = () => { _ov.OnNoteClosed = null; _view.OpenLevels(); };
+                _ov.ShowNote(_root.L("ui.menu.more_coming.title"), _root.L("ui.menu.more_coming.body"));
+            };
             _view.OnNewExpedition = () =>
             {
                 if (_root.HasProgress) _ov.Confirm(_root.L("ui.confirm.new_expedition"), _root.NewExpedition);
@@ -62,7 +68,8 @@ namespace WildSummit.Game
         {
             // Android back / Escape on the main menu closes an open dialog (exit confirmation comes with M2 menus).
             if (_root == null || !_root.Input.Current.PausePressed) return;
-            if (_ov.AnyModalOpen) _ov.CloseAll();
+            if (_ov.NoteOpen) _ov.CloseNote();
+            else if (_ov.AnyModalOpen) _ov.CloseAll();
             else if (_view.AnyModalOpen) _view.CloseModals();
         }
     }

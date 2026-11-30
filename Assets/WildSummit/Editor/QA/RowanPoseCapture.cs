@@ -13,7 +13,7 @@ namespace WildSummit.EditorTools.QA
     public static class RowanPoseCapture
     {
         public const string OutFolder = "Docs/QA/Captures/rowan";
-        private static readonly string[] Poses = { "idle", "walk", "run", "crouch_idle", "crouch_walk", "jump", "climb_up", "mantle" };
+        private static readonly string[] Poses = { "idle", "walk", "jog", "sprint", "crouch_idle", "crouch_walk", "jump", "fall", "land", "climb_up", "hang", "mantle" };
 
         [MenuItem("Wild Summit/QA/Capture Rowan Poses")]
         public static void CaptureMenu() => Debug.Log(Capture());

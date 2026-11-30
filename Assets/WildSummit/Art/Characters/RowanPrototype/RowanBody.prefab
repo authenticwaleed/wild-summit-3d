@@ -275,6 +275,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2107409826236812522, guid: 513e290df113c4964aff10ce18bb642e, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2713244977810785476}
+    - targetCorrespondingSourceObject: {fileID: 2107409826236812522, guid: 513e290df113c4964aff10ce18bb642e, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3774209226846054157}
   m_SourcePrefab: {fileID: 3150474306388093854, guid: 513e290df113c4964aff10ce18bb642e, type: 3}
 --- !u!1 &3621336264597557805 stripped
 GameObject:
@@ -295,6 +298,27 @@ MonoBehaviour:
   m_EditorClassIdentifier: WildSummit.Player::WildSummit.Player.ThirdPersonAnimator
   animator: {fileID: 5483148604941751878}
   speedDamp: 0.08
+--- !u!114 &3774209226846054157
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3621336264597557805}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6035d88252bc6447f930d23386947b0e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: WildSummit.Player::WildSummit.Player.ClimbIK
+  handHeight: 0.42
+  handSpread: 0.24
+  footDrop: 1
+  footSpread: 0.17
+  handStepDistance: 0.3
+  footStepDistance: 0.34
+  stepTime: 0.17
+  blendSpeed: 7
+  bodyToWall: 0.12
 --- !u!95 &5483148604941751878 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: -2060789707785385855, guid: 513e290df113c4964aff10ce18bb642e, type: 3}

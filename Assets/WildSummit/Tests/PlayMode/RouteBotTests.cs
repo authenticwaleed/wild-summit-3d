@@ -253,6 +253,136 @@ namespace WildSummit.Tests.PlayMode
             Assert.Less(body.animator.GetFloat("Speed"), 0.5f, "back to idle");
         }
 
+        /// <summary>
+        /// Regression (emulator, 2026-11-30): after finishing the last built level the save points at the next level,
+        /// whose scene is not in this build. Continue must not try to load it (it hung on the loading screen with
+        /// NullReferenceExceptions); a failed scene load must fall back to the main menu.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Continue_WhenSavedLevelNotBuilt_StaysSafe_AndFailedLoadReturnsToMenu()
+        {
+            string unbuilt = null;
+            for (int n = 1; n <= Ids.LevelCount && unbuilt == null; n++) if (!_root.IsPlayable(Ids.Level(n))) unbuilt = Ids.Level(n);
+            if (unbuilt == null) Assert.Ignore("every level is built");
+            _root.Save.campaign.currentLevelId = unbuilt;
+            _root.Save.campaign.checkpoint = null;
+
+            Assert.IsFalse(_root.CanContinue, "Continue knows the saved level is not available");
+            Assert.IsFalse(_root.Continue(), "Continue declines");
+            _root.StartLevel(unbuilt, LevelEntryMode.Campaign);   // any other caller is refused too
+            for (int i = 0; i < 10; i++) yield return null;
+            Assert.AreNotEqual(GameState.Loading, _root.State.Current, "not stuck loading");
+            Assert.IsNull(UnityEngine.Object.FindAnyObjectByType<GameplayController>(), "no gameplay started");
+
+            // a scene that cannot load (here: not in the build) must bring the player back to the main menu
+            _root.StartCoroutine(_root.Flow.LoadLevel(_root.Manifest(unbuilt).sceneName));
+            float end = Time.realtimeSinceStartup + 15f;
+            while (Time.realtimeSinceStartup < end && _root.State.Current != GameState.MainMenu) yield return null;
+            Assert.AreEqual(GameState.MainMenu, _root.State.Current, "returned to the main menu");
+            Assert.AreEqual(SceneFlow.MainMenu, SceneManager.GetActiveScene().name);
+        }
+
+        // ------------------------------------------------------------------ phase 2: climbing presentation (D-58)
+        [UnityTest]
+        public IEnumerator Climbing_PlantsHandsAndFeetOnWall_ThenReleasesAfterMantle()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            var motor = _gc.Motor;
+            var ik = motor.GetComponentInChildren<ClimbIK>();
+            var body = motor.GetComponentInChildren<ThirdPersonAnimator>();
+            Assert.IsNotNull(ik, "ClimbIK on the body");
+            motor.Teleport(new Vector3(0f, 1.25f, 28.8f), 0f);          // on the low ledge, facing the plateau face (z = 30)
+            for (int i = 0; i < 10; i++) yield return null;
+            yield return Face(new Vector3(0f, 2.9f, 30f));   // same hold height as the level route (feet must clear the ledge)
+            _bot.Grab = true; yield return null;
+            Assert.AreEqual(MotorState.Climbing, motor.State, "grabbed the plateau face");
+            for (int i = 0; i < 4; i++) { _bot.Grab = true; _bot.Move = Vector2.up; yield return null; }   // climb a little, keep holding
+            _bot.Move = Vector2.zero;
+            for (int i = 0; i < 8; i++) { _bot.Grab = true; yield return null; }
+            Assert.AreEqual(MotorState.Climbing, motor.State, "still on the wall");
+            Assert.Greater(ik.Weight, 0.9f, "IK fully active while climbing");
+            Assert.IsTrue(body.animator.GetCurrentAnimatorStateInfo(0).IsName("Climb"), "Animator in Climb state");
+            foreach (var hand in new[] { ik.LeftHand, ik.RightHand })
+            {
+                Assert.Less(Mathf.Abs(hand.position.z - 30f), 0.25f, $"{hand.name} planted on the wall (z = {hand.position.z:0.00})");
+                Assert.Greater(hand.position.y, motor.transform.position.y + 1.2f, $"{hand.name} above the chest");
+            }
+            Assert.Less(Mathf.Abs(ik.LeftFoot.position.z - 30f), 0.35f, "foot on the wall");
+            // finish the climb: mantle onto the plateau, IK hands off
+            float end = Time.time + 8f;
+            while (Time.time < end && motor.State != MotorState.Grounded) { _bot.Grab = true; _bot.Move = Vector2.up; yield return null; }
+            _bot.Grab = false; _bot.Move = Vector2.zero;
+            Assert.AreEqual(MotorState.Grounded, motor.State, "mantled onto the plateau");
+            yield return new WaitForSeconds(0.6f);
+            Assert.Less(ik.Weight, 0.05f, "IK released after the mantle");
+        }
+
+        /// <summary>
+        /// QA evidence only (explicit, never part of the normal suite): renders close-ups of the climbing IK, the
+        /// directional climb and the mantle to Docs/QA/Captures/climb.
+        /// </summary>
+        [UnityTest, Explicit("QA capture"), Category("QACapture")]
+        public IEnumerator QA_CaptureClimbingPoses()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            Time.timeScale = 1f;
+            var motor = _gc.Motor;
+            string dir = Path.Combine(Application.dataPath, "..", "Docs", "QA", "Captures", "climb");
+            Directory.CreateDirectory(dir);
+            motor.Teleport(new Vector3(0f, 1.25f, 28.8f), 0f);
+            for (int i = 0; i < 10; i++) yield return null;
+            yield return Face(new Vector3(0f, 2.9f, 30f));
+            _bot.Grab = true; yield return null;
+            Assert.AreEqual(MotorState.Climbing, motor.State);
+            for (int i = 0; i < 30; i++) { _bot.Grab = true; yield return null; }
+            yield return Shot(dir, "01_hold_side", motor, new Vector3(2.4f, 1.3f, -1.1f));
+            yield return Shot(dir, "02_hold_back", motor, new Vector3(0.9f, 1.6f, -3.2f));
+            for (int i = 0; i < 12; i++) { _bot.Grab = true; _bot.Move = Vector2.up; yield return null; }
+            yield return Shot(dir, "03_climb_up_a", motor, new Vector3(2.4f, 1.3f, -1.1f));
+            for (int i = 0; i < 9; i++) { _bot.Grab = true; _bot.Move = Vector2.up; yield return null; }
+            yield return Shot(dir, "04_climb_up_b", motor, new Vector3(2.4f, 1.3f, -1.1f));
+            for (int i = 0; i < 25; i++) { _bot.Grab = true; _bot.Move = Vector2.right; yield return null; }
+            yield return Shot(dir, "05_climb_right_back", motor, new Vector3(0.9f, 1.6f, -3.2f));
+            yield return Shot(dir, "06_game_camera", motor, Vector3.zero, useGameCamera: true);
+            float end = Time.time + 6f; bool shotMantle = false;
+            while (Time.time < end && motor.State != MotorState.Grounded)
+            {
+                _bot.Grab = true; _bot.Move = Vector2.up;
+                if (!shotMantle && motor.State == MotorState.Mantling && motor.MantleProgress > 0.3f)
+                { shotMantle = true; _bot.Move = Vector2.zero; yield return Shot(dir, "07_mantle", motor, new Vector3(2.4f, 1.0f, -1.6f)); }
+                yield return null;
+            }
+            _bot.Grab = false; _bot.Move = Vector2.zero;
+            Debug.Log("[WS-CLIMBCAP] wrote captures to " + Path.GetFullPath(dir) + " mantleShot=" + shotMantle);
+        }
+
+        private static IEnumerator Shot(string dir, string name, PlayerMotor motor, Vector3 offset, bool useGameCamera = false)
+        {
+            yield return new WaitForEndOfFrame();
+            var rt = new RenderTexture(960, 720, 24);
+            Camera cam; GameObject tmp = null;
+            if (useGameCamera) cam = Camera.main;
+            else
+            {
+                tmp = new GameObject("QA_ClimbCam"); cam = tmp.AddComponent<Camera>();
+                cam.fieldOfView = 45f; cam.nearClipPlane = 0.05f;
+                Vector3 chest = motor.transform.position + Vector3.up * 1.15f;
+                cam.transform.position = motor.transform.position + offset;
+                cam.transform.LookAt(chest);
+            }
+            var prev = cam.targetTexture;
+            cam.targetTexture = rt; cam.Render(); cam.targetTexture = prev;
+            var active = RenderTexture.active; RenderTexture.active = rt;
+            var tex = new Texture2D(960, 720, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, 960, 720), 0, 0); tex.Apply();
+            RenderTexture.active = active;
+            File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
+            UnityEngine.Object.Destroy(tex); rt.Release(); UnityEngine.Object.Destroy(rt);
+            if (tmp) UnityEngine.Object.Destroy(tmp);
+        }
+
         /// <summary>The game auto-pauses when the Editor loses focus (correct app behaviour); new tests resume first.</summary>
         private void EnsureRunning() { if (_gc != null && _gc.IsPaused) _gc.Resume(); }
 
