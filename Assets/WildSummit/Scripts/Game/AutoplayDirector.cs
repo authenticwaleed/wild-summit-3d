@@ -125,27 +125,61 @@ namespace WildSummit.Game
 
         private IEnumerable<IEnumerator> RouteWS002()
         {
+            // WS002 v2 (D-61): fern maze, story note, 5 markers, stream log, crawl gap, terraces + hop, safe descent, overlook
             yield return MoveTo(0f, 0f, 6f);
-            yield return MoveTo(1.5f, 0f, 10f);
-            yield return MoveTo(2.5f, 0f, 13.5f);
-            yield return MoveTo(6f, 0f, 13.5f);
-            yield return MoveTo(7f, 0f, 18f);
-            yield return MoveTo(10f, 0f, 23f);
-            yield return MoveTo(14f, 0f, 23f);
-            yield return MoveTo(10f, 0f, 25.2f);
-            yield return Interact(new Vector3(10f, 0.25f, 26f));
-            yield return MoveTo(15f, 0f, 27.2f);
-            yield return Mantle(new Vector3(15f, 0.8f, 29f), 1.15f);
-            yield return MoveTo(15f, 1.2f, 44f);
-            yield return MoveTo(15f, 1.2f, 47.2f);
-            yield return Mantle(new Vector3(15f, 2.0f, 49f), 2.35f);
-            yield return MoveTo(15f, 2.4f, 59.5f);
-            yield return MoveTo(15f, 0f, 62.5f, timeout: 8f);
-            yield return MoveTo(-10f, 0f, 65.2f);
-            yield return Climb(new Vector3(-10f, 1.6f, 67f), 3.4f);
-            yield return MoveTo(-10f, 3.5f, 71f);
-            yield return MoveTo(-10f, 3.5f, 73.6f);
-            yield return MoveTo(-10f, 3.5f, 75.2f);
+            yield return MoveTo(10f, 0f, 10f);
+            yield return MoveTo(10f, 0f, 19.5f);
+            yield return MoveTo(-10f, 0f, 20f);
+            yield return MoveTo(-10f, 0f, 27f);
+            yield return MoveTo(-11.6f, 0f, 29.5f);
+            yield return Interact(new Vector3(-13f, 0.82f, 29.5f));
+            yield return Do(() => _gc.Overlays.CloseNote());
+            yield return MoveTo(-10f, 0f, 30.5f);
+            yield return MoveTo(10f, 0f, 30.5f);
+            yield return MoveTo(10f, 0f, 38.5f);
+            yield return Expect(() => _gc.Level.Objectives.IsComplete("WS002.OBJ.marker_1"), "marker 1");
+            yield return MoveTo(6.9f, 0f, 39.5f);
+            yield return Interact(new Vector3(6f, 0.25f, 39.5f));
+            yield return MoveTo(-8f, 0.9f, 48.6f);
+            yield return MoveTo(-8f, 0.95f, 55.4f);
+            yield return MoveTo(0f, 0.9f, 57.5f);
+            yield return Expect(() => _gc.Level.Objectives.IsComplete("WS002.OBJ.marker_2"), "marker 2 (log crossing)");
+            yield return MoveTo(5f, 0f, 71.6f);
+            yield return Do(() => _bot.PressCrouch());
+            yield return MoveTo(5f, 0f, 76.4f);
+            yield return Do(() => _bot.PressCrouch());
+            yield return MoveTo(0f, 0f, 88.5f);
+            yield return Expect(() => _gc.Level.LastSnapshot.checkpointId == "CP1", "CP1 reached");
+            yield return MoveTo(-10f, 0f, 90.3f);
+            yield return Climb(new Vector3(-10f, 1.0f, 91f), 1.5f);
+            yield return MoveTo(-10f, 1.6f, 96.3f);
+            yield return Climb(new Vector3(-10f, 3.1f, 97f), 3.9f);
+            yield return MoveTo(-10f, 4.0f, 102.3f);
+            yield return Climb(new Vector3(-10f, 5.5f, 103f), 5.5f);
+            yield return MoveTo(-10f, 5.6f, 106f);
+            yield return Expect(() => _gc.Level.Objectives.IsComplete("WS002.OBJ.marker_3"), "marker 3");
+            yield return Rest();
+            yield return MoveTo(-10f, 5.6f, 108.3f);
+            yield return Climb(new Vector3(-10f, 7.1f, 109f), 8.1f);
+            yield return MoveTo(-1.5f, 8.2f, 112f, 0.2f);
+            yield return JumpTo(new Vector3(2.0f, 8.2f, 112f));
+            yield return MoveTo(10f, 8.2f, 116.3f);
+            yield return Climb(new Vector3(10f, 9.7f, 116.8f), 9.9f);
+            yield return MoveTo(10f, 10f, 121f);
+            yield return Expect(() => _gc.Level.Objectives.IsComplete("WS002.OBJ.marker_4"), "marker 4");
+            yield return MoveTo(15.5f, 10f, 125f);
+            yield return MoveTo(15.5f, 8.4f, 127f);
+            yield return MoveTo(15.5f, 6.8f, 129f);
+            yield return MoveTo(15.5f, 6.0f, 131.5f);
+            yield return MoveTo(-0.8f, 6.0f, 131.2f);
+            yield return Interact(new Vector3(-2f, 6.82f, 132f));
+            yield return Do(() => _gc.Overlays.CloseNote());
+            yield return MoveTo(-19f, 6.0f, 133.3f);
+            yield return Climb(new Vector3(-19f, 7.5f, 134f), 9.4f);
+            yield return MoveTo(-19f, 9.5f, 138.6f);
+            yield return Expect(() => _gc.Level.Objectives.AllComplete, "all five markers");
+            yield return MoveTo(-19f, 9.5f, 141.5f);
+            yield return MoveTo(-19f, 9.5f, 143.4f);
         }
 
         private IEnumerable<IEnumerator> RouteWS003()
@@ -261,7 +295,7 @@ namespace WildSummit.Game
         {
             yield return Face(wall);
             _bot.Grab = true; yield return null;
-            if (Motor.State != MotorState.Climbing) { Fail("grab failed at " + wall); yield break; }
+            if (Motor.State != MotorState.Climbing && Motor.State != MotorState.Mantling) { Fail("grab failed at " + wall); yield break; }
             _bot.Move = Vector2.up;
             float end = Time.time + timeout;
             while (Time.time < end && !(Motor.State == MotorState.Grounded && Motor.transform.position.y >= minY))

@@ -2,6 +2,9 @@
 
 Status: IN PROGRESS · Last updated 2026-11-30 (M1)
 
+## Level 2 expansion build (2026-11-30)
+Debug APK: Succeeded, 0 errors / 0 warnings, **78.4 MB** (development build). Installed on the emulator; autoplay PASS.
+
 ## Level 1 expansion build (2026-11-30)
 Debug APK: Succeeded, 0 errors / 0 warnings, **78.4 MB** (development build). The previous 99.2 MB build was not reproduced by this clean rebuild, so it was most likely an incremental-build artifact; still to be confirmed with a release-config build at the release check. Installed on the emulator; autoplay PASS.
 

@@ -31,7 +31,7 @@ namespace WildSummit.EditorTools.QA
             new Shot(L + "WS001_WreckedShore.unity", "WS001_c_ledge_climb", new Vector3(-24f, 2.6f, 66f), new Vector3(-24f, 2.2f, 74f), true),
             new Shot(L + "WS001_WreckedShore.unity", "WS001_d_plateau_exit", new Vector3(-2f, 14f, 92f), new Vector3(9f, 12.8f, 82f)),
             new Shot(L + "WS002_FernTrail.unity", "WS002_a_trail_start", new Vector3(0f, 1.7f, 1f), new Vector3(8f, 1.2f, 20f), true),
-            new Shot(L + "WS002_FernTrail.unity", "WS002_b_terraces", new Vector3(10f, 2.9f, 34f), new Vector3(-4f, 2.5f, 68f)),
+            new Shot(L + "WS002_FernTrail.unity", "WS002_b_terraces", new Vector3(14f, 9f, 86f), new Vector3(0f, 5f, 108f)),
             new Shot(L + "WS003_MossSteps.unity", "WS003_a_moss_ledges", new Vector3(1f, 1.7f, 7f), new Vector3(1f, 5f, 20f), true),
             new Shot(L + "WS003_MossSteps.unity", "WS003_b_dry_route", new Vector3(4f, 5.7f, 15f), new Vector3(7f, 7.5f, 25f)),
         };

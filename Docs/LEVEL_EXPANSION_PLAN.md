@@ -1,6 +1,6 @@
 # Level expansion plan: WS001–WS003 (KI-012)
 
-Status: **APPROVED by the owner 2026-11-30**, with the additions below · **WS001 DONE** (D-59: bot 0:23 → 1:06, emulator PASS) · WS002 next
+Status: **APPROVED by the owner 2026-11-30**, with the additions below · **WS001 DONE** (D-59: bot 0:23 → 1:06) · **WS002 DONE** (D-61: bot 0:34 → 1:22) · WS003 next
 
 ## 0. Owner additions (2026-11-30)
 | Level | Owner recommendation | How it's built |

@@ -520,7 +520,8 @@ namespace WildSummit.Tests.PlayMode
             yield return Face(wallPoint);
             _bot.Grab = true;
             yield return null;
-            Assert.AreEqual(MotorState.Climbing, Motor.State, "grab failed at " + wallPoint);
+            // a short face may be pulled up directly (mantle) instead of climbed; both are valid
+            Assert.IsTrue(Motor.State == MotorState.Climbing || Motor.State == MotorState.Mantling, $"grab failed at {wallPoint} (state {Motor.State})");
             _bot.Move = Vector2.up;
             float end = Time.time + timeout;
             while (Time.time < end && !(Motor.State == MotorState.Grounded && Motor.transform.position.y >= minY))
@@ -743,47 +744,115 @@ namespace WildSummit.Tests.PlayMode
 
         // ------------------------------------------------------------------ L2
         [UnityTest]
-        public IEnumerator WS002_FernTrail_FollowsMarkers_TakesFallDamage_Completes()
+        public IEnumerator WS002_FernTrail_FollowsFiveMarkers_SafeDescent_Completes()
         {
             yield return StartLevel("WS002");
             Assert.IsTrue(Motor.Vitals.EnergyEnabled, "energy on from L2 (D-05)");
-            yield return MoveTo(0f, 0f, 6f);
-            yield return MoveTo(1.5f, 0f, 10f);
-            yield return MoveTo(2.5f, 0f, 13.5f);
-            yield return MoveTo(6f, 0f, 13.5f);
-            yield return MoveTo(7f, 0f, 18f);
-            yield return MoveTo(10f, 0f, 23f);
-            yield return MoveTo(14f, 0f, 23f);
-            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS002.OBJ.marker_1"));
+            Assert.IsTrue(_gc.Level.MarkerBeamVisible(1) && !_gc.Level.MarkerBeamVisible(2), "only the current marker shows its beam");
 
-            yield return MoveTo(10f, 0f, 25.2f);
-            yield return Interact(new Vector3(10f, 0.25f, 26f));
+            // fern maze: east of wall 1, west of wall 2 (old survey camp story note, no token), east of wall 3
+            yield return MoveTo(0f, 0f, 6f);
+            yield return MoveTo(10f, 0f, 10f);
+            yield return MoveTo(10f, 0f, 19.5f);
+            yield return MoveTo(-10f, 0f, 20f);
+            yield return MoveTo(-10f, 0f, 27f);
+            yield return MoveTo(-11.6f, 0f, 29.5f);
+            yield return Interact(new Vector3(-13f, 0.82f, 29.5f));
+            Assert.IsTrue(_gc.Overlays.NoteOpen, "story note opened");
+            _gc.Overlays.CloseNote();
+            Assert.IsFalse(_gc.Level.TokenFound, "story notes award no token (one token per level)");
+            yield return MoveTo(-10f, 0f, 30.5f);
+            yield return MoveTo(10f, 0f, 30.5f);
+            yield return MoveTo(10f, 0f, 38.5f);
+            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS002.OBJ.marker_1"));
+            Assert.IsTrue(_gc.Level.MarkerBeamVisible(2) && !_gc.Level.MarkerBeamVisible(1), "beam moves to marker 2");
+            yield return MoveTo(6.9f, 0f, 39.5f);
+            yield return Interact(new Vector3(6f, 0.25f, 39.5f));
             Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Food));
 
-            yield return MoveTo(15f, 0f, 27.2f);
-            yield return Mantle(new Vector3(15f, 0.8f, 29f), 1.15f);
-            yield return MoveTo(15f, 1.2f, 44f);
+            // stream: up the bank steps, across the fallen log, marker 2 on the north bank
+            yield return MoveTo(-8f, 0.9f, 48.6f);
+            yield return MoveTo(-8f, 0.95f, 55.4f);
+            Assert.Greater(Motor.transform.position.y, 0.8f, "crossed on the log without slipping into the stream");
+            yield return MoveTo(0f, 0.9f, 57.5f);
             Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS002.OBJ.marker_2"));
-            yield return MoveTo(15f, 1.2f, 47.2f);
-            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId);
-            yield return Mantle(new Vector3(15f, 2.0f, 49f), 2.35f);
 
-            float hp = Motor.Vitals.Health;
-            yield return MoveTo(15f, 2.4f, 59.5f);
-            yield return MoveTo(15f, 0f, 62.5f, timeout: 6f);
-            yield return new WaitForSeconds(0.5f);
-            Assert.Less(Motor.Vitals.Health, hp, "2.4 m drop costs a little health (low ledges hazard)");
-            Assert.Greater(Motor.Vitals.Health, 80f);
+            // crawl gap under the rocks, then CP1
+            yield return MoveTo(5f, 0f, 71.6f);
+            _bot.PressCrouch(); yield return null; yield return null;
+            Assert.IsTrue(Motor.Crouching);
+            yield return MoveTo(5f, 0f, 76.4f, timeout: 10f);
+            _bot.PressCrouch(); yield return null; yield return null;
+            Assert.IsFalse(Motor.Crouching, "stood up after the crawl");
+            yield return MoveTo(0f, 0f, 88.5f);
+            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId, "CP1 before the low ledges");
 
-            yield return MoveTo(-10f, 0f, 65.2f);
-            yield return Climb(new Vector3(-10f, 1.6f, 67f), 3.4f);
-            yield return MoveTo(-10f, 3.5f, 71f);
+            // terraces (low ledges): T1, T2, T3 + marker 3, T4a, ledge hop to T4b, T5 + marker 4
+            float hp0 = Motor.Vitals.Health;
+            yield return MoveTo(-10f, 0f, 90.3f);
+            yield return Climb(new Vector3(-10f, 1.0f, 91f), 1.5f);
+            yield return MoveTo(-10f, 1.6f, 96.3f);
+            yield return Climb(new Vector3(-10f, 3.1f, 97f), 3.9f);
+            yield return MoveTo(-10f, 4.0f, 102.3f);
+            yield return Climb(new Vector3(-10f, 5.5f, 103f), 5.5f);
+            yield return MoveTo(-10f, 5.6f, 106f);
+            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS002.OBJ.marker_3"));
+            yield return Rest();
+            yield return MoveTo(-10f, 5.6f, 108.3f);
+            yield return Climb(new Vector3(-10f, 7.1f, 109f), 8.1f);
+            yield return MoveTo(-1.5f, 8.2f, 112f, tolerance: 0.2f);   // take off near the edge of the 1.2 m gap (x -1..0.2)
+            yield return JumpTo(new Vector3(2.0f, 8.2f, 112f));
+            yield return MoveTo(10f, 8.2f, 116.3f);
+            yield return Climb(new Vector3(10f, 9.7f, 116.8f), 9.9f);
+            yield return MoveTo(10f, 10f, 121f);
+            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS002.OBJ.marker_4"));
+
+            // descent by the step ledges: no damage
+            yield return MoveTo(15.5f, 10f, 125f);
+            yield return MoveTo(15.5f, 8.4f, 127f);
+            yield return MoveTo(15.5f, 6.8f, 129f);
+            yield return MoveTo(15.5f, 6.0f, 131.5f);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(hp0, Motor.Vitals.Health, 0.01f, "climbing the terraces and taking the step ledges costs no health");
+
+            // upper jungle: Sol's note, fern overlook climb, marker 5, CP2, exit
+            yield return MoveTo(-0.8f, 6.0f, 131.2f);
+            yield return Interact(new Vector3(-2f, 6.82f, 132f));
+            Assert.IsTrue(_gc.Overlays.NoteOpen, "Sol's note opened");
+            _gc.Overlays.CloseNote();
+            yield return MoveTo(-19f, 6.0f, 133.3f);
+            yield return Climb(new Vector3(-19f, 7.5f, 134f), 9.4f);
+            yield return MoveTo(-19f, 9.5f, 138.6f);
             Assert.IsTrue(_gc.Level.Objectives.AllComplete);
-            yield return MoveTo(-10f, 3.5f, 73.6f);
-            yield return MoveTo(-10f, 3.5f, 75.2f);
+            yield return MoveTo(-19f, 9.5f, 141.5f);
+            Assert.AreEqual("CP2", _gc.Level.LastSnapshot.checkpointId);
+            yield return MoveTo(-19f, 9.5f, 143.4f);
             yield return WaitFinished();
             Assert.IsFalse(_gc.Level.TokenFound, "survey tag deliberately skipped");
             Assert.IsTrue(_root.Progression.IsUnlocked("WS003"));
+        }
+
+        /// <summary>Low-ledges hazard: the 4 m drop off the top terrace hurts; the step ledges beside it are safe.</summary>
+        [UnityTest]
+        public IEnumerator WS002_LongDrop_Hurts_StepLedgesAreSafe()
+        {
+            yield return StartLevel("WS002");
+            EnsureRunning();
+            Motor.Teleport(new Vector3(0f, 10.05f, 124.6f), 0f);
+            for (int i = 0; i < 10; i++) yield return null;
+            float hp = Motor.Vitals.Health;
+            yield return MoveTo(0f, 6f, 129f, timeout: 6f);
+            yield return new WaitForSeconds(0.4f);
+            Assert.Less(Motor.Vitals.Health, hp - 5f, "4 m drop costs health");
+            Assert.Greater(Motor.Vitals.Health, 40f, "but is never fatal from full health");
+            Motor.Teleport(new Vector3(15.5f, 10.05f, 124.6f), 0f);
+            for (int i = 0; i < 10; i++) yield return null;
+            hp = Motor.Vitals.Health;
+            yield return MoveTo(15.5f, 8.4f, 127f);
+            yield return MoveTo(15.5f, 6.8f, 129f);
+            yield return MoveTo(15.5f, 6.0f, 131.5f);
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual(hp, Motor.Vitals.Health, 0.01f, "step ledges (each drop <= 1.6 m) are safe");
         }
 
         // ------------------------------------------------------------------ L3

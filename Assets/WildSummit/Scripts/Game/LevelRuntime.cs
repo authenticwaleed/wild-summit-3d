@@ -457,10 +457,30 @@ namespace WildSummit.Game
 
         private void UpdateObjectiveHud()
         {
+            UpdateMarkerBeams();
             string step = _obj.CurrentStep;
             if (step == null) { _hud.SetObjective(L("hud.objective_done")); return; }
             var def = _m.objectiveSteps.FirstOrDefault(s => s.id == step);
             _hud.SetObjective(def != null ? L(def.textKey) : step);
+        }
+
+        /// <summary>Only the marker that is the current target shows its light beam (D-61).</summary>
+        private void UpdateMarkerBeams()
+        {
+            string step = _obj != null ? _obj.CurrentStep : null;
+            foreach (var m in _markers)
+            {
+                if (!m) continue;
+                var beam = m.transform.Find("Beam");
+                if (beam != null) beam.gameObject.SetActive(step != null && m.objectiveStepId == step);
+            }
+        }
+
+        /// <summary>True if marker <paramref name="order"/> currently shows its beam; for tests/diagnostics.</summary>
+        public bool MarkerBeamVisible(int order)
+        {
+            foreach (var m in _markers) if (m && m.order == order) { var b = m.transform.Find("Beam"); return b != null && b.gameObject.activeSelf; }
+            return false;
         }
 
         private Vector3? SignalTarget()

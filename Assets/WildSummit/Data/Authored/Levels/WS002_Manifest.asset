@@ -32,6 +32,16 @@ MonoBehaviour:
     targetStableId: marker_3_reach
     itemId: 
     textKey: obj.WS002.marker_3
+  - id: WS002.OBJ.marker_4
+    kind: 3
+    targetStableId: marker_4_reach
+    itemId: 
+    textKey: obj.WS002.marker_4
+  - id: WS002.OBJ.marker_5
+    kind: 3
+    targetStableId: marker_5_reach
+    itemId: 
+    textKey: obj.WS002.marker_5
   requiredFlags: []
   setsFlags: []
   consumesItems: []

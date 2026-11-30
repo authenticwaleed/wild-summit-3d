@@ -21,6 +21,12 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## M1 step 14 — Level 2 lengthened (layout v2) + living jungle (2026-11-30)
+- **Done (D-61):** fern maze, stream with log/stones, crawl gap, terraces with a ledge hop, safe descent, upper jungle and overlook. Plus five distinct markers with beams, moving water, butterflies and birds, and three story notes.
+- **Owner decision recorded (D-60):** a telegraphed rockfall preview trap goes into WS004 when that phase starts.
+- **Verified:** EditMode 59/59; PlayMode 34/34 (+1 explicit capture); validator 0 issues; emulator autoplay PASS (WS002 1:22, was 0:34).
+- **Next:** WS003 Moss Steps (waterfalls, alternative lines, first real challenge, panoramic finish).
+
 ## M1 step 13 — Level 1 lengthened (layout v2) + intro cinematic (2026-11-30)
 - **Done (D-59):** WS001 rebuilt as an S-shaped cove teaching one action per section, ending with a traverse, a rest ledge and a summit climb to the receiver shelter. Plus the skippable intro fly-over, guide waypoints that follow the route, and lookout fences.
 - **Bug fixed (KI-026):** tutorial prompt stuck after a mantle.

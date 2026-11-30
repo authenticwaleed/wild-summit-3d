@@ -170,6 +170,18 @@ New or changed tests:
 | Screenshots of each section | Prompts, guide distances, stepping stones, fences, results 1:06 |
 | Issues found and fixed | Intro title overlapped the scene (moved into the bar); rest prompt stuck after the mantle (KI-026); the bot walked off the headland corner (fences added, which also protect players) |
 
+## Level 2 expansion (WS002 v2, 2026-11-30)
+**Automated (MCP runner):** EditMode **59/59** (job a96fdba7). PlayMode **34 passed, 1 skipped** (job 3bc7fc14; the skip is the explicit-only QA capture). Content validator: 0 issues.
+
+| Test | Checks |
+|---|---|
+| `WS002_FernTrail_FollowsFiveMarkers_SafeDescent_Completes` (replaces the 3-marker route) | Maze path, story note opens with **no token**, beam shown only on the current marker (1 → 2), food, log crossing without slipping, crawl under the rocks, CP1, five terraces + 1.2 m hop, step-ledge descent with **no health loss**, Sol's note, overlook climb, all 5 markers, CP2, exit, survey tag skipped |
+| `WS002_LongDrop_Hurts_StepLedgesAreSafe` (new) | 4 m drop costs > 5 health but is not fatal; the step ledges beside it cost nothing |
+
+Route-bot fixes made while building (bot-only, not gameplay): climb helpers accept a direct pull-up (mantle) on short faces; grab aim raised to 1.5 m above the standing surface; ledge hop taken from the edge. Level change from testing: the hop gap was narrowed from 1.4 m to 1.2 m to be forgiving on touch screens.
+
+**Emulator (API 35), debug APK 78.4 MB:** autoplay L1→L3 **PASS**, 0 exceptions, 0 Unity errors. WS001 1:06, **WS002 1:22** (was 0:34), WS003 0:22. Screenshots confirm: maze foliage, stream + log prompt, one beam at a time in each marker's colour, terraces, hop and drop prompts, overlook marker.
+
 ## Not yet run
 - **Human playthroughs (M1-36, 5× L1→L3) on a physical phone: BLOCKED (no physical device, KI-001).** Emulator tests above are done.
 - Batch-mode reruns of the M1 suites: the interactive Editor stayed open for MCP work (one Editor per project), so M1 suites ran through the Editor's test runner. The batch command (`tools/run_unity_tests.sh`) was verified in M0.
