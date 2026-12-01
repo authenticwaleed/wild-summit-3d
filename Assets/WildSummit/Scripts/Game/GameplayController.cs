@@ -104,12 +104,19 @@ namespace WildSummit.Game
             _ov.OnResume = Resume;
             _ov.OnRetry = () => { Resume(); _level?.RetryFromCheckpoint(false); };
             _ov.OnPauseSettings = () => { _ov.ShowPause(false); _ov.Settings.Open(_root.Settings); };
+            _ov.OnHowToPlay = () => { if (_level != null) OpenCoach(_level.LevelId, fromPause: true); };
             _ov.Settings.OnChanged = s => _root.ApplySettings();
             _ov.Settings.OnClosed = () => { if (_paused) _ov.ShowPause(true); };
             _ov.OnQuit = () => _ov.Confirm(_root.L("ui.confirm.quit_level"), QuitToMenu);
             _ov.OnFailRetry = () => { _level?.RetryFromCheckpoint(true); _root.Input.Suspended = false; _root.State.Set(GameState.Playing); };
             _ov.OnFailQuit = QuitToMenu;
-            _ov.OnNext = () => { _ov.HideResults(); LeaveResults(() => { if (_nextLevel != null) _root.PlayFromSelect(_nextLevel); }); };
+            _ov.OnNext = () =>
+            {
+                _ov.HideResults();
+                _root.Ads?.SetBannerVisible(false);
+                void Go() { if (_nextLevel != null) _root.PlayFromSelect(_nextLevel); }
+                if (_root.Ads != null) _root.Ads.TryShowNextLevelInterstitial(Go); else Go();   // D-73: skippable ad before the next level
+            };
             _ov.OnResultsMenu = () => { _ov.HideResults(); LeaveResults(QuitToMenu); };
             _ov.OnFailRevive = () => _root.Ads?.ShowRewarded(earned =>
             {
@@ -151,6 +158,7 @@ namespace WildSummit.Game
             Fade(0f, 0.6f, null);
             var intro = _level.PendingIntro;
             if (intro != null) StartCoroutine(PlayIntro(intro, sceneName.Substring(0, 5)));
+            else MaybeShowCoach();
         }
 
         // ------------------------------------------------------------------ level intro (D-59)
@@ -175,6 +183,41 @@ namespace WildSummit.Game
                 if (_root.State.Current == GameState.Cutscene) _root.State.Set(GameState.Playing);
                 _introPlaying = false;
             }
+            MaybeShowCoach();   // only reached when the intro ended normally (not when the level was torn down)
+        }
+
+        // ------------------------------------------------------------------ kids' "how to play" cards + 3D arrows (D-76)
+        private CoachOverlay _coach;
+        public CoachOverlay Coach => _coach;
+        public bool CoachOpen => _coach != null;
+
+        private void MaybeShowCoach()
+        {
+            if (_level == null) return;
+            string id = _level.LevelId;
+            bool show = LevelCoach.Enabled && !_level.IsDaily && LevelCoach.Has(id) && !_root.Settings.coachSeen.Contains(id);
+            if (show) OpenCoach(id, fromPause: false);
+            else _level.ShowStartArrows();
+        }
+
+        /// <summary>Opens the cards; the game stays frozen until the last card (or Skip).</summary>
+        public void OpenCoach(string id, bool fromPause)
+        {
+            if (_coach != null || _level == null) return;
+            var cards = LevelCoach.Cards(id, _root.L, _hud);
+            if (cards.Count == 0) { if (!fromPause) _level.ShowStartArrows(); return; }
+            if (fromPause) _ov.ShowPause(false);
+            else { Time.timeScale = 0f; _root.Clock.Pause(); _root.Input.Suspended = true; }
+            _coach = CoachOverlay.Show(cards, _root.L("coach.next"), _root.L("coach.go"), _root.L("coach.skip"), _root.L("coach.step"), () =>
+            {
+                _coach = null;
+                if (!_root.Settings.coachSeen.Contains(id)) { _root.Settings.coachSeen.Add(id); _root.ApplySettings(); }
+                if (fromPause) { _ov.ShowPause(true); return; }
+                if (_paused) return;   // the app was paused meanwhile: Resume() restores time
+                Time.timeScale = 1f; _root.Clock.Resume();
+                _root.Input.ResetAll(); _root.Input.Suspended = false;
+                _level?.ShowStartArrows();
+            });
         }
 
         private static bool AnySkipInput()
@@ -195,6 +238,12 @@ namespace WildSummit.Game
             {
                 if (AnySkipInput()) _skipIntro = true;
                 return;   // no level simulation, timer or pause handling during the fly-over
+            }
+            if (_coach != null)
+            {
+                var k = UnityEngine.InputSystem.Keyboard.current;
+                if (k != null && k.escapeKey.wasPressedThisFrame) _coach.Next();   // Android Back = next card
+                return;   // frozen while the cards are open
             }
             var f = _root.Input.Current;
 

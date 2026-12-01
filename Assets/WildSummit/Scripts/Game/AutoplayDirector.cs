@@ -70,9 +70,14 @@ namespace WildSummit.Game
             _bot = new ScriptedInputSource();
             _root.Input.Add(_bot);
             _root.Keyboard.MouseEnabled = false;
+            _root.Settings.ratePromptShown = true;   // keep the one-time rating ask out of robot runs and showcase shots
+            LevelCoach.Enabled = s_mode == "guide";              // the cards pause the game: only the guide preview shows them
+            LevelRuntime.ArrowsEnabled = s_mode != "stats";      // render counters measure the level itself
             yield return new WaitForSecondsRealtime(1f);
             if (s_mode == "traps") { yield return TrapDemo(); yield break; }
             if (s_mode == "ads") { yield return AdsSmoke(); yield break; }
+            if (s_mode == "stats") { yield return RenderStats(); yield break; }
+            if (s_mode == "guide") { yield return GuidePreview(); yield break; }
             Debug.Log($"{Tag} main menu reached after {Time.realtimeSinceStartup - t0:0.0}s; starting New Expedition");
             _root.NewExpedition();
 
@@ -262,6 +267,75 @@ namespace WildSummit.Game
             yield return MoveTo(0f, 25.2f, 146.6f);
         }
 
+        // ------------------------------------------------------------------ kids' guide preview: adb ... --es ws_autoplay guide (D-76)
+        /// <summary>First play of WS001 and WS004: screenshots every "how to play" card and the 3D arrows that follow.</summary>
+        private IEnumerator GuidePreview()
+        {
+            _root.Settings.coachSeen.Clear();
+            foreach (var id in new[] { "WS001", "WS004" })
+            {
+                _root.StartLevel(id, LevelEntryMode.Campaign);
+                float t0 = Time.realtimeSinceStartup;
+                GameplayController gc = null;
+                while (Time.realtimeSinceStartup - t0 < 60f) { gc = FindAnyObjectByType<GameplayController>(); if (gc != null && gc.Level != null && gc.Level.LevelId == id) break; yield return null; }
+                if (gc == null || gc.Level == null) { Fail(id + " did not load"); yield break; }
+                while ((gc.IntroPlaying || !gc.CoachOpen) && Time.realtimeSinceStartup - t0 < 60f) yield return null;
+                if (!gc.CoachOpen) { Fail(id + " cards never opened"); yield break; }
+                int n = 0;
+                while (gc.CoachOpen && n < 8)
+                {
+                    yield return new WaitForSecondsRealtime(1.3f);
+                    ScreenCapture.CaptureScreenshot($"guide_{id}_card{n}.png");
+                    Debug.Log($"{Tag} GUIDE {id} card {n + 1}/{gc.Coach.Count} '{gc.Coach.CurrentTitle}' ring={gc.Coach.RingVisible} timeScale={Time.timeScale}");
+                    yield return new WaitForSecondsRealtime(0.4f);
+                    gc.Coach.Next(); n++;
+                }
+                yield return new WaitForSecondsRealtime(1.6f);
+                ScreenCapture.CaptureScreenshot($"guide_{id}_arrows.png");
+                var arrows = gc.Level.Arrows;
+                Debug.Log($"{Tag} GUIDE {id} arrows showing={arrows != null && arrows.Showing} left={(arrows != null ? arrows.RemainingSeconds : 0f):0.0}s timeScale={Time.timeScale} seen={_root.Settings.coachSeen.Contains(id)}");
+                yield return new WaitForSecondsRealtime(1f);
+            }
+            Debug.Log($"{Tag} RESULT PASS (guide)");
+        }
+
+        // ------------------------------------------------------------------ render stats: adb ... --es ws_autoplay stats (D-75)
+        /// <summary>Device render counters (batches, SetPass, triangles, vertices, shadow casters) at CP0/CP1/CP2 of every level.</summary>
+        private IEnumerator RenderStats()
+        {
+            var names = new[] { "Batches Count", "SetPass Calls Count", "Triangles Count", "Vertices Count", "Shadow Casters Count" };
+            foreach (var id in new[] { "WS001", "WS002", "WS003", "WS004", "WS005" })
+            {
+                yield return DemoLoad(id);
+                if (_failed) yield break;
+                var cps = FindObjectsByType<WildSummit.Game.Level.CheckpointMarker>(FindObjectsSortMode.None);
+                System.Array.Sort(cps, (a, b) => string.CompareOrdinal(a.checkpointId, b.checkpointId));
+                foreach (var cp in cps)
+                {
+                    Motor.Teleport(cp.transform.position + Vector3.up * 0.05f, cp.transform.eulerAngles.y);
+                    yield return new WaitForSecondsRealtime(1.5f);
+                    var recs = new Unity.Profiling.ProfilerRecorder[names.Length];
+                    for (int i = 0; i < names.Length; i++) recs[i] = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, names[i], 30);
+                    for (int f = 0; f < 40; f++) yield return null;
+                    var sb = new System.Text.StringBuilder($"{Tag} STATS {id} {cp.checkpointId}");
+                    for (int i = 0; i < names.Length; i++)
+                    {
+                        long sum = 0; int n = recs[i].Count;
+                        for (int s = 0; s < n; s++) sum += recs[i].GetSample(s).Value;
+                        sb.Append($" | {names[i].Replace(" Count", "")}={(n > 0 ? sum / n : -1)}");
+                        recs[i].Dispose();
+                    }
+                    sb.Append($" | fps={1f / Mathf.Max(0.0001f, Time.smoothDeltaTime):0}");
+                    Debug.Log(sb.ToString());
+                    // same view for before/after visual comparison (pulled with adb from the app's files folder)
+                    string shot = $"stats_{id}_{cp.checkpointId}.png";   // mobile: relative to persistentDataPath
+                    ScreenCapture.CaptureScreenshot(Application.isMobilePlatform ? shot : System.IO.Path.Combine(Application.persistentDataPath, shot));
+                    for (int f = 0; f < 6; f++) yield return null;
+                }
+            }
+            Debug.Log($"{Tag} RESULT PASS (render stats)");
+        }
+
         // ------------------------------------------------------------------ ad smoke test: adb ... --es ws_autoplay ads (D-71)
         /// <summary>Real test ads on a device: menu banner, hidden in a level, back on the menu, then one test interstitial.</summary>
         private IEnumerator AdsSmoke()
@@ -283,8 +357,55 @@ namespace WildSummit.Game
             end = Time.realtimeSinceStartup + 30f;
             while (FindAnyObjectByType<MainMenuController>() == null && Time.realtimeSinceStartup < end) yield return null;
             yield return new WaitForSecondsRealtime(6f);
-            Debug.Log($"{Tag} ADSHOT menu2 bannerWanted={ads?.BannerWanted}");
+            Debug.Log($"{Tag} ADSHOT menu2 bannerWanted={ads?.BannerWanted} bannerPx={ads?.BannerHeightPixels:0}");
             yield return new WaitForSecondsRealtime(3f);
+            // every menu screen that shows the banner, for a no-overlap check (owner report D-72)
+            var menu = FindAnyObjectByType<MainMenuController>();
+            if (menu != null)
+            {
+                menu.ShowLevelSelect(); yield return new WaitForSecondsRealtime(1.5f); Debug.Log($"{Tag} ADSHOT levels"); yield return new WaitForSecondsRealtime(2.5f);
+                menu.CloseAll(); menu.OpenDaily(); yield return new WaitForSecondsRealtime(1.5f); Debug.Log($"{Tag} ADSHOT daily"); yield return new WaitForSecondsRealtime(2.5f);
+                menu.CloseAll(); menu.ShowSettings(); yield return new WaitForSecondsRealtime(1.5f); Debug.Log($"{Tag} ADSHOT settings"); yield return new WaitForSecondsRealtime(2.5f);
+                menu.CloseAll();
+            }
+            // results card with the banner (shown directly; development builds only)
+            _root.StartLevel("WS004", LevelEntryMode.Replay);
+            end = Time.realtimeSinceStartup + 30f;
+            GameplayController gc = null;
+            while ((gc == null || gc.Level == null) && Time.realtimeSinceStartup < end) { gc = FindAnyObjectByType<GameplayController>(); yield return null; }
+            yield return new WaitForSecondsRealtime(3f);
+            if (gc != null)
+            {
+                gc.ShowResults("Time: 0:55", "Falls: 0", "Discovery found", true, null, "You've finished every level in this version.",
+                               new WildSummit.Core.LevelStars { Finished = true, NoSetbacks = true, Discovery = true }, false);
+                yield return new WaitForSecondsRealtime(3f);
+                Debug.Log($"{Tag} ADSHOT results bannerWanted={ads?.BannerWanted} bannerPx={ads?.BannerHeightPixels:0}");
+                yield return new WaitForSecondsRealtime(2.5f);
+                gc.Overlays.HideResults();
+                // owner request D-73: Next level -> skippable interstitial -> next level loads
+                _root.Progression.Unlock("WS005");
+                ads?.ResetPacing(600f);
+                gc.ShowResults("Time: 0:55", "Falls: 0", "Discovery found", true, "WS005", null,
+                               new WildSummit.Core.LevelStars { Finished = true, NoSetbacks = true, Discovery = true }, false);
+                yield return new WaitForSecondsRealtime(2f);
+                Debug.Log($"{Tag} ADS tapping Next level twice (every 2nd tap shows the ad; interstitialReady={ads != null && ads.InterstitialReady})");
+                gc.Overlays.OnNext?.Invoke();   // 1st tap: no ad, WS005 loads
+                end = Time.realtimeSinceStartup + 30f;
+                GameplayController mid = null;
+                while (Time.realtimeSinceStartup < end) { mid = FindAnyObjectByType<GameplayController>(); if (mid != null && mid.Level != null && mid.Level.LevelId == "WS005") break; yield return null; }
+                yield return new WaitForSecondsRealtime(2f);
+                _root.Progression.Unlock("WS004");
+                if (mid != null) { mid.ShowResults("t", "f", "d", false, "WS004", null, new WildSummit.Core.LevelStars { Finished = true }, false); yield return new WaitForSecondsRealtime(1f); mid.Overlays.OnNext?.Invoke(); }   // 2nd tap: ad
+                end = Time.realtimeSinceStartup + 60f;
+                GameplayController next = null;
+                while (Time.realtimeSinceStartup < end) { next = FindAnyObjectByType<GameplayController>(); if (next != null && next.Level != null && next.Level.LevelId == "WS004") break; yield return null; }
+                Debug.Log($"{Tag} ADS next level loaded={(next != null && next.Level != null ? next.Level.LevelId : "none")}");
+                yield return new WaitForSecondsRealtime(2f);
+            }
+            _root.ReturnToMenu();
+            end = Time.realtimeSinceStartup + 30f;
+            while (FindAnyObjectByType<MainMenuController>() == null && Time.realtimeSinceStartup < end) yield return null;
+            yield return new WaitForSecondsRealtime(4f);
             bool closed = false;
             Debug.Log($"{Tag} ADS interstitialReady={ads != null && ads.InterstitialReady}");
             ads?.DebugShowInterstitial(() => closed = true);

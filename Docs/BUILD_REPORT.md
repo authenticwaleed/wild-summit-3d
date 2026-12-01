@@ -1,6 +1,27 @@
 # Build Report
 
-Status: IN PROGRESS · Last updated 2026-11-30 (M1)
+Status: IN PROGRESS · Last updated 2026-12-01 (D-75)
+
+## Rendering optimisation builds (2026-12-01, D-75)
+`StaticMeshCombiner` (build-time scene processing, player builds only) merges static, script-free meshes per 16 m cell (8 m for small shadow casters such as trees and bushes), keeps big shadow casters as their own chunks, replaces plain-colour kit materials with one `Kit_Palette` material and welds duplicate vertices. Triangles are never removed; colliders and gameplay objects are untouched.
+
+**Clean builds:** the debug, release-check and release .aab builds now use `BuildOptions.CleanBuildCache`, because Unity's incremental build cache reused stale processed scenes.
+
+| Scene | Draws in build log (before → after) | Batches on emulator at CP0 (baseline → optimised) |
+|---|---|---|
+| MainMenu | 410 → 39 | — |
+| WS001 | 1983 → 95 | 990 → 189 |
+| WS002 | 3365 → 132 | 1288 → 268 |
+| WS003 | 3135 → 251 | 1187 → 382 |
+| WS004 | 2594 → 107 | 1265 → 239 |
+| WS005 | 2413 → 94 | 1037 → 208 |
+
+- Emulator: Pixel 6 AVD, development build, `ProfilerRecorder` read at each level start (CP0).
+- Shadow casters: 264–396 → 19–28. Vertices: about 8–10 % lower (welding).
+- Triangles were 7–24 % higher in that emulator build because of coarser culling. The follow-up keeps big shadow casters as their own chunks to restore culling; final device numbers: see TEST_REPORT.
+- A hidden-face cull was tried and dropped (it saved only about 0.04 % of triangles).
+- Screenshots from the optimised build on the emulator: correct colours and shadows, no missing geometry.
+- Children-only manifest (D-74): aapt on the built APK shows no advertising-ID permissions (AD_ID and ACCESS_ADSERVICES_* removed by `AndroidManifestPatcher`).
 
 ## First release build (2026-12-01)
 `Wild Summit/Build/Android Release AAB (signed)` → `Builds/Android/WildSummit-0.5.0-1.aab` (65.3 MB), Succeeded, 0 errors, 3 warnings: the plugin's iOS xcframework is not used on Android, and round and legacy icons are deprecated but kept for Android 7.1 devices. Signed with the owner's upload key from `.env`; keystore path and passwords are not saved to ProjectSettings. Ads: Google test ids (no AdMob keys in `.env` yet). Gradle templates (`Assets/Plugins/Android/mainTemplate.gradle`, `gradleTemplate.properties`, `settingsTemplate.gradle`) are created by the ads plugin and committed.

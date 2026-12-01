@@ -28,8 +28,16 @@ namespace WildSummit.Game
             _root.Ads?.SetBannerVisible(true);   // menus show the banner in the reserved bottom strip (D-41)
             WireAdSettings(_ov.Settings, _root);
             string policyUrl = _root.Ads != null && _root.Ads.Config != null ? _root.Ads.Config.privacyPolicyUrl : null;
-            _view.SetPrivacyPolicyAvailable(!string.IsNullOrEmpty(policyUrl));
-            _view.OnPrivacyPolicy = () => { if (!string.IsNullOrEmpty(policyUrl)) Application.OpenURL(policyUrl); };
+            // Privacy Policy button (D-74): the hosted page once the owner gives the URL; until then a short in-game summary
+            _view.OnPrivacyPolicy = () =>
+            {
+                if (!string.IsNullOrEmpty(policyUrl)) _ov.AskGrownUp(() => Application.OpenURL(policyUrl));   // leaves the app: grown-up check
+                else _ov.ShowNote(_root.L("ui.privacy.title"), _root.L("ui.privacy.summary"));
+            };
+            _view.OnExit = AskToExit;
+            _ov.Settings.OnCredits = _view.OpenCredits;
+            _ov.Settings.OnRate = () => _ov.AskGrownUp(OpenStorePage);   // leaves the app: grown-up check (D-74)
+            MaybeAskForRating();
 
             _view.SetContinueVisible(_root.HasProgress);
             _view.SetMuted(_root.Muted);
@@ -55,6 +63,29 @@ namespace WildSummit.Game
         }
 
         private DailyPick _daily;
+
+        /// <summary>Exit button and Android Back on the bare main menu: confirm, then close the app.</summary>
+        private void AskToExit() => _ov.Confirm(_root.L("ui.confirm.exit"), () =>
+        {
+            _root.PersistCampaign();
+            Application.Quit();
+        });
+
+        /// <summary>ENG-6: our own rating link (no third-party review package, owner rule). Opens the game's Play Store page.</summary>
+        public static string StoreUrl => "https://play.google.com/store/apps/details?id=" + Application.identifier;
+        private static void OpenStorePage() => Application.OpenURL(StoreUrl);
+
+        /// <summary>Ask once, at a good moment: after three finished levels, never during play, never with a reward attached.</summary>
+        public static bool ShouldAskForRating(int completedLevels, bool alreadyShown) => !alreadyShown && completedLevels >= 3;
+
+        private void MaybeAskForRating()
+        {
+            if (_root.Ads != null && _root.Ads.Config != null && _root.Ads.Config.childDirected) return;   // never nudge children to the store (D-74)
+            if (!ShouldAskForRating(_root.Progression.CompletedCount, _root.Settings.ratePromptShown)) return;
+            _root.Settings.ratePromptShown = true;
+            _root.ApplySettings();
+            _ov.Confirm(_root.L("ui.rate.prompt"), OpenStorePage);
+        }
 
         /// <summary>Settings rows for ad privacy choices (UMP) and the privacy policy link (D-71).</summary>
         public static void WireAdSettings(SettingsView settings, GameRoot root)
@@ -116,6 +147,7 @@ namespace WildSummit.Game
             if (_ov.NoteOpen) _ov.CloseNote();
             else if (_ov.AnyModalOpen) _ov.CloseAll();
             else if (_view.AnyModalOpen) _view.CloseModals();
+            else AskToExit();
         }
     }
 }

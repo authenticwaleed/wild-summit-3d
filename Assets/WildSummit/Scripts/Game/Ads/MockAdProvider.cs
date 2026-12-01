@@ -13,8 +13,11 @@ namespace WildSummit.Game.Ads
 
         public void Initialize(Action<bool> ready) => ready?.Invoke(true);
         public void LoadBanner(string id, Action<bool> loaded) => loaded?.Invoke(true);
-        public void SetBannerVisible(bool visible) => BannerVisible = visible;
+        public void SetBannerVisible(bool visible) { BannerVisible = visible; BannerChanged?.Invoke(); }
         public bool HasBanner => true;
+        public float MockBannerHeight;   // tests can simulate a banner of a given height
+        public float BannerHeightPixels => BannerVisible ? MockBannerHeight : 0f;
+        public event Action BannerChanged;
         public void LoadInterstitial(string id, Action<bool> loaded) => loaded?.Invoke(true);
         public bool InterstitialReady => true;
         public void ShowInterstitial(Action closed) { InterstitialsShown++; closed?.Invoke(); }

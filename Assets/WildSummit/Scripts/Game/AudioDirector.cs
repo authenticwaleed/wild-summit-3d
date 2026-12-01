@@ -30,6 +30,10 @@ namespace WildSummit.Game
         public bool Ready => _set != null;
         public float MusicSourceVolume => _music != null ? _music.volume : 0f;   // tests/diagnostics
         public int StepsPlayed { get; private set; }   // test/diagnostic counter
+        public string LastStepSurface { get; private set; }
+        private bool _leftFoot;
+        private AudioClip _lastStep;
+        private readonly System.Collections.Generic.Dictionary<Collider, string> _surfaceCache = new System.Collections.Generic.Dictionary<Collider, string>();
 
         public void Init(AudioSet set, SettingsData settings)
         {
@@ -87,6 +91,7 @@ namespace WildSummit.Game
         {
             bool beach = string.IsNullOrEmpty(chapterId) || chapterId.StartsWith("tutorial");
             _surface = beach ? "sand" : "grass";
+            _surfaceCache.Clear();
             _duckTarget = 0.6f;
             SetAmbient(_set == null ? null : beach ? _set.ambientOcean : _set.ambientJungle, 0.55f);
         }
@@ -164,15 +169,23 @@ namespace WildSummit.Game
             float dt = Mathf.Max(Time.deltaTime, 1e-4f);
             float h = new Vector2(d.x, d.z).magnitude;
 
-            if (_motor.State == MotorState.Grounded && h / dt > 0.6f)
+            float speed = h / dt;
+            if (_motor.State == MotorState.Grounded && speed > 0.6f)
             {
+                // D-77: steps follow the gait: slow creeping = short, soft steps; walking = normal; running = long, heavier steps
+                float pace = Mathf.InverseLerp(0.6f, 4.2f, speed);
                 _stride += h;
-                float stride = _motor.Sprinting ? 0.85f : 0.62f;
+                float stride = _motor.Sprinting ? 0.92f : Mathf.Lerp(0.48f, 0.68f, pace);
                 if (_stride >= stride)
                 {
                     _stride = 0f;
                     string surf = SurfaceUnder();
-                    PlayRandom(surf == "rock" ? _set.stepRock : surf == "grass" ? _set.stepGrass : _set.stepSand, _motor.Sprinting ? 0.7f : 0.5f, 0.08f);
+                    var clips = surf == "rock" ? _set.stepRock : surf == "grass" ? _set.stepGrass : surf == "wood" && _set.stepWood != null && _set.stepWood.Length > 0 ? _set.stepWood : _set.stepSand;
+                    float vol = _motor.Sprinting ? 0.72f : Mathf.Lerp(0.32f, 0.55f, pace);
+                    _leftFoot = !_leftFoot;
+                    float pitch = (_leftFoot ? 1.025f : 0.975f) * (_motor.Sprinting ? 0.96f : 1f);   // left/right feet sound a little different
+                    PlayStep(clips, vol, pitch);
+                    LastStepSurface = surf;
                     StepsPlayed++;
                 }
             }
@@ -188,9 +201,39 @@ namespace WildSummit.Game
 
         private string SurfaceUnder()
         {
-            if (Physics.Raycast(_motor.transform.position + Vector3.up * 0.3f, Vector3.down, out var hit, 0.8f, ~0, QueryTriggerInteraction.Ignore)
-                && hit.collider.GetComponent<ClimbSurface>() != null) return "rock";
-            return _surface;
+            if (!Physics.Raycast(_motor.transform.position + Vector3.up * 0.3f, Vector3.down, out var hit, 0.8f, ~0, QueryTriggerInteraction.Ignore)) return _surface;
+            if (!_surfaceCache.TryGetValue(hit.collider, out var s)) _surfaceCache[hit.collider] = s = Classify(hit.collider);
+            return s ?? _surface;
+        }
+
+        /// <summary>Surface from what the collider is (names come from the level layouts): wood, rock, sand, grass, or null = chapter default.</summary>
+        public static string Classify(Collider c)
+        {
+            if (c.GetComponentInParent<ClimbSurface>() != null) return "rock";
+            for (var t = c.transform; t != null; t = t.parent)
+            {
+                string n = t.name.ToLowerInvariant();
+                if (n.StartsWith("__")) break;
+                if (Has(n, "bridge", "deck", "plank", "board", "dock", "pier", "raft", "crate", "log", "wood")) return "wood";
+                if (Has(n, "rock", "stone", "boulder", "cliff", "ledge", "step", "shelf", "slab", "wall", "face", "overlook", "pillar", "ruin", "cave")) return "rock";
+                if (Has(n, "sand", "beach", "shore", "dune")) return "sand";
+                if (Has(n, "grass", "meadow", "moss", "fern", "jungle", "trail", "clearing")) return "grass";
+            }
+            return null;
+        }
+
+        private static bool Has(string n, params string[] words) { foreach (var w in words) if (n.Contains(w)) return true; return false; }
+
+        /// <summary>A step clip that is never the same as the last one, at the given pitch (+ a little random variation).</summary>
+        private void PlayStep(AudioClip[] clips, float volume, float pitch)
+        {
+            if (clips == null || clips.Length == 0 || _set == null) return;
+            int i = Random.Range(0, clips.Length);
+            if (clips.Length > 1 && clips[i] == _lastStep) i = (i + 1 + Random.Range(0, clips.Length - 1)) % clips.Length;
+            _lastStep = clips[i];
+            var s = _sfx[_next++ % _sfx.Length];
+            s.pitch = pitch * (1f + Random.Range(-0.04f, 0.04f));
+            s.PlayOneShot(clips[i], volume * Random.Range(0.9f, 1f) * _master * _sfxVol);
         }
 
         private void LateUpdate()

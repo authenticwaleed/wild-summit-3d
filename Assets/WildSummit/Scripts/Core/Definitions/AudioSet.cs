@@ -21,6 +21,7 @@ namespace WildSummit.Core.Definitions
         public AudioClip[] stepSand = new AudioClip[0];
         public AudioClip[] stepGrass = new AudioClip[0];
         public AudioClip[] stepRock = new AudioClip[0];
+        public AudioClip[] stepWood = new AudioClip[0];   // D-77: bridges, planks, decks
 
         [Header("Feedback")]
         public AudioClip pickup;

@@ -137,6 +137,7 @@ namespace WildSummit.Progression
         public bool IsCompleted(string levelId) => _completed.Contains(levelId);
         public bool HasToken(string tokenId) => _tokens.Contains(tokenId);
         public int TokenCount => _tokens.Count;
+        public int CompletedCount => _completed.Count;
         public IEnumerable<string> Badges => _badges;
 
         public void Unlock(string levelId) { if (Ids.LevelNumber(levelId) > 0) _unlocked.Add(levelId); }

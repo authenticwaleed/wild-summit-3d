@@ -11,6 +11,10 @@ namespace WildSummit.Game.Ads
         void SetBannerVisible(bool visible);
         /// <summary>A banner view exists (loaded or loading).</summary>
         bool HasBanner { get; }
+        /// <summary>Height of the banner on screen in pixels while it is loaded and shown, else 0.</summary>
+        float BannerHeightPixels { get; }
+        /// <summary>Banner loaded, shown, hidden or resized.</summary>
+        event Action BannerChanged;
         void LoadInterstitial(string adUnitId, Action<bool> loaded);
         bool InterstitialReady { get; }
         void ShowInterstitial(Action closed);

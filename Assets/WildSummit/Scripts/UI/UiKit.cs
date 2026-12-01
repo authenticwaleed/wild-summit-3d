@@ -247,6 +247,43 @@ namespace WildSummit.UI
         }
 
         /// <summary>Full-screen modal panel with a centered rounded navy card. Returns the card.</summary>
+        // ------------------------------------------------------------------ banner-safe layout (D-72)
+        private static readonly System.Collections.Generic.List<RectTransform> s_cards = new System.Collections.Generic.List<RectTransform>();
+        /// <summary>Height of the visible ad banner at the bottom of the screen, in screen pixels (0 = none).</summary>
+        public static float BannerInsetPixels { get; private set; }
+        /// <summary>Raised when the banner appears, disappears or changes height (menus re-layout their bottom strip).</summary>
+        public static event System.Action<float> BannerInsetChanged;
+
+        /// <summary>Moves every modal card up above the banner (and shrinks it if it would not fit), keeping UI clear of the ad.</summary>
+        public static void ApplyBannerInset(float pixels)
+        {
+            BannerInsetPixels = Mathf.Max(0f, pixels);
+            s_cards.RemoveAll(c => c == null);
+            foreach (var c in s_cards) FitAboveBanner(c);
+            BannerInsetChanged?.Invoke(BannerInsetPixels);
+        }
+
+        /// <summary>Banner height converted to this canvas's units.</summary>
+        public static float BannerInsetUnits(Canvas canvas)
+        {
+            if (canvas == null) return 0f;
+            var root = canvas.rootCanvas;
+            return BannerInsetPixels / Mathf.Max(0.01f, root.scaleFactor);
+        }
+
+        private static void FitAboveBanner(RectTransform card)
+        {
+            var canvas = card.GetComponentInParent<Canvas>();
+            if (canvas == null) return;
+            float units = BannerInsetUnits(canvas);
+            float canvasH = ((RectTransform)canvas.rootCanvas.transform).rect.height;
+            float cardH = Mathf.Max(1f, card.sizeDelta.y);
+            float avail = canvasH - units - 24f;
+            float scale = units <= 0f ? 1f : Mathf.Clamp(avail / cardH, 0.6f, 1f);
+            card.localScale = Vector3.one * scale;
+            card.anchoredPosition = new Vector2(0f, units * 0.5f);
+        }
+
         public static RectTransform Modal(Transform canvas, string name, Vector2 cardSize, out GameObject root)
         {
             var dim = Image(canvas, name, new Color(0.01f, 0.03f, 0.06f, 0.62f), raycast: true);
@@ -261,6 +298,8 @@ namespace WildSummit.UI
                 o.effectColor = UiPalette.CardBorder; o.effectDistance = new Vector2(3f, -3f);
                 DropShadow(card, 14f, 0.45f);
             }
+            s_cards.Add(card.rectTransform);
+            FitAboveBanner(card.rectTransform);
             return card.rectTransform;
         }
 

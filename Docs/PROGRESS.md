@@ -21,6 +21,29 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## Kids audience, new main menu, rendering optimisation, kids' guide (2026-12-01, D-74…D-76)
+- **Children-only audience + main menu (D-74): VERIFIED** (tests + aapt).
+  - Child-directed ads: rating G, child treatment, under-age-of-consent tag in the UMP request, non-personalised. Advertising-ID permissions (AD_ID, ACCESS_ADSERVICES_*) removed from the built manifest; aapt on the built APK shows none.
+  - Next-level interstitial on every 2nd tap, at least 120 s apart, none in the first 30 s. Automatic "rate us" prompt off.
+  - Main menu: Play / Settings / Privacy Policy / Exit. Play popup: Continue (only with progress), New Expedition, Daily Climb, Select Level. Credits and Rate moved into Settings. Exit and Back ask before closing.
+  - Privacy Policy button: hosted URL once set in `.env`, otherwise an in-game privacy summary. Grown-up check before anything that leaves the app.
+  - Tests: `MainMenu_FourButtons_PlayPopupHasModes_ContinueOnlyWithProgress` and `GrownUpCheck_RightAnswerPasses_WrongAnswerBlocks` pass; EditMode 77/77 after D-74.
+- **Mobile rendering optimisation (D-75): VERIFIED on the emulator** (final triangle numbers pending).
+  - Build-time merge of static, script-free meshes per 16 m cell (8 m for small shadow casters such as trees and bushes) and one palette material for plain-colour kit materials; triangles never removed; gameplay objects untouched. All builds now use `CleanBuildCache`.
+  - `RenderOptimisationTests` (WS001/WS003/WS005): identical per-colour triangles, shadow geometry, colliders, checkpoints, climb surfaces and guide line; draw units cut by more than 75 %.
+  - Emulator batches at CP0 (baseline → optimised): 990–1288 → 189–382 per level; shadow casters 264–396 → 19–28. Screenshots: correct colours and shadows, no missing geometry. Triangles were higher in that build (coarser culling); the follow-up restores culling, final device numbers: see TEST_REPORT. Full numbers in BUILD_REPORT.
+- **Kids' level-start guide (D-76): VERIFIED by PlayMode tests; emulator preview pending.**
+  - First play of each level: animated "how to play" cards with the game frozen, a pulsing ring and bouncing arrow on the control being explained; replay from the pause menu. 3D golden guide arrows after the cards and whenever the player is stuck (WS005: stuck hint only).
+  - Tests: `KidsGuide_FirstPlayCards_FreezeGame_ThenArrows_RememberedAndReplayable` and `KidsGuide_StuckHint_BringsArrowsBack` pass.
+- **Pending:** final EditMode suite run (more EditMode tests were added after the 77/77 run); human phone test (KI-001).
+- **Owner next:** AdMob dashboard max ad content rating G + block sensitive categories; real AdMob ids and the privacy-policy URL into `.env`; Play Console target audience under 13 / Families policy.
+
+## Ads polish (2026-12-01, owner requests, D-73)
+- **Next level ad:** tapping Next level shows Google's skippable interstitial (countdown, then ✕), then the next level loads. At most one full-screen ad per minute; none in the first 30 s; never blocks.
+- **Banner never covers UI:** sized to Android's safe area (the plugin's own "safe width" returned the full width on a cutout phone, so the banner ran 128 px off the right edge). Every modal card and the main-menu strip move above the real banner height.
+- **Rate Wild Summit** button in Credits + one ask after the 3rd finished level (no reward, no third-party package).
+- **Verified:** EditMode 76/76; new UI test `Banner_NeverCoversCardsOrMenuButtons`; `Ads_NextLevel_…` PlayMode test. Emulator: banner on menu, level map, Daily card, Settings and results all clear of buttons; Next level → interstitial (Google test ad) → Level 5 loaded; 0 exceptions.
+
 ## Release build + ads (2026-12-01, owner: "upload this game on playstore today")
 - **Done:**
   - Google Mobile Ads 11.7.0 + UMP consent (D-72), placements and pacing per the monetization guide, optional rewarded revive.

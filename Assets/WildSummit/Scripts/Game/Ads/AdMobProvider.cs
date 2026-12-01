@@ -14,6 +14,8 @@ namespace WildSummit.Game.Ads
     public sealed class AdMobProvider : IAdProvider
     {
         private bool _initStarted, _sdkReady;
+        /// <summary>Children-only audience (D-74): child-directed requests, G rating, consent tagged under age.</summary>
+        public bool ChildDirected = true;
         private BannerView _banner;
         private bool _bannerLoaded, _bannerWanted;
         private InterstitialAd _interstitial;
@@ -22,7 +24,7 @@ namespace WildSummit.Game.Ads
         public void Initialize(Action<bool> ready)
         {
             void Main(Action a) => MobileAdsEventExecutor.ExecuteInUpdate(a);
-            var request = new ConsentRequestParameters { TagForUnderAgeOfConsent = false };
+            var request = new ConsentRequestParameters { TagForUnderAgeOfConsent = ChildDirected };
             ConsentInformation.Update(request, updateError =>
             {
                 if (updateError != null) Debug.LogWarning("[WS-ADS] consent update: " + updateError.Message);
@@ -41,10 +43,9 @@ namespace WildSummit.Game.Ads
             if (_initStarted) return;
             if (!ConsentInformation.CanRequestAds()) { ready?.Invoke(false); return; }
             _initStarted = true;
-            MobileAds.SetRequestConfiguration(new RequestConfiguration
-            {
-                MaxAdContentRating = MaxAdContentRating.PG,   // general 13+ audience (D-71); not child-directed, so no age-restricted treatment
-            });
+            MobileAds.SetRequestConfiguration(ChildDirected
+                ? new RequestConfiguration { MaxAdContentRating = MaxAdContentRating.G, AgeRestrictedTreatment = AgeRestrictedTreatment.Child }   // Families policy (D-74)
+                : new RequestConfiguration { MaxAdContentRating = MaxAdContentRating.PG });
             MobileAds.Initialize(status => MobileAdsEventExecutor.ExecuteInUpdate(() =>
             {
                 _sdkReady = status != null;
@@ -58,13 +59,16 @@ namespace WildSummit.Game.Ads
         {
             if (!_sdkReady) { loaded?.Invoke(false); return; }
             _banner?.Destroy();
-            var size = AdSize.GetCurrentOrientationAnchoredAdaptiveBannerAdSizeWithWidth(AdSize.FullWidth);
+            var size = AdSize.GetCurrentOrientationAnchoredAdaptiveBannerAdSizeWithWidth(SafeWidthDp());
             _banner = new BannerView(adUnitId, size, AdPosition.Bottom);
             _banner.OnBannerAdLoaded += () => MobileAdsEventExecutor.ExecuteInUpdate(() =>
             {
                 _bannerLoaded = true;
+                if (Debug.isDebugBuild && _banner != null)
+                    Debug.Log($"[WS-ADS] banner geometry {_banner.GetWidthInPixels():0}x{_banner.GetHeightInPixels():0}px screen {Screen.width}x{Screen.height} safe {Screen.safeArea} scale {MobileAds.Utils.GetDeviceScale():0.###} safeDp {MobileAds.Utils.GetDeviceSafeWidth()}");
                 if (_bannerWanted) _banner?.Show(); else _banner?.Hide();
                 loaded?.Invoke(true);
+                BannerChanged?.Invoke();
             });
             _banner.OnBannerAdLoadFailed += err => MobileAdsEventExecutor.ExecuteInUpdate(() =>
             {
@@ -78,6 +82,22 @@ namespace WildSummit.Game.Ads
         }
 
         public bool HasBanner => _banner != null;
+        public float BannerHeightPixels => _banner != null && _bannerLoaded && _bannerWanted ? _banner.GetHeightInPixels() : 0f;
+        public event Action BannerChanged;
+
+        /// <summary>
+        /// Banner width in dp that fits the screen's SAFE area. Measured on a cutout phone (D-73): the plugin's
+        /// GetDeviceSafeWidth returned the full width (914 dp) while Android's safe area was 2272 px (865 dp at 2.625),
+        /// so the banner ran 128 px past the right edge. Unity's Screen.safeArea is authoritative.
+        /// </summary>
+        private static int SafeWidthDp()
+        {
+            float scale = MobileAds.Utils.GetDeviceScale();
+            float safePx = Screen.safeArea.width;
+            if (scale > 0.1f && safePx > 0f) return Mathf.Max(320, Mathf.FloorToInt(safePx / scale));
+            int dp = MobileAds.Utils.GetDeviceSafeWidth();
+            return dp > 0 ? dp : AdSize.FullWidth;
+        }
 
         public void SetBannerVisible(bool visible)
         {
@@ -85,6 +105,7 @@ namespace WildSummit.Game.Ads
             _bannerWanted = visible;
             if (_banner == null || !_bannerLoaded) return;
             if (visible) _banner.Show(); else _banner.Hide();
+            BannerChanged?.Invoke();
         }
 
         // ------------------------------------------------------------------ interstitial
