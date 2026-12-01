@@ -330,6 +330,33 @@ namespace WildSummit.Tests.PlayMode
             Assert.IsFalse(_gc.IntroPlaying, "no intro after a checkpoint retry");
         }
 
+        /// <summary>
+        /// KI-014 regression: on a phone the keyboard device is created by the first Back press, and that press's down and
+        /// up arrive in the same update as the device. The first press must still open the pause menu.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AndroidBack_FirstPressOnNewKeyboardDevice_OpensPause()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            Time.timeScale = 1f;
+            Assert.IsFalse(_gc.IsPaused);
+            var kb = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>("AndroidBackTestKeyboard");
+            try
+            {
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Escape));
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+                yield return null; yield return null; yield return null;
+                Assert.IsTrue(_gc.IsPaused, "first Back press on a brand-new keyboard device opens pause");
+                Assert.IsTrue(_gc.Overlays.PauseOpen);
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Escape));
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+                yield return null; yield return null; yield return null;
+                Assert.IsFalse(_gc.IsPaused, "second press resumes (one toggle per press)");
+            }
+            finally { UnityEngine.InputSystem.InputSystem.RemoveDevice(kb); }
+        }
+
         // ------------------------------------------------------------------ route guide line + selection ring (D-62)
         [UnityTest]
         public IEnumerator PathLine_ShowsStretchAhead_FollowsProgress_RespectsGuideSetting()

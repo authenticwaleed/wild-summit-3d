@@ -21,6 +21,12 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## M1 step 17 — small fixes (2026-12-01)
+- **KI-014 fixed:** the first Android Back press now opens pause (event-stream detection); regression test added; verified on the emulator.
+- **KI-024 partly fixed:** quick slots moved to a 2×2 grid above the stick, so they no longer cover Rowan; camera distance waits for phone feedback.
+- **KI-007 traced:** INTERNET comes from Unity's Auto rule matching debug-link and configuration types; no network calls. Kept for ads; Data safety noted.
+- **Death traps:** none in L1–3, as agreed; the telegraphed rockfall is planned for WS004 (D-60).
+
 ## M1 step 16 — Level 3 lengthened (layout v2): moss gorge + panorama (2026-12-01)
 - **Done (D-63):** waterfall gorge with three moss walls (4 / 7 / 10 m); bare vs stepped lines plus the dry token route; animated waterfalls; a valley vista and a panoramic outro before the results.
 - **All three levels are now lengthened** (bot 1:06 / 1:22 / 1:02 vs 0:23 / 0:34 / 0:22). Human timing is pending a phone playtest (KI-012).

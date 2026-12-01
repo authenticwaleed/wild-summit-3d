@@ -213,6 +213,19 @@ Found and fixed while building: the third-ledge reach volume started 3 m past th
 
 **Emulator (debug APK 78.4 MB):** autoplay L1→L3 **PASS**, 0 exceptions, 0 Unity errors: WS001 1:06, WS002 1:22, **WS003 1:02** (was 0:22). Screenshots: climb arrows, CP1 saved, gap prompt, dry face, waterfall, wall 3, and the letterboxed panorama over the valley before the results.
 
+## Small fixes (2026-12-01)
+**Automated:** PlayMode new test `AndroidBack_FirstPressOnNewKeyboardDevice_OpensPause` (adds a fresh keyboard device and queues press + release in one update: the first press must pause, the second resumes). Pause + UI tests re-run: pass. Full suites in the commit run below.
+
+**Emulator (debug APK):**
+
+| Check | Before | After |
+|---|---|---|
+| First Back press after a fresh launch (in a level) | Nothing; the 2nd press opened pause (KI-014) | **Pause opens on the 1st press**; logcat `[WS-INPUT]` shows the device's first events, then down → pause |
+| Quick slots in third person | Bottom-centre bar over Rowan's legs | 2×2 grid top-left above the stick; Rowan clear in the centre |
+| Autoplay L1→L3 | PASS | **PASS**, 0 exceptions, 0 Unity errors (1:06 / 1:23 / 1:02) |
+
+**KI-007 trace:** see KNOWN_ISSUES (engine "Auto" rule matched debug-link and configuration types; no network calls).
+
 ## Not yet run
 - **Human playthroughs (M1-36, 5× L1→L3) on a physical phone: BLOCKED (no physical device, KI-001).** Emulator tests above are done.
 - Batch-mode reruns of the M1 suites: the interactive Editor stayed open for MCP work (one Editor per project), so M1 suites ran through the Editor's test runner. The batch command (`tools/run_unity_tests.sh`) was verified in M0.

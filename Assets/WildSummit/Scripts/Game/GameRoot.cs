@@ -76,6 +76,7 @@ namespace WildSummit.Game
             Clock = new GameClock();
             Input = new InputHub();
             Keyboard = new KeyboardMouseSource();
+            BackButton.Initialize();   // event-based Android Back (KI-014)
             Input.Add(Keyboard);
             Flow = new SceneFlow();
             Flow.LevelSceneFailed += _ => { PendingSession = null; ReturnToMenu(); };   // never hang on the loading screen
