@@ -121,7 +121,7 @@ The target audience (children under 13) is set in **App content > Target audienc
 | Email | `[support email]` | **Yes.** Shown publicly. Use an address made for the game, not a private one. Parents will use it for privacy questions, so check it often. |
 | Website | `[website]` | Recommended, and **needed for AdMob app-ads.txt** (see checklist). Must be the same domain where `app-ads.txt` is hosted. |
 | Phone | leave empty, or `[support phone]` | Optional. (If you declare yourself a *trader*, Google may show a phone number and address anyway. See the checklist.) |
-| Privacy policy URL | `[privacy policy URL]` | **Yes**, for every app. Set in App content. For a children's game the policy must explain children's privacy (see `PRIVACY_POLICY.md` section 7). The same URL must open from the game's main menu **Privacy policy** button. |
+| Privacy policy URL | https://havenclubstudio.blogspot.com/2026/12/wild-summit-3d-privacy-policy-effective.html | **Yes**, for every app. Set in App content. For a children's game the policy must explain children's privacy (see `PRIVACY_POLICY.md` section 7). The same URL must open from the game's main menu **Privacy policy** button. |
 
 ---
 

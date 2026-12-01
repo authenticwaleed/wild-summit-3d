@@ -21,6 +21,7 @@ Runs via the MCP test runner in the open 6000.3.29f1 Editor; device runs on the 
 | `ws_autoplay stats` | Emulator render counters | see table | ProfilerRecorder averages over 30 frames at each checkpoint |
 | `ws_autoplay 1` | Emulator, optimised build | **PASS** | Robot playthrough of all five levels: WS001 1:06, WS002 1:25, WS003 1:07, WS004 and WS005 done, falls 0, hp 100 (same as before the optimisation) |
 | Release .aab | `Wild Summit/Build/Android Release AAB (signed)` | **Succeeded**, `jarsigner -verify` OK | 0.5.0 (1), target API 36, 80.7 MB; combiner ran on every scene; bundle manifest has no `AD_ID` / `ACCESS_ADSERVICES_*` |
+| Privacy link (release .aab, 22:32) | bundletool `build-apks --connected-device` + `install-apks` on the emulator, tap main menu **Privacy policy** | **PASS** | The grown-up check appears (7 × 6); the right answer sends `android.intent.action.VIEW` with the Blogger policy URL to Chrome. The page itself returns HTTP 200 publicly |
 
 ### Device render counters at each level start (CP0), baseline → optimised (D-75)
 

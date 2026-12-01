@@ -1,4 +1,6 @@
-> **DRAFT - NOT YET PUBLISHED.**
+> **PUBLISHED 2026-12-01** at https://havenclubstudio.blogspot.com/2026/12/wild-summit-3d-privacy-policy-effective.html (the Blogger copy was made from `privacy_policy_blogger.html`). Keep this file and the page in sync.
+>
+> **Original draft notes:**
 > The owner must review this text (ideally with a legal adviser who knows children's privacy law, such as COPPA and the GDPR), fill in every `[placeholder]`, and check that every statement matches the final build. Then host it at a **public URL** on a normal web page that anyone can open without signing in (not a PDF download and not a private document). Put that same URL in Play Console (App content > Privacy policy) and in the game build, so the main menu **Privacy policy** button opens it. Delete this grey box before publishing.
 >
 > Things to check before publishing:
@@ -208,5 +210,5 @@ Parents, guardians and players can contact us with any question about this polic
 [developer name]
 Email: [support email]
 Website: [website]
-Privacy policy: [privacy policy URL]
+Privacy policy: https://havenclubstudio.blogspot.com/2026/12/wild-summit-3d-privacy-policy-effective.html
 [postal address, if you must show one, for example if you declare trader status on Google Play]
