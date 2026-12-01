@@ -235,6 +235,16 @@ P0 scope mapping (master §4: "first-person movement, climbing, touch controls, 
 
 **Gate M2:** approved visual direction · documented tester feedback (5 unguided completions) · all suites green · no blockers.
 
+### ENG — Player engagement track (owner growth plan, 2026-12-01; free and in-house only, no third-party code)
+- [x] **ENG-1** Earned stars per level: finished / no setbacks / discovery; saved best; results reveal; level map + chapter totals (D-67)
+- [x] **ENG-2** Phone vibration for game events with a Settings switch (D-68)
+- [ ] **ENG-3** Daily Climb: one existing level per day with a twist, seeded by the date (offline)
+- [ ] **ENG-4** Expedition journal: story notes, discoveries, region progress
+- [ ] **ENG-5** Photo mode at summits with the phone's own share menu
+- [ ] **ENG-6** Own "Rate us" button with a plain Play Store link (no Google review package, owner rule)
+- [ ] **ENG-7** Slow motion on near misses; best-run ghost on replays
+- [ ] **ENG-8** Trailer and store screenshots recorded from the game (after real art)
+
 ### ADS — Advertising track (owner requirement D-37; spec `Docs/MONETIZATION_GUIDE.md`)
 
 Rules: ads only through the centralized AdManager; never during active gameplay, cutscenes or loading; free checkpoint retry always stays; every level beatable without ads; ad-assisted runs excluded from best times (D-39); no coins/shop/cosmetics/rope (D-40); offline play is never blocked.

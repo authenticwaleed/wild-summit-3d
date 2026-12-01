@@ -35,6 +35,7 @@ namespace WildSummit.Core.Data
         public bool tokenFound;
         public float elapsedSeconds;
         public int falls;
+        public int hits;             // hazard hits this run (rockfall); counts against the no-setbacks star (D-67)
         public bool assistUsed;
         public bool adAssisted;
     }
@@ -60,6 +61,7 @@ namespace WildSummit.Core.Data
         public float bestTimeAssist = -1f;
         public int bestFalls = -1;
         public int completions;
+        public int bestStars = -1;   // D-67: best earned stars (1-3); -1/0 = saved before stars existed (derived on read)
     }
 
     [Serializable]

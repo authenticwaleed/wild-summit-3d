@@ -21,6 +21,19 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## Engagement step 1 — earned stars and phone vibration (2026-12-01)
+- **Done (D-67):** up to three stars per level: finished / no setbacks (no fails, damaging falls or hazard hits) / discovery.
+  - Best stars are saved per level; old saves derive theirs.
+  - Results: the stars pop in one by one with rising chimes; missed stars stay dim.
+  - Level map: stars per level and per-chapter totals.
+- **Done (D-68):** phone vibration for grabs, landings, pickups, objectives, checkpoints, trap warnings, collapse, rock hits, fails, level complete and stars, with a Settings → Vibration switch.
+  - In-house: Android's vibrator service, a fallback for Android 7.1, Unity's built-in buzz as the last resort. Only new permission: `VIBRATE` (no prompt).
+- **Verified:**
+  - EditMode 65/65 (6 new); PlayMode full suite 48/48 (+2 explicit; new stars test, level-map stars UI test, vibration checks in the rockfall tests); validator 0.
+  - Emulator autoplay L1→L4 PASS with 0 exceptions. Android's vibration log shows 102 vibrations from the game (amplitude control on).
+  - Screenshots of the results stars, level map and Settings.
+- **Next:** owner phone test (feel of the vibration, stars), then Level 5 or the next engagement items (ENG-3…).
+
 ## M1 step 19 — Level 4 River Bend (2026-12-01)
 - **Done (D-66, owner go-ahead; rockfall hits 35 health):** moss shelf → rocky descent → food → cliff path with a 3-zone rockfall stretch and 2 alcoves → beach (CP1) → 7 stepping stones + gravel bar across the river bend (two sprint jumps; falling in = swept away) → supply-crate islet (optional) → river landing (CP2) → exit. No route guide line (D-65).
 - **New systems:** `RockfallHazard` (seeded cycle, shadow, pebble trickle, falling rocks, dust, crash sound, 35 damage once per cycle, named fatal cause); generator `rockfall` element; soft-spot texture, shadow and dust materials; `sfx_trap_rockfall`.

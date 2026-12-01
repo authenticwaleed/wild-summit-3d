@@ -83,6 +83,29 @@ namespace WildSummit.Game
             if (!_failed) yield return Next("WS004");
             if (!_failed) yield return Level("WS004", RouteWS004());
             Debug.Log(_failed ? $"{Tag} RESULT FAIL" : $"{Tag} RESULT PASS | {string.Join(" | ", _summary)}");
+            if (!_failed) yield return Showcase();
+        }
+
+        /// <summary>After a passing run: back to the menu, show the level map (earned stars) and Settings, for screenshots.</summary>
+        private IEnumerator Showcase()
+        {
+            yield return new WaitForSecondsRealtime(2.5f);   // results of the last level stay visible (star reveal)
+            _gc.Overlays.HideResults();
+            _root.ReturnToMenu();
+            MainMenuController menu = null;
+            float end = Time.realtimeSinceStartup + 30f;
+            while (menu == null && Time.realtimeSinceStartup < end) { menu = FindAnyObjectByType<MainMenuController>(); yield return null; }
+            if (menu == null) yield break;
+            yield return new WaitForSecondsRealtime(2f);
+            menu.ShowLevelSelect();
+            Debug.Log($"{Tag} SHOWCASE levels");
+            yield return new WaitForSecondsRealtime(3f);
+            menu.CloseAll();
+            menu.ShowSettings();
+            Debug.Log($"{Tag} SHOWCASE settings");
+            yield return new WaitForSecondsRealtime(3f);
+            menu.CloseAll();
+            Debug.Log($"{Tag} SHOWCASE done");
         }
 
         // ------------------------------------------------------------------ routes (mirror RouteBotTests)

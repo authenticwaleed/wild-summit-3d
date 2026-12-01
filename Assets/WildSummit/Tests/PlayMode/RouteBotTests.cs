@@ -1128,6 +1128,9 @@ namespace WildSummit.Tests.PlayMode
             EnsureRunning();
             var a = Rock("rockfall_a");
             var b = Rock("rockfall_b");
+            int warnBuzz = 0, hitBuzz = 0;
+            Action<HapticKind> hk = k => { if (k == HapticKind.Warning) warnBuzz++; if (k == HapticKind.Hit) hitBuzz++; };
+            Haptics.Pulsed += hk;
             Motor.Teleport(new Vector3(-2f, 0.05f, 29f), 0f);              // standing in stretch A
             for (int i = 0; i < 4; i++) yield return null;
             float hp0 = Motor.Vitals.Health;
@@ -1154,6 +1157,10 @@ namespace WildSummit.Tests.PlayMode
             yield return null; yield return null;
             Assert.AreEqual(hp0 - 35f, Motor.Vitals.Health, 0.01f, "one rock hit costs 35 health (D-66)");
             Assert.IsFalse(_gc.Level.Failed, "a hit is heavy damage, not instant death");
+            Assert.AreEqual(1, _gc.Level.Hits, "the hit counts as a setback (no-setbacks star, D-67)");
+            Haptics.Pulsed -= hk;
+            Assert.Greater(warnBuzz, 0, "the rockfall warning vibrates (D-68)");
+            Assert.AreEqual(1, hitBuzz, "the rock hit vibrates once");
 
             // cover: in the alcove beside stretch B, both A and B drop rocks again without touching Rowan
             Motor.Teleport(new Vector3(-5.6f, 0.05f, 33.5f), 270f);
@@ -1179,6 +1186,9 @@ namespace WildSummit.Tests.PlayMode
             EnsureRunning();
             string cause = null;
             _gc.Level.FailedWithCause += c => cause = c;
+            int failBuzz = 0;
+            Action<HapticKind> fk = k => { if (k == HapticKind.Fail) failBuzz++; };
+            Haptics.Pulsed += fk;
             Motor.Vitals.Damage(70f);                                      // 30 left: the next hit is fatal
             var c3 = Rock("rockfall_c");
             Motor.Teleport(new Vector3(-2f, 0.05f, 47f), 0f);
@@ -1186,6 +1196,8 @@ namespace WildSummit.Tests.PlayMode
             while (Time.time < end && !_gc.Level.Failed) yield return null;
             Assert.IsTrue(_gc.Level.Failed, "a fatal rock hit fails the level");
             Assert.AreEqual("fail.rockfall", cause, "the fail screen names the rockfall");
+            Haptics.Pulsed -= fk;
+            Assert.AreEqual(1, failBuzz, "failing vibrates once (D-68)");
             yield return new WaitForSecondsRealtime(1.2f);
             _gc.Overlays.OnFailRetry?.Invoke();
             yield return new WaitForSecondsRealtime(0.6f);
@@ -1352,6 +1364,54 @@ namespace WildSummit.Tests.PlayMode
             _root.Input.Suspended = false;
             yield return new WaitForSecondsRealtime(0.6f);
             Assert.AreEqual(WildSummit.Hazards.HazardPhase.Idle, surge.Phase, "surge cycle reset on respawn");
+        }
+
+        /// <summary>
+        /// D-67/D-68: finishing earns stars (finished + no setbacks; the discovery is missed here), they pop in one by one with
+        /// a chime and a vibration per earned star, and the best count is saved for the level map.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Stars_FinishWithoutDiscovery_TwoStars_RevealWithVibration_Saved()
+        {
+            int starBuzz = 0, successBuzz = 0, objectiveBuzz = 0;
+            Action<HapticKind> h = k =>
+            {
+                if (k == HapticKind.Star) starBuzz++;
+                if (k == HapticKind.Success) successBuzz++;
+                if (k == HapticKind.Checkpoint) objectiveBuzz++;
+            };
+            Haptics.Pulsed += h;
+            yield return StartLevel("WS003");
+            EnsureRunning();
+            Time.timeScale = 1f;
+            foreach (var p in new[] { new Vector3(0f, 7.05f, 35.5f), new Vector3(0f, 14.05f, 57f), new Vector3(0f, 25.25f, 90f) })
+            {
+                Motor.Teleport(p, 0f);
+                for (int i = 0; i < 8; i++) yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(_gc.Level.Objectives.AllComplete);
+            Assert.GreaterOrEqual(objectiveBuzz, 3, "each objective vibrates");
+            Motor.Teleport(new Vector3(0f, 25.25f, 144.8f), 0f);
+            for (int i = 0; i < 4; i++) yield return null;
+            yield return MoveTo(0f, 25.2f, 146.8f, timeout: 6f);
+            float end = Time.realtimeSinceStartup + 5f;
+            while (Time.realtimeSinceStartup < end && !_gc.Overlays.ResultsOpen) yield return null;
+            Assert.IsTrue(_gc.Overlays.ResultsOpen, "results shown");
+            var s = _gc.Level.LastStars;
+            Assert.IsTrue(s.Finished, "finished");
+            Assert.IsTrue(s.NoSetbacks, "no falls, no hits");
+            Assert.IsFalse(s.Discovery, "the dry route was not taken");
+            Assert.AreEqual(1, successBuzz, "level complete vibrates");
+            end = Time.realtimeSinceStartup + 4f;
+            while (Time.realtimeSinceStartup < end && _gc.Overlays.StarsRevealed < 3) yield return null;
+            yield return new WaitForSecondsRealtime(0.4f);
+            Haptics.Pulsed -= h;
+            Assert.AreEqual(3, _gc.Overlays.StarsRevealed, "all three stars revealed");
+            Assert.AreEqual(2, starBuzz, "one chime + vibration per earned star");
+            Assert.AreEqual(WildSummit.UI.UiPalette.Gold, _gc.Overlays.ResultStar(1).color, "no-setbacks star earned");
+            Assert.AreEqual(WildSummit.UI.StarReveal.Dim, _gc.Overlays.ResultStar(2).color, "missed discovery star stays dim");
+            Assert.Greater(_gc.Overlays.ResultStar(1).transform.localScale.x, 0.95f, "earned star settled at full size");
+            Assert.AreEqual(2, _root.Progression.StarsFor("WS003", "WS003.OPT"), "best stars saved for the level map");
         }
 
         /// <summary>Owner request (D-63): panoramic camera pan at the lookout before the results screen.</summary>

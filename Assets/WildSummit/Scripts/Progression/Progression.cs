@@ -113,11 +113,13 @@ namespace WildSummit.Progression
         public bool AssistUsed;
         public bool AdAssisted;   // D-39: ad-assisted runs never set best times
         public bool IsReplay;
+        public int Stars;         // D-67: stars earned this run (0 = not evaluated)
     }
 
     public struct CompletionResult
     {
         public bool NewBestTime;
+        public bool NewBestStars;        // D-67: more stars than this level ever had
         public string UnlockedLevelId;   // null if nothing new unlocked
         public bool FirstCompletion;
     }
@@ -156,6 +158,18 @@ namespace WildSummit.Progression
             return r;
         }
 
+        /// <summary>
+        /// Best stars for a level (0 = never completed). Saves from before stars existed (D-67) have no star record:
+        /// derive it from what they do store (finished, best falls, the level's discovery token).
+        /// </summary>
+        public int StarsFor(string levelId, string discoveryTokenId)
+        {
+            _records.TryGetValue(levelId, out var r);
+            if (r != null && r.bestStars > 0) return Math.Min(3, r.bestStars);
+            if (!_completed.Contains(levelId) && (r == null || r.completions <= 0)) return 0;
+            return 1 + (r != null && r.bestFalls == 0 ? 1 : 0) + (HasToken(discoveryTokenId) ? 1 : 0);
+        }
+
         public CompletionResult Complete(LevelCompletion c)
         {
             var result = new CompletionResult();
@@ -172,6 +186,11 @@ namespace WildSummit.Progression
                 }
                 else if (rec.bestTimeNormal < 0 || c.Seconds < rec.bestTimeNormal) { rec.bestTimeNormal = c.Seconds; result.NewBestTime = true; }
                 if (rec.bestFalls < 0 || c.Falls < rec.bestFalls) rec.bestFalls = c.Falls;
+                if (c.Stars > 0 && c.Stars > rec.bestStars)
+                {
+                    result.NewBestStars = rec.bestStars > 0;   // improved on an earlier star record (not on a first finish)
+                    rec.bestStars = Math.Min(3, c.Stars);
+                }
             }
 
             if (c.IsReplay) return result; // isolated: records only

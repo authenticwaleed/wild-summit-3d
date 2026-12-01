@@ -60,6 +60,7 @@ namespace WildSummit.EditorTools.Audio
             set.grab = Many("sfx_grab_"); set.stepSand = Many("sfx_step_sand_"); set.stepGrass = Many("sfx_step_grass_"); set.stepRock = Many("sfx_step_rock_");
             set.pickup = C("sfx_pickup"); set.checkpoint = C("sfx_checkpoint"); set.complete = C("sfx_complete"); set.uiClick = C("sfx_ui_click");
             set.trapCreak = C("sfx_trap_creak"); set.trapRumble = C("sfx_trap_rumble"); set.trapRockfall = C("sfx_trap_rockfall");
+            set.stars = new[] { C("sfx_star_1"), C("sfx_star_2"), C("sfx_star_3") };
             EditorUtility.SetDirty(set);
 
             var db = AssetDatabase.LoadAssetAtPath<GameDatabase>(ContentBootstrap.DatabasePath);

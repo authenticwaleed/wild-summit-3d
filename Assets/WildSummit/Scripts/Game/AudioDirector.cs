@@ -139,6 +139,8 @@ namespace WildSummit.Game
         public void PlayTrapCreak() => Play(_set != null ? _set.trapCreak : null, 0.9f, 0.03f);
         public void PlayTrapRumble() => Play(_set != null ? _set.trapRumble : null, 0.9f, 0f);
         public void PlayTrapRockfall() => Play(_set != null ? _set.trapRockfall : null, 1f, 0.05f);
+        /// <summary>Results star chime, rising per star (D-67).</summary>
+        public void PlayStar(int index) => Play(_set != null && _set.stars != null && _set.stars.Length > 0 ? _set.stars[Mathf.Clamp(index, 0, _set.stars.Length - 1)] : null, 0.85f, 0f);
         private void OnUiClick() => Play(_set != null ? _set.uiClick : null, 0.5f, 0.03f);
         private void OnJumped() => Play(_set.jump, 0.55f, 0.06f);
         private void OnGrabbed() => PlayRandom(_set.grab, 0.75f);

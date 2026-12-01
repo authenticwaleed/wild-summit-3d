@@ -48,6 +48,31 @@ namespace WildSummit.Tests.PlayMode
             Object.Destroy(view.Canvas.gameObject);
         }
 
+        /// <summary>D-67: completed levels show three stars (gold = earned) and chapter headers show the star total.</summary>
+        [UnityTest]
+        public IEnumerator LevelPicker_ShowsEarnedStarsPerLevel_AndChapterTotals()
+        {
+            var view = MainMenuView.Build(k => k);
+            view.SetLevelTiles(new[]
+            {
+                new LevelTile { Id = "WS002", Number = 2, Name = "Fern Trail", Unlocked = true, Completed = true, Stars = 2, Chapter = "Lost Jungle", Accent = Color.green },
+                new LevelTile { Id = "WS003", Number = 3, Name = "Moss Steps", Unlocked = true, Completed = true, Stars = 3, Chapter = "Lost Jungle", Accent = Color.green },
+                new LevelTile { Id = "WS004", Number = 4, Name = "River Bend", Unlocked = true, Chapter = "Lost Jungle", Accent = Color.green },
+            });
+            view.Canvas.transform.Find("LevelSelect").gameObject.SetActive(true);
+            yield return null;
+            var list = view.Canvas.transform.Find("LevelSelect/Card/Col/Viewport/List");
+            var total = list.GetChild(0).Find("ChapterStars/Total").GetComponent<TMPro.TextMeshProUGUI>();
+            Assert.AreEqual("5 / 9", total.text, "chapter star total (2 + 3 of 3 levels)");
+            var ws2 = list.Find("WS002/Stars");
+            Assert.IsNotNull(ws2, "completed level shows its stars");
+            Assert.AreEqual(3, ws2.childCount);
+            Assert.AreEqual(UiPalette.Gold, ws2.GetChild(1).GetComponent<UnityEngine.UI.Image>().color, "second star earned");
+            Assert.AreEqual(StarReveal.Dim, ws2.GetChild(2).GetComponent<UnityEngine.UI.Image>().color, "third star still to win");
+            Assert.IsNull(list.Find("WS004/Stars"), "an unfinished level shows no stars");
+            Object.Destroy(view.Canvas.gameObject);
+        }
+
         [UnityTest]
         public IEnumerator Hud_SlotWithIcon_ShowsIconAndCount_EmptySlotHidesBoth()
         {

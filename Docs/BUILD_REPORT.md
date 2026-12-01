@@ -2,6 +2,9 @@
 
 Status: IN PROGRESS · Last updated 2026-11-30 (M1)
 
+## Stars + vibration build (2026-12-01)
+Debug APK: Succeeded, 0 errors / 0 warnings (78.5 MB). Permissions (aapt): INTERNET (traced in KI-007) and **VIBRATE** (new; normal permission, no runtime prompt, no data collected; add to the data-safety notes at release). Emulator autoplay L1→L4 PASS.
+
 ## Level 4 build (2026-12-01)
 Debug APK: Succeeded, 0 errors / 0 warnings (78.4 MB). Build scenes now include `WS004_RiverBend`. Emulator autoplay L1→L4 PASS; trap demo PASS.
 

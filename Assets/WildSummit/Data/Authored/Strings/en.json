@@ -659,6 +659,30 @@
     {
       "key": "note.WS004.crate.body",
       "value": "An expedition crate, washed up on the rocks. Inside: a dry river map with the landing marked, and a note: \"Keep to the stones. The current never sleeps.\""
+    },
+    {
+      "key": "ui.settings.vibration",
+      "value": "Vibration"
+    },
+    {
+      "key": "ui.results.star_finish",
+      "value": "Finished"
+    },
+    {
+      "key": "ui.results.star_clean",
+      "value": "No setbacks"
+    },
+    {
+      "key": "ui.results.star_discovery",
+      "value": "Discovery"
+    },
+    {
+      "key": "ui.results.best_stars",
+      "value": "New star record!"
+    },
+    {
+      "key": "ui.results.best_records",
+      "value": "New best time and star record!"
     }
   ]
 }

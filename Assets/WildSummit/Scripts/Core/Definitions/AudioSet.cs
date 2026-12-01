@@ -30,6 +30,7 @@ namespace WildSummit.Core.Definitions
         public AudioClip trapCreak;
         public AudioClip trapRumble;
         public AudioClip trapRockfall;   // rocks crashing onto the path (D-60)
+        public AudioClip[] stars;        // results star chimes, one per star, rising (D-67)
         public AudioClip uiClick;
     }
 }

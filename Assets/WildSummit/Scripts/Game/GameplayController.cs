@@ -55,6 +55,7 @@ namespace WildSummit.Game
 
         private void OnDestroy()
         {
+            HapticsBinding.Unbind();
             _level?.Dispose();
             if (_root == null) return;
             _root.Flow.LevelSceneLoaded -= OnLevelLoaded;
@@ -92,6 +93,7 @@ namespace WildSummit.Game
             _rig.Attach(armsGo, body);
             _rig.SetThirdPerson(_root.Settings.thirdPerson, instant: true);
             _root.Audio?.Bind(_motor);
+            HapticsBinding.Bind(_motor);   // D-68
         }
 
         private void BuildUi()
@@ -110,6 +112,7 @@ namespace WildSummit.Game
             _ov.OnNext = () => { _ov.HideResults(); if (_nextLevel != null) _root.PlayFromSelect(_nextLevel); };
             _ov.OnResultsMenu = QuitToMenu;
             _ov.OnToggleMute = () => { _root.ToggleMute(); _ov.SetMuted(_root.Muted); };
+            _ov.OnStarRevealed = i => { _root.Audio?.PlayStar(i); Haptics.Play(HapticKind.Star); };   // D-67/D-68
             _hud.OnMap = OpenMap;
             _hud.OnToggleView = ToggleView;
             _ov.SetFade(1f, _root.L("game.title"));
@@ -282,7 +285,7 @@ namespace WildSummit.Game
             _root.ReturnToMenu();
         }
 
-        public void ShowResults(string time, string falls, string token, bool newBest, string nextLevel, string note)
+        public void ShowResults(string time, string falls, string token, bool newBest, string nextLevel, string note, LevelStars stars = default, bool newBestStars = false)
         {
             _nextLevel = nextLevel;
             var outro = _level != null ? _level.PendingOutro : null;
@@ -292,12 +295,12 @@ namespace WildSummit.Game
                 StartCoroutine(PlayOutroThenResults(outro, () =>
                 {
                     _root.State.Set(GameState.LevelComplete);
-                    _ov.ShowResults(time, falls, token, newBest, nextLevel != null, note);
+                    _ov.ShowResults(time, falls, token, newBest, nextLevel != null, note, stars, newBestStars);
                 }));
                 return;
             }
             _root.State.Set(GameState.LevelComplete);
-            _ov.ShowResults(time, falls, token, newBest, nextLevel != null, note);
+            _ov.ShowResults(time, falls, token, newBest, nextLevel != null, note, stars, newBestStars);
         }
 
         private IEnumerator PlayOutroThenResults(WildSummit.Game.Level.LevelIntro outro, Action showResults)
