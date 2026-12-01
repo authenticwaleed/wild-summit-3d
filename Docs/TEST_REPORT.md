@@ -226,6 +226,13 @@ Found and fixed while building: the third-ledge reach volume started 3 m past th
 
 **KI-007 trace:** see KNOWN_ISSUES (engine "Auto" rule matched debug-link and configuration types; no network calls).
 
+## Ads and release build (D-71/D-72, 2026-12-01)
+**Automated:** EditMode **75/75** (job 1807c90d; 5 new `AdsTests`: pacing, launch grace, 3 per 10 min, no interstitial after a rewarded ad, disabled config, `.env` parsing, repo holds only test ids). PlayMode full suite **55 passed, 2 skipped, 0 failed** (job 8b84f656), including `Ads_FailCard_RewardedRevive_FullHealth_AdAssisted_BannersOnlyOffGameplay` and `Ads_Daily_NoReviveOffer`. After the banner-refresh fix: the 4 ad-related tests re-run **4/4** (job e6180fb4).
+
+**Release build:** `WildSummit-0.5.0-1.aab` Succeeded, 0 errors; `jarsigner -verify` → "jar verified" (upload key). The debug APK of the same code: `aapt` shows com.wildsummit.game, versionName 0.5.0, versionCode 1, targetSdk 36; permissions INTERNET, ACCESS_NETWORK_STATE, VIBRATE, AD_ID, ACCESS_ADSERVICES_AD_ID/ATTRIBUTION/TOPICS, WAKE_LOCK, FOREGROUND_SERVICE (WorkManager inside the ads SDK; no foreground-service type). `zipalign -c -P 16` PASS.
+
+**Emulator:** autoplay L1→L5 PASS with the ads SDK, 0 exceptions. A normal launch shows UMP (gdprApplies=0 here), SDK ready in about 1.5 s, and Google's "Test Ad" adaptive banner on the main menu, clear of the buttons. The ad smoke run hit a DNS outage in the emulator ("Unable to resolve host"): the game kept working with no errors, and banner, interstitial and rewarded loads failed gracefully and were scheduled for retry. That counts as offline evidence; a real-network interstitial view on the emulator is still to be repeated.
+
 ## Level 5 and Daily Climb (D-69/D-70, 2026-12-01)
 **Automated (MCP runner):** EditMode **70/70** (job 9300f712; 5 new Daily Climb tests). PlayMode full suite **53 passed, 2 skipped, 0 failed** (job 0d02c0a7). Content validator 0.
 

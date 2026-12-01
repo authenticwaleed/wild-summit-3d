@@ -2,6 +2,9 @@
 
 Status: IN PROGRESS · Last updated 2026-11-30 (M1)
 
+## First release build (2026-12-01)
+`Wild Summit/Build/Android Release AAB (signed)` → `Builds/Android/WildSummit-0.5.0-1.aab` (65.3 MB), Succeeded, 0 errors, 3 warnings: the plugin's iOS xcframework is not used on Android, and round and legacy icons are deprecated but kept for Android 7.1 devices. Signed with the owner's upload key from `.env`; keystore path and passwords are not saved to ProjectSettings. Ads: Google test ids (no AdMob keys in `.env` yet). Gradle templates (`Assets/Plugins/Android/mainTemplate.gradle`, `gradleTemplate.properties`, `settingsTemplate.gradle`) are created by the ads plugin and committed.
+
 ## Stars + vibration build (2026-12-01)
 Debug APK: Succeeded, 0 errors / 0 warnings (78.5 MB). Permissions (aapt): INTERNET (traced in KI-007) and **VIBRATE** (new; normal permission, no runtime prompt, no data collected; add to the data-safety notes at release). Emulator autoplay L1→L4 PASS.
 

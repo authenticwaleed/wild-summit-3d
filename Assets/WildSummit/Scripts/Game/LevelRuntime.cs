@@ -52,6 +52,7 @@ namespace WildSummit.Game
         private readonly List<RockfallHazard> _rockfalls = new List<RockfallHazard>();
         private string _deathCause;
         private int _hits;            // hazard hits this run (count against the no-setbacks star, D-67)
+        private bool _adAssisted;     // D-39: a rewarded revive was used this run (no best times; stars count only as finished)
         private bool _isDaily;        // D-69 Daily Climb run
         private DailyPick _daily;
         private int _dailyShownSecond = -1;   // set while a hazard applies damage, so a fatal hit names its cause
@@ -95,6 +96,7 @@ namespace WildSummit.Game
         public IReadOnlyList<RockfallHazard> Rockfalls => _rockfalls;
         public int Hits => _hits;
         public bool IsDaily => _isDaily;
+        public bool AdAssisted => _adAssisted;
         public DailyPick Daily => _daily;
         /// <summary>Whether the last finished Daily Climb met its twist (D-69).</summary>
         public bool LastDailySucceeded { get; private set; }
@@ -407,7 +409,11 @@ namespace WildSummit.Game
             _motor.SetIncapacitated(true);
             _root.Input.Suspended = true;
             FailedWithCause?.Invoke(causeKey);
-            _host.Fade(0.85f, 0.5f, () => _ov.ShowFail(L(causeKey)));
+            _host.Fade(0.85f, 0.5f, () =>
+            {
+                _ov.ShowFail(L(causeKey));
+                _ov.SetReviveAvailable(!_isDaily && _root.Ads != null && _root.Ads.RewardedReady);   // optional, never required (guide §5)
+            });
         }
 
         public void RetryFromCheckpoint(bool fromFail)
@@ -418,6 +424,15 @@ namespace WildSummit.Game
             if (_isDaily) { _elapsed = 0f; _falls = 0; _hits = 0; _dailyShownSecond = -1; UpdateObjectiveHud(); }   // a fresh attempt
             _failed = false;
             _host.Fade(0f, 0.4f, null);
+        }
+
+        /// <summary>Rewarded revive (D-39/D-71): back to the checkpoint with full health; the run is marked ad-assisted.</summary>
+        public void RetryFromCheckpointRevived()
+        {
+            if (_finished || _snapshot == null) return;
+            _adAssisted = true;
+            RetryFromCheckpoint(true);
+            _vitals.Restore(T.healthMax, T.staminaMax, _vitals.Energy, false);
         }
 
         // ------------------------------------------------------------------ interaction & items
@@ -515,8 +530,9 @@ namespace WildSummit.Game
             var result = _root.Progression.Complete(new LevelCompletion
             {
                 LevelId = _m.levelId, Seconds = _elapsed, Falls = _falls, AssistUsed = _root.Settings.assistMode, IsReplay = replay,
-                Stars = LastStars.Count,
+                Stars = LastStars.Count, AdAssisted = _adAssisted,
             });
+            _root.Ads?.NotifyLevelCompleted(Ids.LevelNumber(_m.levelId));
             string next = _m.definition != null && !string.IsNullOrEmpty(_m.definition.successor) ? _m.definition.successor : null;
             if (!replay)
             {

@@ -109,8 +109,14 @@ namespace WildSummit.Game
             _ov.OnQuit = () => _ov.Confirm(_root.L("ui.confirm.quit_level"), QuitToMenu);
             _ov.OnFailRetry = () => { _level?.RetryFromCheckpoint(true); _root.Input.Suspended = false; _root.State.Set(GameState.Playing); };
             _ov.OnFailQuit = QuitToMenu;
-            _ov.OnNext = () => { _ov.HideResults(); if (_nextLevel != null) _root.PlayFromSelect(_nextLevel); };
-            _ov.OnResultsMenu = QuitToMenu;
+            _ov.OnNext = () => { _ov.HideResults(); LeaveResults(() => { if (_nextLevel != null) _root.PlayFromSelect(_nextLevel); }); };
+            _ov.OnResultsMenu = () => { _ov.HideResults(); LeaveResults(QuitToMenu); };
+            _ov.OnFailRevive = () => _root.Ads?.ShowRewarded(earned =>
+            {
+                if (!earned || _level == null) return;   // reward only from the SDK callback (guide §5)
+                _level.RetryFromCheckpointRevived(); _root.Input.Suspended = false; _root.State.Set(GameState.Playing);
+            });
+            MainMenuController.WireAdSettings(_ov.Settings, _root);
             _ov.OnToggleMute = () => { _root.ToggleMute(); _ov.SetMuted(_root.Muted); };
             _ov.OnStarRevealed = i => { _root.Audio?.PlayStar(i); Haptics.Play(HapticKind.Star); };   // D-67/D-68
             _hud.OnMap = OpenMap;
@@ -295,12 +301,12 @@ namespace WildSummit.Game
                 StartCoroutine(PlayOutroThenResults(outro, () =>
                 {
                     _root.State.Set(GameState.LevelComplete);
-                    _ov.ShowResults(time, falls, token, newBest, nextLevel != null, note, stars, newBestStars);
+                    _ov.ShowResults(time, falls, token, newBest, nextLevel != null, note, stars, newBestStars); _root.Ads?.SetBannerVisible(true);
                 }));
                 return;
             }
             _root.State.Set(GameState.LevelComplete);
-            _ov.ShowResults(time, falls, token, newBest, nextLevel != null, note, stars, newBestStars);
+            _ov.ShowResults(time, falls, token, newBest, nextLevel != null, note, stars, newBestStars); _root.Ads?.SetBannerVisible(true);
         }
 
         private IEnumerator PlayOutroThenResults(WildSummit.Game.Level.LevelIntro outro, Action showResults)
@@ -324,6 +330,13 @@ namespace WildSummit.Game
                 _introPlaying = false;
             }
             if (_level == level && level != null && outro != null) showResults();   // not if the player left during the pan
+        }
+
+        /// <summary>Leaving the results screen is a natural break: an interstitial may show if one is due (guide §4).</summary>
+        private void LeaveResults(Action next)
+        {
+            _root.Ads?.SetBannerVisible(false);
+            if (_root.Ads != null) _root.Ads.TryShowInterstitial(next); else next?.Invoke();
         }
 
         /// <summary>Non-graphic fade using unscaled time so it works while paused.</summary>

@@ -138,7 +138,7 @@
     },
     {
       "key": "ui.results.campaign_end",
-      "value": "That's the end of the prototype levels."
+      "value": "You've finished every level in this version. More chapters are coming in updates!"
     },
     {
       "key": "ui.settings.title",
@@ -811,6 +811,22 @@
     {
       "key": "note.WS005.wreck.body",
       "value": "An old ranger supply cart, smashed when the main bridge came down. One logbook page is still readable: \"Main bridge closed. Use the service bridge and step lightly on the marked planks.\""
+    },
+    {
+      "key": "ads.revive",
+      "value": "Watch an ad: retry with full health"
+    },
+    {
+      "key": "ui.settings.ad_privacy",
+      "value": "Ad privacy choices"
+    },
+    {
+      "key": "ui.settings.open",
+      "value": "Open"
+    },
+    {
+      "key": "ui.menu.privacy_policy",
+      "value": "Privacy policy"
     }
   ]
 }

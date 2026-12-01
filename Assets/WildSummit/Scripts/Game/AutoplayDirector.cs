@@ -72,6 +72,7 @@ namespace WildSummit.Game
             _root.Keyboard.MouseEnabled = false;
             yield return new WaitForSecondsRealtime(1f);
             if (s_mode == "traps") { yield return TrapDemo(); yield break; }
+            if (s_mode == "ads") { yield return AdsSmoke(); yield break; }
             Debug.Log($"{Tag} main menu reached after {Time.realtimeSinceStartup - t0:0.0}s; starting New Expedition");
             _root.NewExpedition();
 
@@ -259,6 +260,42 @@ namespace WildSummit.Game
             yield return Expect(() => _gc.Level.Objectives.AllComplete, "three wet ledges");
             yield return MoveTo(0f, 25.2f, 100f);
             yield return MoveTo(0f, 25.2f, 146.6f);
+        }
+
+        // ------------------------------------------------------------------ ad smoke test: adb ... --es ws_autoplay ads (D-71)
+        /// <summary>Real test ads on a device: menu banner, hidden in a level, back on the menu, then one test interstitial.</summary>
+        private IEnumerator AdsSmoke()
+        {
+            var ads = _root.Ads;
+            float end = Time.realtimeSinceStartup + 30f;
+            while (ads != null && !ads.Ready && Time.realtimeSinceStartup < end) yield return null;
+            Debug.Log($"{Tag} ADS ready={ads != null && ads.Ready}");
+            yield return new WaitForSecondsRealtime(6f);
+            Debug.Log($"{Tag} ADSHOT menu1 bannerWanted={ads?.BannerWanted}");
+            yield return new WaitForSecondsRealtime(3f);
+            _root.StartLevel("WS001", LevelEntryMode.Replay);
+            end = Time.realtimeSinceStartup + 30f;
+            while (FindAnyObjectByType<GameplayController>() == null && Time.realtimeSinceStartup < end) yield return null;
+            yield return new WaitForSecondsRealtime(6f);
+            Debug.Log($"{Tag} ADSHOT level bannerWanted={ads?.BannerWanted}");
+            yield return new WaitForSecondsRealtime(3f);
+            _root.ReturnToMenu();
+            end = Time.realtimeSinceStartup + 30f;
+            while (FindAnyObjectByType<MainMenuController>() == null && Time.realtimeSinceStartup < end) yield return null;
+            yield return new WaitForSecondsRealtime(6f);
+            Debug.Log($"{Tag} ADSHOT menu2 bannerWanted={ads?.BannerWanted}");
+            yield return new WaitForSecondsRealtime(3f);
+            bool closed = false;
+            Debug.Log($"{Tag} ADS interstitialReady={ads != null && ads.InterstitialReady}");
+            ads?.DebugShowInterstitial(() => closed = true);
+            yield return new WaitForSecondsRealtime(4f);
+            Debug.Log($"{Tag} ADSHOT interstitial closed={closed}");
+            end = Time.realtimeSinceStartup + 40f;
+            while (!closed && Time.realtimeSinceStartup < end) yield return null;
+            Debug.Log($"{Tag} ADS interstitial closed={closed}");
+            yield return new WaitForSecondsRealtime(4f);
+            Debug.Log($"{Tag} ADSHOT menu3 bannerWanted={ads?.BannerWanted}");
+            Debug.Log(closed ? $"{Tag} RESULT PASS (ads smoke)" : $"{Tag} RESULT FAIL (ads smoke: interstitial never closed)");
         }
 
         // ------------------------------------------------------------------ trap demo: adb ... --es ws_autoplay traps

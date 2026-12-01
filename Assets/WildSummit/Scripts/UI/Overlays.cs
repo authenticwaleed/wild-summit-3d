@@ -24,8 +24,8 @@ namespace WildSummit.UI
         private GameObject _pause;
         public Action OnResume, OnRetry, OnPauseSettings, OnQuit;
         // fail
-        private GameObject _fail; private TextMeshProUGUI _failCause;
-        public Action OnFailRetry, OnFailQuit;
+        private GameObject _fail; private TextMeshProUGUI _failCause; private Button _failRevive;
+        public Action OnFailRetry, OnFailQuit, OnFailRevive;
         // results
         private GameObject _results; private TextMeshProUGUI _resTime, _resFalls, _resToken, _resBest, _resNote; private Button _resNext;
         public Action OnNext, OnResultsMenu;
@@ -78,6 +78,9 @@ namespace WildSummit.UI
             UiKit.Layout(UiKit.Title(col, "Title", L("ui.fail.title"), 56, UiPalette.HealthRed), 86);
             o._failCause = UiKit.Text(col, "Cause", "", 36, UiPalette.Cream); UiKit.Layout(o._failCause, 140);
             UiKit.Layout(UiKit.Button(col, "Retry", L("ui.fail.retry"), () => o.OnFailRetry?.Invoke(), new Vector2(720, 100), 40, null, ButtonStyle.Primary, th?.glyphFlag), 100);
+            o._failRevive = UiKit.Button(col, "Revive", L("ads.revive"), () => { o._failRevive.gameObject.SetActive(false); o.OnFailRevive?.Invoke(); }, new Vector2(720, 92), 34, null, ButtonStyle.Secondary, th?.glyphPlay);
+            UiKit.Layout(o._failRevive, 92);
+            o._failRevive.gameObject.SetActive(false);
             UiKit.Layout(UiKit.Button(col, "Quit", L("ui.fail.quit"), () => o.OnFailQuit?.Invoke(), new Vector2(720, 100), 38, null, ButtonStyle.Secondary, th?.glyphBack), 100);
             o._fail.SetActive(false);
 
@@ -210,6 +213,9 @@ namespace WildSummit.UI
 
         public void ShowPause(bool show) => _pause.SetActive(show);
         public void ShowFail(string cause) { _failCause.text = cause; _fail.SetActive(true); }
+        /// <summary>Optional rewarded revive on the fail card (only when an ad is loaded; hidden in daily runs).</summary>
+        public void SetReviveAvailable(bool available) { if (_failRevive != null) _failRevive.gameObject.SetActive(available); }
+        public bool ReviveVisible => _failRevive != null && _failRevive.gameObject.activeSelf;
         public void HideFail() => _fail.SetActive(false);
 
         public void ShowResults(string time, string falls, string token, bool newBest, bool hasNext, string note, LevelStars stars = default, bool newBestStars = false)
@@ -255,6 +261,10 @@ namespace WildSummit.UI
         private readonly List<Action> _refresh = new List<Action>();
         public Action<SettingsData> OnChanged;
         public Action OnClosed;
+        // ad privacy (UMP) and privacy policy link (D-71): rows show only when available
+        public Func<bool> PrivacyOptionsAvailable;
+        public Action OnPrivacyOptions;
+        private GameObject _privacyOptionsRow;
         public bool IsOpen => _root != null && _root.activeSelf;
 
         public static SettingsView Build(Transform canvas, Func<string, string> L)
@@ -279,12 +289,27 @@ namespace WildSummit.UI
             v.ToggleStepper(right, L("ui.settings.music"), d => d.musicOn, (d, x) => d.musicOn = x, d => d.musicVolume, (d, x) => d.musicVolume = x, L);
             v.ToggleStepper(right, L("ui.settings.sound"), d => d.soundOn, (d, x) => d.soundOn = x, d => d.sfxVolume, (d, x) => d.sfxVolume = x, L);
             v.Toggle(right, L("ui.settings.third_person"), d => d.thirdPerson, (d, x) => d.thirdPerson = x, L);
+            v._privacyOptionsRow = v.Action(right, L("ui.settings.ad_privacy"), L("ui.settings.open"), () => v.OnPrivacyOptions?.Invoke());
             UiKit.Layout(UiKit.Button(col, "Close", L("ui.close"), v.Close, new Vector2(500, 96), 40, null, ButtonStyle.Primary), 96);
             v._root.SetActive(false);
             return v;
         }
 
-        public void Open(SettingsData data) { _data = data; foreach (var r in _refresh) r(); _root.SetActive(true); _root.transform.SetAsLastSibling(); }
+        public void Open(SettingsData data)
+        {
+            _data = data; foreach (var r in _refresh) r();
+            if (_privacyOptionsRow != null) _privacyOptionsRow.SetActive(PrivacyOptionsAvailable != null && PrivacyOptionsAvailable());
+            _root.SetActive(true); _root.transform.SetAsLastSibling();
+        }
+
+        /// <summary>A row with a single action button (e.g. ad privacy choices).</summary>
+        private GameObject Action(RectTransform col, string label, string button, Action onClick)
+        {
+            var row = Row(col, label);
+            var b = UiKit.Button(row, "Action", button, () => onClick?.Invoke(), new Vector2(240, 70), 32);
+            UiKit.Place((RectTransform)b.transform, new Vector2(1, 0.5f), new Vector2(240, 70), new Vector2(-14, 0), new Vector2(1, 0.5f));
+            return row.gameObject;
+        }
         public void Close() { if (_root.activeSelf) { _root.SetActive(false); OnClosed?.Invoke(); } }
 
         private void Toggle(RectTransform col, string label, Func<SettingsData, bool> get, Action<SettingsData, bool> set, Func<string, string> L)
@@ -392,7 +417,8 @@ namespace WildSummit.UI
         private GameObject _daily;
         private TextMeshProUGUI _dDate, _dLevel, _dTwist, _dDesc, _dStreak, _dStatus;
         private Button _dPlay;
-        public Action OnDailyOpen, OnDailyPlay;
+        public Action OnDailyOpen, OnDailyPlay, OnPrivacyPolicy;
+        private Button _privacyPolicy;
         public bool DailyOpen => _daily != null && _daily.activeSelf;
         public DailyCardData LastDaily { get; private set; }
         public Action<string> OnLevelChosen;
@@ -494,12 +520,18 @@ namespace WildSummit.UI
             var cc = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(cc, 16, 40);
             UiKit.Layout(UiKit.Title(cc, "Title", L("ui.menu.credits"), 52, UiPalette.Gold), 76);
             UiKit.Layout(UiKit.Text(cc, "Body", L("ui.credits.body"), 38, UiPalette.Cream), 300);
+            v._privacyPolicy = UiKit.Button(cc, "PrivacyPolicy", L("ui.menu.privacy_policy"), () => v.OnPrivacyPolicy?.Invoke(), new Vector2(500, 84), 34, null, ButtonStyle.Secondary);
+            UiKit.Layout(v._privacyPolicy, 84);
+            v._privacyPolicy.gameObject.SetActive(false);
             UiKit.Layout(UiKit.Button(cc, "Back", L("ui.back"), () => v._credits.SetActive(false), new Vector2(500, 96), 38, null, ButtonStyle.Secondary, th?.glyphBack), 96);
             v._credits.SetActive(false);
             return v;
         }
 
         public bool AnyModalOpen => (_levels != null && _levels.activeSelf) || (_credits != null && _credits.activeSelf) || DailyOpen;
+
+        /// <summary>Shows the privacy policy link on the credits card once a public URL is configured (D-71).</summary>
+        public void SetPrivacyPolicyAvailable(bool available) { if (_privacyPolicy != null) _privacyPolicy.gameObject.SetActive(available); }
 
         /// <summary>Fills and opens the Daily Climb card (D-69).</summary>
         public void ShowDaily(DailyCardData d)

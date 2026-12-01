@@ -1,21 +1,26 @@
 # Release Checklist
 
-Status: NOT STARTED (skeleton created in M0) · Last updated 2026-11-30
+Status: **CLOSED TESTING PREPARED** (Chapter 1 early access, 5 levels) · Last updated 2026-12-01 (D-71)
 
-This file tracks the **release scope**: only content that is built **and VERIFIED**. The planned scope lives in `PLAN.md` (master §22: keep them distinct; never advertise missing chapters). Full release steps are PLAN M5-01…M5-08.
+This file tracks the **release scope**: only content that is built **and VERIFIED**. The planned scope lives in `PLAN.md` (master §22: keep them distinct; never advertise missing chapters). Full release steps are PLAN M5-01…M5-08. The owner's step-by-step Play Console guide is `Docs/release/PLAY_CONSOLE_CHECKLIST.md`.
 
-## Release scope (built + VERIFIED levels)
-| Range | Levels verified | Notes |
+## Release scope (built + bot-verified levels)
+| Range | Levels | Notes |
 |---|---|---|
-| WS001–WS100 | 0 / 100 | Nothing released |
+| WS001–WS005 | 5 / 100 (Chapter 1 early access) | Bot-verified in the editor and on the emulator; **human phone tests pending** (KI-001/KI-012). The store text says "early access, more chapters coming" and never claims 100 levels. |
 
-## Gates (fill with evidence at M5)
-- [ ] Owner inputs: final app ID, upload key (owner-held), Play Console, privacy-policy URL, support contact, target audience, content-rating answers (M5-01)
-- [ ] Current Google Play requirements re-verified from official sources, with date recorded (M5-02)
-- [ ] Trademark / patent / asset-license check by owner; no trademark claims until cleared (M5-02b)
-- [ ] Signed AAB: IL2CPP, ARM64, versionName 1.0.0, versionCode increment, page-size compliance, permissions reviewed (M5-03; KI-007)
-- [ ] Release preflight: every advertised level VERIFIED in LEVEL_QA (M5-04)
-- [ ] Store listing with real gameplay screenshots, data safety, content rating, ads declaration = **contains ads** + Data safety for the AdMob SDK (M5-05, AD-J)
-- [ ] Production AdMob IDs from the owner; preflight blocks demo IDs and test-device code (AD-I)
-- [ ] Closed testing per current rules with genuine testers (M5-06)
-- [ ] Owner's explicit publish authorization recorded (M5-08)
+## Gates
+- [x] **Package name** `com.wildsummit.game` (permanent), version 0.5.0 (code 1), company "Wild Summit". Evidence: `aapt dump badging` on the built APK.
+- [x] **Current Play requirements re-verified 2026-12-01:** target API 36 for new apps since 31 Aug 2026; new personal accounts need a closed test with 12+ testers opted in for 14 days before production. Sources are in PLAY_CONSOLE_CHECKLIST.
+- [x] **Target API 36**, ARM64, IL2CPP, 16 KB page alignment (`zipalign -c -P 16` PASS).
+- [x] **Upload key** created outside the repo (`../keys/wildsummit-upload.jks`, PKCS12, RSA 4096, valid ~27 years). Passwords only in the git-ignored `.env`. **Owner: back up the key file and `.env` now** (losing the upload key means a key reset request to Google).
+- [x] **Signed .aab build** (`Wild Summit/Build/Android Release AAB (signed)`) reads `.env`; no secrets are written to project files.
+- [x] **Ads:** Google Mobile Ads 11.7.0 + UMP consent; pacing per MONETIZATION_GUIDE; rewarded revive optional; offline-safe. Real AdMob ids come from `.env` at build time; the repo holds only Google's test ids (EditMode test enforces this).
+- [x] **Permissions reviewed:** INTERNET, ACCESS_NETWORK_STATE, AD_ID, ACCESS_ADSERVICES_* (ads), VIBRATE (haptics), WAKE_LOCK + FOREGROUND_SERVICE (Google WorkManager inside the ads SDK; no foreground-service type declared).
+- [x] **Store assets:** icon 512×512, feature graphic 1024×500, 8 real gameplay screenshots at 2160×1080 (`Docs/release/art`, `Docs/release/screenshots`); listing text in `Docs/release/STORE_LISTING.md`.
+- [ ] **Privacy policy hosted** at a public URL (draft: `Docs/release/PRIVACY_POLICY.md`); put the URL in `.env` as `PRIVACY_POLICY_URL` (shown in Credits) and in Play Console. *(owner)*
+- [ ] **AdMob account + app + ad units**; paste the ids into `.env`; then rebuild the .aab. Until then the build shows Google **test** ads (no revenue). *(owner)*
+- [ ] **Play Console:** create the app, store listing, App content forms (ads = yes, data safety for AdMob, content rating, target audience 13+, trader status), closed-testing track with 12+ testers, upload the .aab. *(owner, guide: PLAY_CONSOLE_CHECKLIST)*
+- [ ] **14 days of closed testing**, then apply for production access. *(owner)*
+- [ ] Trademark / asset-licence check for the name and the owner-supplied art (M5-02b). *(owner)*
+- [ ] Owner's explicit publish authorization recorded (M5-08).

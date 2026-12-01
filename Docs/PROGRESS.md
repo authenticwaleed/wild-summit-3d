@@ -21,6 +21,19 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## Release build + ads (2026-12-01, owner: "upload this game on playstore today")
+- **Done:**
+  - Google Mobile Ads 11.7.0 + UMP consent (D-72), placements and pacing per the monetization guide, optional rewarded revive.
+  - Signed release **`Builds/Android/WildSummit-0.5.0-1.aab`** (65 MB; `jarsigner -verify` OK; com.wildsummit.game, API 36, 16 KB aligned), built from `.env`.
+  - App icon (adaptive, round, legacy) and the 512 px icon, feature graphic, 8 gameplay screenshots (2160×1080).
+  - Release docs: `Docs/release/` (store listing, privacy policy draft, Play Console checklist) and `RELEASE_CHECKLIST.md`.
+  - The campaign-end text no longer says "prototype".
+- **Verified:**
+  - EditMode 75/75; PlayMode full suite 55/55 (+2 explicit); ad tests re-run after the banner fix 4/4.
+  - Emulator: L1→L5 PASS with the ads SDK, 0 exceptions. The main menu showed Google's "Test Ad" adaptive banner in the bottom strip, clear of the buttons.
+  - Ad smoke run (`--es ws_autoplay ads`): banner wanted on menus and off in levels. The emulator's DNS was down in that run, so it doubled as an offline test (no ads, nothing blocked, retries scheduled).
+- **Owner next:** back up the upload key + `.env`; AdMob ids and privacy-policy URL into `.env` (rebuild); Play Console closed test (12+ testers, 14 days).
+
 ## Level 5 + Daily Climb (2026-12-01)
 - **WS005 Broken Crossing (D-70):** collapsed main bridge, ledge path down to the anchor (objective 1), climb to the service landing (CP1), service bridge with missing planks and 4 cracked planks that give way after 2 s over a gorge (`fail.gorge`), wreck ledge (token), bridge post (objective 2). No path line. New kit pieces: Plank, PlankCracked, Rope, Item_Anchor.
 - **Daily Climb (D-69):**

@@ -1190,6 +1190,56 @@ namespace WildSummit.Tests.PlayMode
             Time.timeScale = TimeScale;
         }
 
+        /// <summary>D-71/D-39: the fail card offers an optional rewarded revive (full health, run marked ad-assisted); never in a daily.</summary>
+        [UnityTest]
+        public IEnumerator Ads_FailCard_RewardedRevive_FullHealth_AdAssisted_BannersOnlyOffGameplay()
+        {
+            yield return StartLevel("WS004");
+            EnsureRunning();
+            Assert.IsNotNull(_root.Ads, "ad manager exists");
+            Assert.IsTrue(_root.Ads.Provider is WildSummit.Game.Ads.MockAdProvider, "editor uses the mock provider (no network)");
+            Assert.IsFalse(_root.Ads.BannerWanted, "no banner during gameplay");
+            Motor.Vitals.Damage(60f);
+            Motor.Teleport(new Vector3(-6f, 0.05f, 72f), 0f);
+            float end = Time.time + 8f;
+            while (Time.time < end && !_gc.Level.Failed)
+            {
+                LookAt(new Vector3(-6f, Motor.AimOrigin.y, 90f), levelPitch: true);
+                _bot.Move = Vector2.up;
+                yield return null;
+            }
+            _bot.Move = Vector2.zero;
+            Assert.IsTrue(_gc.Level.Failed);
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.IsTrue(_gc.Overlays.ReviveVisible, "rewarded revive offered on the fail card");
+            _gc.Overlays.OnFailRevive?.Invoke();
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.IsFalse(_gc.Level.Failed, "revived");
+            Assert.AreEqual(Motor.Vitals.HealthMax, Motor.Vitals.Health, 0.01f, "full health after the reward");
+            Assert.IsTrue(_gc.Level.AdAssisted, "the run is ad-assisted (no best times, D-39)");
+            Assert.AreEqual(1, ((WildSummit.Game.Ads.MockAdProvider)_root.Ads.Provider).RewardedShown);
+        }
+
+        [UnityTest]
+        public IEnumerator Ads_Daily_NoReviveOffer()
+        {
+            _root.Save.records.daily = new WildSummit.Core.Data.DailyRecord();
+            yield return StartDailyRun(new WildSummit.Progression.DailyPick { Date = 20261203, LevelId = "WS004", Twist = WildSummit.Progression.DailyTwist.Explorer });
+            EnsureRunning();
+            Motor.Teleport(new Vector3(-6f, 0.05f, 72f), 0f);
+            float end = Time.time + 8f;
+            while (Time.time < end && !_gc.Level.Failed)
+            {
+                LookAt(new Vector3(-6f, Motor.AimOrigin.y, 90f), levelPitch: true);
+                _bot.Move = Vector2.up;
+                yield return null;
+            }
+            _bot.Move = Vector2.zero;
+            Assert.IsTrue(_gc.Level.Failed);
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.IsFalse(_gc.Overlays.ReviveVisible, "no ad offers inside a Daily Climb");
+        }
+
         /// <summary>D-69: a daily run is an isolated replay with no checkpoints; finishing it extends the streak.</summary>
         [UnityTest]
         public IEnumerator Daily_Explorer_NoArrow_NoCheckpoints_Isolated_FinishExtendsStreak()
@@ -1581,6 +1631,7 @@ namespace WildSummit.Tests.PlayMode
             Assert.AreEqual(WildSummit.UI.StarReveal.Dim, _gc.Overlays.ResultStar(2).color, "missed discovery star stays dim");
             Assert.Greater(_gc.Overlays.ResultStar(1).transform.localScale.x, 0.95f, "earned star settled at full size");
             Assert.AreEqual(2, _root.Progression.StarsFor("WS003", "WS003.OPT"), "best stars saved for the level map");
+            Assert.IsTrue(_root.Ads.BannerWanted, "banner shows on the results screen (D-71)");
         }
 
         /// <summary>Owner request (D-63): panoramic camera pan at the lookout before the results screen.</summary>

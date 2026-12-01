@@ -25,6 +25,11 @@ namespace WildSummit.Game
             _ov = Overlays.Build(_root.L, 15);
             _ov.SetFade(0f);
             _ov.Settings.OnChanged = s => _root.ApplySettings();
+            _root.Ads?.SetBannerVisible(true);   // menus show the banner in the reserved bottom strip (D-41)
+            WireAdSettings(_ov.Settings, _root);
+            string policyUrl = _root.Ads != null && _root.Ads.Config != null ? _root.Ads.Config.privacyPolicyUrl : null;
+            _view.SetPrivacyPolicyAvailable(!string.IsNullOrEmpty(policyUrl));
+            _view.OnPrivacyPolicy = () => { if (!string.IsNullOrEmpty(policyUrl)) Application.OpenURL(policyUrl); };
 
             _view.SetContinueVisible(_root.HasProgress);
             _view.SetMuted(_root.Muted);
@@ -50,6 +55,13 @@ namespace WildSummit.Game
         }
 
         private DailyPick _daily;
+
+        /// <summary>Settings rows for ad privacy choices (UMP) and the privacy policy link (D-71).</summary>
+        public static void WireAdSettings(SettingsView settings, GameRoot root)
+        {
+            settings.PrivacyOptionsAvailable = () => root.Ads != null && root.Ads.PrivacyOptionsRequired;
+            settings.OnPrivacyOptions = () => root.Ads?.ShowPrivacyOptions();
+        }
 
         /// <summary>Daily Climb card (D-69): today's level and twist, the streak, Play (or practice when already done).</summary>
         public void OpenDaily()

@@ -40,6 +40,7 @@ namespace WildSummit.Game
         public SettingsData Settings { get; private set; }
         public ProgressionModel Progression { get; private set; }
         public GameEvents Events { get; private set; }
+        public WildSummit.Game.Ads.AdManager Ads { get; private set; }
         public GameStateMachine State { get; private set; }
         public GameClock Clock { get; private set; }
         public InputHub Input { get; private set; }
@@ -85,6 +86,8 @@ namespace WildSummit.Game
             Audio = gameObject.AddComponent<AudioDirector>();
             Audio.Init(database ? database.audio : null, Settings);
             HapticsBinding.BindEvents(Events);   // D-68
+            Ads = gameObject.AddComponent<WildSummit.Game.Ads.AdManager>();   // D-71: consent, then AdMob (mock in the editor)
+            Ads.Init(database ? database.ads : null);
             var driver = gameObject.AddComponent<FrameDriver>();
             driver.Clock = Clock; driver.Input = Input;
 
@@ -198,6 +201,7 @@ namespace WildSummit.Game
             if (m == null) { Debug.LogError("[WS] No manifest for " + session.LevelId); return; }
             if (!IsPlayable(session.LevelId)) { Debug.LogWarning("[WS] Level not available in this build: " + session.LevelId); return; }
             PendingSession = session;
+            Ads?.SetBannerVisible(false);   // no banners while loading or playing (guide §3)
             ResetTime();
             State.Set(GameState.Loading);
             StartCoroutine(Flow.LoadLevel(m.sceneName));
