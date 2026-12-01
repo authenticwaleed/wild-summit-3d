@@ -49,8 +49,8 @@ namespace WildSummit.Game.Level
             {
                 case HazardPhase.Warning:
                     float k = Mathf.Clamp01(1f - _cycle.TimeUntilActive / Mathf.Max(0.01f, _cycle.WarningSeconds));
-                    widen = 1f + 0.35f * k; speed = 1f + 1.5f * k; break;
-                case HazardPhase.Active: widen = 1.6f; speed = 3f; break;
+                    widen = 1f + 0.1f * k; speed = 1f + 1.5f * k; break;   // modest widening: a wide curtain reached the camera on device
+                case HazardPhase.Active: widen = 1.18f; speed = 3f; break;
             }
             if (curtain) curtain.localScale = new Vector3(_curtainScale.x, _curtainScale.y * widen, _curtainScale.z);   // curtain width is its local Y (rolled quad)
             if (curtainFlow) curtainFlow.velocity = _flowVelocity * speed;

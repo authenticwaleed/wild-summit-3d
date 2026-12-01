@@ -55,6 +55,7 @@ namespace WildSummit.Game
 
         private void OnDestroy()
         {
+            HapticsBinding.Unbind();
             _level?.Dispose();
             if (_root == null) return;
             _root.Flow.LevelSceneLoaded -= OnLevelLoaded;
@@ -92,6 +93,7 @@ namespace WildSummit.Game
             _rig.Attach(armsGo, body);
             _rig.SetThirdPerson(_root.Settings.thirdPerson, instant: true);
             _root.Audio?.Bind(_motor);
+            HapticsBinding.Bind(_motor);   // D-68
         }
 
         private void BuildUi()
@@ -110,6 +112,7 @@ namespace WildSummit.Game
             _ov.OnNext = () => { _ov.HideResults(); if (_nextLevel != null) _root.PlayFromSelect(_nextLevel); };
             _ov.OnResultsMenu = QuitToMenu;
             _ov.OnToggleMute = () => { _root.ToggleMute(); _ov.SetMuted(_root.Muted); };
+            _ov.OnStarRevealed = i => { _root.Audio?.PlayStar(i); Haptics.Play(HapticKind.Star); };   // D-67/D-68
             _hud.OnMap = OpenMap;
             _hud.OnToggleView = ToggleView;
             _ov.SetFade(1f, _root.L("game.title"));
@@ -155,13 +158,17 @@ namespace WildSummit.Game
             string title = _root.L(string.IsNullOrEmpty(intro.titleKey) ? $"level.{levelId}.name" : intro.titleKey);
             string subtitle = !string.IsNullOrEmpty(intro.subtitleKey) ? _root.L(intro.subtitleKey) : chapter != null ? _root.L(chapter.displayNameKey) : null;
             var overlay = IntroOverlay.Build(title, subtitle, _root.L("ui.intro.skip"));
-            yield return _rig.PlayIntro(intro, () => _skipIntro);
-            if (overlay) overlay.Close();
-            _hud.SetVisible(true);
-            _root.Input.ResetAll();
-            _root.Input.Suspended = false;
-            if (_root.State.Current == GameState.Cutscene) _root.State.Set(GameState.Playing);
-            _introPlaying = false;
+            try { yield return _rig.PlayIntro(intro, () => _skipIntro); }
+            finally
+            {
+                // always hand control back, even if the level is torn down mid-intro
+                if (overlay) overlay.Close();
+                _hud.SetVisible(true);
+                _root.Input.ResetAll();
+                _root.Input.Suspended = false;
+                if (_root.State.Current == GameState.Cutscene) _root.State.Set(GameState.Playing);
+                _introPlaying = false;
+            }
         }
 
         private static bool AnySkipInput()
@@ -278,7 +285,7 @@ namespace WildSummit.Game
             _root.ReturnToMenu();
         }
 
-        public void ShowResults(string time, string falls, string token, bool newBest, string nextLevel, string note)
+        public void ShowResults(string time, string falls, string token, bool newBest, string nextLevel, string note, LevelStars stars = default, bool newBestStars = false)
         {
             _nextLevel = nextLevel;
             var outro = _level != null ? _level.PendingOutro : null;
@@ -288,12 +295,12 @@ namespace WildSummit.Game
                 StartCoroutine(PlayOutroThenResults(outro, () =>
                 {
                     _root.State.Set(GameState.LevelComplete);
-                    _ov.ShowResults(time, falls, token, newBest, nextLevel != null, note);
+                    _ov.ShowResults(time, falls, token, newBest, nextLevel != null, note, stars, newBestStars);
                 }));
                 return;
             }
             _root.State.Set(GameState.LevelComplete);
-            _ov.ShowResults(time, falls, token, newBest, nextLevel != null, note);
+            _ov.ShowResults(time, falls, token, newBest, nextLevel != null, note, stars, newBestStars);
         }
 
         private IEnumerator PlayOutroThenResults(WildSummit.Game.Level.LevelIntro outro, Action showResults)
@@ -306,13 +313,17 @@ namespace WildSummit.Game
             string title = _root.L(string.IsNullOrEmpty(outro.titleKey) ? $"level.{levelId}.name" : outro.titleKey);
             string subtitle = !string.IsNullOrEmpty(outro.subtitleKey) ? _root.L(outro.subtitleKey) : null;
             var overlay = IntroOverlay.Build(title, subtitle, _root.L("ui.intro.skip"));
-            yield return _rig.PlayIntro(outro, () => _skipIntro, 0.4f, 0.9f);
-            if (overlay) overlay.Close();
-            _hud.SetVisible(true);
-            _root.Input.ResetAll();
-            _root.Input.Suspended = false;
-            _introPlaying = false;
-            showResults();
+            var level = _level;
+            try { yield return _rig.PlayIntro(outro, () => _skipIntro, 0.4f, 0.9f); }
+            finally
+            {
+                if (overlay) overlay.Close();
+                _hud.SetVisible(true);
+                _root.Input.ResetAll();
+                _root.Input.Suspended = false;
+                _introPlaying = false;
+            }
+            if (_level == level && level != null && outro != null) showResults();   // not if the player left during the pan
         }
 
         /// <summary>Non-graphic fade using unscaled time so it works while paused.</summary>

@@ -126,33 +126,44 @@ namespace WildSummit.Game
         /// </summary>
         public IEnumerator PlayIntro(WildSummit.Game.Level.LevelIntro intro, System.Func<bool> skip, float blendBack = 1.1f, float blendIn = 0f)
         {
+            if (intro == null) yield break;
             IntroPlaying = true;
             var go = new GameObject("Intro_VCam");
-            var cam = go.AddComponent<CinemachineCamera>();
-            var lens = LensSettings.Default; lens.FieldOfView = 52f; lens.NearClipPlane = 0.1f; lens.FarClipPlane = 900f;
-            cam.Lens = lens;
-            intro.Evaluate(0f, out var p0, out var l0);
-            go.transform.SetPositionAndRotation(p0, Quaternion.LookRotation((l0 - p0).normalized, Vector3.up));
-            _brain.DefaultBlend = blendIn > 0f
-                ? new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, blendIn)
-                : new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
-            cam.Priority = 100;
-            float t = 0f, d = intro.Duration;
-            while (t < d && !(skip != null && skip()))
+            // live in the rig's scene: a level unloading mid-shot (quit during the outro) must not destroy the camera under us
+            if (gameObject.scene.name == "DontDestroyOnLoad") DontDestroyOnLoad(go);
+            else if (gameObject.scene.IsValid() && go.scene != gameObject.scene) UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go, gameObject.scene);
+            try
             {
-                yield return null;
-                t += Time.unscaledDeltaTime;
-                intro.Evaluate(t, out var p, out var l);
-                go.transform.SetPositionAndRotation(p, Quaternion.LookRotation((l - p).normalized, Vector3.up));
+                var cam = go.AddComponent<CinemachineCamera>();
+                var lens = LensSettings.Default; lens.FieldOfView = 52f; lens.NearClipPlane = 0.1f; lens.FarClipPlane = 900f;
+                cam.Lens = lens;
+                intro.Evaluate(0f, out var p0, out var l0);
+                go.transform.SetPositionAndRotation(p0, Quaternion.LookRotation((l0 - p0).normalized, Vector3.up));
+                _brain.DefaultBlend = blendIn > 0f
+                    ? new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, blendIn)
+                    : new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
+                cam.Priority = 100;
+                float t = 0f, d = intro.Duration;
+                while (t < d && !(skip != null && skip()))
+                {
+                    yield return null;
+                    if (intro == null || go == null) yield break;   // the level was unloaded mid-shot: stop cleanly
+                    t += Time.unscaledDeltaTime;
+                    intro.Evaluate(t, out var p, out var l);
+                    go.transform.SetPositionAndRotation(p, Quaternion.LookRotation((l - p).normalized, Vector3.up));
+                }
+                // hand back to the player camera with a smooth blend
+                _brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, blendBack);
+                cam.Priority = -1;
+                float end = Time.unscaledTime + blendBack + 0.05f;
+                while (Time.unscaledTime < end) yield return null;
             }
-            // hand back to the player camera with a smooth blend
-            _brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, blendBack);
-            cam.Priority = -1;
-            float end = Time.unscaledTime + blendBack + 0.05f;
-            while (Time.unscaledTime < end) yield return null;
-            Destroy(go);
-            _brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, 0.35f);
-            IntroPlaying = false;
+            finally
+            {
+                if (go != null) Destroy(go);
+                if (_brain != null) _brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, 0.35f);
+                IntroPlaying = false;
+            }
         }
 
         private void OnTeleported()

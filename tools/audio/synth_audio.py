@@ -304,6 +304,30 @@ def sfx_rumble():
     return out
 
 
+def sfx_rockfall():
+    """Rocks crashing onto the path (rockfall hazard, D-60): three heavy thuds over a gravel crunch, about 1.4 s."""
+    n = int(1.4 * SR); out = array('f', [0.0]) * n
+    crunch = lowpass(noise(n, 57), 0.3)
+    hits = (0.0, 0.17, 0.42)
+    for i in range(n):
+        t = i / SR
+        env = sum(math.exp(-(t - h) * 8.0) for h in hits if t >= h)
+        out[i] = crunch[i] * min(1.0, env) * 0.7
+    for h, hz in zip(hits, (54, 47, 60)):
+        add_voice(out, h, 0.4, hz, 0.9, table([(1, 1), (2, 0.45), (3, 0.2)]), attack=0.002, decay=10, release=0.05, wrap=False)
+    return out
+
+
+def sfx_star(i):
+    """Results star chime (D-67): a bright bell note, rising C6 -> E6 -> G6 for stars 1-3, with a soft sparkle."""
+    hz = (1046.5, 1318.5, 1568.0)[i]
+    n = int(0.75 * SR); out = array('f', [0.0]) * n
+    bell = table([(1, 1.0), (2, 0.42), (3, 0.18), (4.2, 0.12), (5.4, 0.06)])
+    add_voice(out, 0.0, 0.6, hz, 0.55, bell, attack=0.003, decay=6.5, release=0.12, wrap=False)
+    add_voice(out, 0.012, 0.4, hz * 2.0, 0.16, table([(1, 1)]), attack=0.002, decay=11, release=0.08, wrap=False)
+    return out
+
+
 def sfx_click():
     out = array('f', [0.0]) * int(0.06 * SR)
     add_voice(out, 0.0, 0.03, 1400, 0.6, table([(1, 1)]), attack=0.0005, decay=120, release=0.005, wrap=False)
@@ -324,7 +348,8 @@ def main():
         for k in range(4): W(f'sfx_step_{s}_{k + 1}.wav', sfx_step(s, 100 * (k + 1) + len(s)), 0.7)
     W('sfx_pickup.wav', sfx_pickup()); W('sfx_checkpoint.wav', sfx_checkpoint()); W('sfx_complete.wav', sfx_complete())
     W('sfx_ui_click.wav', sfx_click(), 0.6)
-    W('sfx_trap_creak.wav', sfx_creak(), 0.8); W('sfx_trap_rumble.wav', sfx_rumble(), 0.85)
+    W('sfx_trap_creak.wav', sfx_creak(), 0.8); W('sfx_trap_rumble.wav', sfx_rumble(), 0.85); W('sfx_trap_rockfall.wav', sfx_rockfall(), 0.9)
+    for i in range(3): W('sfx_star_%d.wav' % (i + 1), sfx_star(i), 0.8)
     print("[WS-AUDIO] done")
 
 

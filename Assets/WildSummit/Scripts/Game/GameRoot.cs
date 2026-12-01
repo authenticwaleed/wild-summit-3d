@@ -82,6 +82,7 @@ namespace WildSummit.Game
             Flow.LevelSceneFailed += _ => { PendingSession = null; ReturnToMenu(); };   // never hang on the loading screen
             Audio = gameObject.AddComponent<AudioDirector>();
             Audio.Init(database ? database.audio : null, Settings);
+            HapticsBinding.BindEvents(Events);   // D-68
             var driver = gameObject.AddComponent<FrameDriver>();
             driver.Clock = Clock; driver.Input = Input;
 
@@ -119,6 +120,9 @@ namespace WildSummit.Game
             Keyboard.InvertY = Settings.invertY;
             if (save) Saves.SaveSettings(Settings);
             if (Audio != null) Audio.ApplySettings(Settings);
+            bool vibrationWasOn = Haptics.Enabled;
+            Haptics.Enabled = Settings.vibration;
+            if (save && Settings.vibration && !vibrationWasOn) Haptics.Play(HapticKind.Tick);   // feel it when switching it on
             SettingsChanged?.Invoke(Settings);
         }
 

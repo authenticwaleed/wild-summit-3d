@@ -291,6 +291,58 @@ namespace WildSummit.EditorTools.Art
             return AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
         }
 
+        // ------------------------------------------------------------------ rockfall (D-60)
+        /// <summary>Soft rounded-rectangle spot (white, alpha fades to the rim): rockfall ground shadow and dust puffs.</summary>
+        private static Texture2D SoftDotTexture()
+        {
+            Directory.CreateDirectory(TextureFolder);
+            string texPath = TextureFolder + "/SoftDot.png";
+            if (!File.Exists(texPath))   // delete the PNG (keep its .meta) to regenerate
+            {
+                const int N = 64;
+                var tex = new Texture2D(N, N, TextureFormat.RGBA32, false);
+                for (int y = 0; y < N; y++)
+                    for (int x = 0; x < N; x++)
+                    {
+                        float u = Mathf.Abs((x + 0.5f) / N * 2f - 1f), v = Mathf.Abs((y + 0.5f) / N * 2f - 1f);
+                        float d = Mathf.Pow(Mathf.Pow(u, 4f) + Mathf.Pow(v, 4f), 0.25f);   // superellipse: covers the corners of the zone
+                        tex.SetPixel(x, y, new Color(1f, 1f, 1f, 1f - Edge(0.55f, 1f, d)));
+                    }
+                File.WriteAllBytes(texPath, tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(texPath);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(texPath);
+                ti.wrapMode = TextureWrapMode.Clamp; ti.mipmapEnabled = true; ti.filterMode = FilterMode.Bilinear;
+                ti.alphaIsTransparency = true; ti.sRGBTexture = true;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+        }
+
+        /// <summary>Dark soft shadow laid over a rockfall landing zone (alpha driven at runtime).</summary>
+        public static Material RockShadowMaterial() => TransparentUnlit("Kit_RockShadow", new Color(0.06f, 0.05f, 0.04f), 0.5f, SoftDotTexture());
+
+        /// <summary>Alpha-blended particle material (vertex colour tinted soft spot) for pebbles and dust.</summary>
+        public static Material DustMaterial()
+        {
+            string path = $"{MatFolder}/Kit_Dust.mat";
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            bool create = m == null;
+            if (create) m = new Material(shader);
+            if (m.shader != shader) m.shader = shader;
+            m.SetColor("_BaseColor", Color.white);
+            m.SetTexture("_BaseMap", SoftDotTexture());
+            m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.renderQueue = (int)RenderQueue.Transparent;
+            if (create) AssetDatabase.CreateAsset(m, path); else EditorUtility.SetDirty(m);
+            return m;
+        }
+
         /// <summary>Additive, unlit, transparent beam material for marker <paramref name="i"/>.</summary>
         public static Material BeamMaterial(int i)
         {

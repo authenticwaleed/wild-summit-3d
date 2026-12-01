@@ -46,6 +46,11 @@ namespace WildSummit.Game
             _view.SetLevelTiles(BuildLevelList());
         }
 
+        /// <summary>Opens the level picker or the settings card (development autoplay showcase screenshots).</summary>
+        public void ShowLevelSelect() => _view.OpenLevels();
+        public void ShowSettings() => _ov.Settings.Open(_root.Settings);
+        public void CloseAll() { _view.CloseModals(); _ov.Settings.Close(); }
+
         private IEnumerable<LevelTile> BuildLevelList()
         {
             for (int n = 1; n <= Ids.LevelCount; n++)
@@ -57,6 +62,7 @@ namespace WildSummit.Game
                 {
                     Id = id, Number = n, Name = _root.L($"level.{id}.name"),
                     Unlocked = _root.Progression.IsUnlocked(id), Completed = _root.Progression.IsCompleted(id),
+                    Stars = _root.Progression.StarsFor(id, _root.Manifest(id)?.optionalTokenId),
                     Chapter = chapter != null ? _root.L(chapter.displayNameKey) : null,
                     Accent = chapter != null ? chapter.accent : UiPalette.Gold,
                     ChapterCard = chapter != null ? chapter.card : null,

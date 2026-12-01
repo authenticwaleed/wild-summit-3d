@@ -1076,6 +1076,222 @@ namespace WildSummit.Tests.PlayMode
             Assert.IsFalse(_gc.Level.TokenFound, "dry route not taken");
         }
 
+        // ------------------------------------------------------------------ WS004 River Bend (D-60 rockfall, D-65 no guide line, D-66 35 damage)
+        [UnityTest]
+        public IEnumerator WS004_RiverBend_RockfallInCover_StonesAndCrate_Completes()
+        {
+            yield return StartLevel("WS004");
+            EnsureRunning();
+            Assert.IsNull(_gc.Level.Route, "no route guide line from Level 4 on (D-65)");
+            Assert.IsNull(UnityEngine.Object.FindAnyObjectByType<RouteLine>(), "no route ribbon in the scene");
+            Assert.AreEqual(3, _gc.Level.Rockfalls.Count, "three rockfall stretches");
+            yield return WS004_DescentAndRockfall();
+            yield return WS004_Stones(crate: true);
+            yield return WaitFinished();
+            Assert.AreEqual(100f, Motor.Vitals.Health, 0.01f, "a careful run takes no damage");
+        }
+
+        [UnityTest]
+        public IEnumerator WS004_FallInRiver_SweptAway_RetryAtCP1_StonesComplete()
+        {
+            yield return StartLevel("WS004");
+            EnsureRunning();
+            string cause = null;
+            _gc.Level.FailedWithCause += c => cause = c;
+            Motor.Teleport(new Vector3(-6f, 0.05f, 59f), 0f);
+            for (int i = 0; i < 6; i++) yield return null;
+            yield return MoveTo(-6f, 0f, 66f);
+            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId);
+            float end = Time.time + 8f;                                   // walk straight off the beach into the river
+            while (Time.time < end && !_gc.Level.Failed)
+            {
+                LookAt(new Vector3(-6f, Motor.AimOrigin.y, 90f), levelPitch: true);
+                _bot.Move = Vector2.up;
+                yield return null;
+            }
+            _bot.Move = Vector2.zero;
+            Assert.IsTrue(_gc.Level.Failed, "the river is a reset boundary");
+            Assert.AreEqual("fail.river", cause);
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.IsTrue(_gc.Overlays.FailOpen, "fail screen");
+            _gc.Overlays.OnFailRetry?.Invoke();
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.Less(Vector3.Distance(Motor.transform.position, new Vector3(-6f, 0f, 64f)), 2.5f, "respawned at CP1");
+            yield return WS004_Stones(crate: false);
+            yield return WaitFinished();
+        }
+
+        [UnityTest]
+        public IEnumerator WS004_Rockfall_WarnsWithShadowAndPebbles_Hits35_AlcoveIsCover()
+        {
+            yield return StartLevel("WS004");
+            EnsureRunning();
+            var a = Rock("rockfall_a");
+            var b = Rock("rockfall_b");
+            int warnBuzz = 0, hitBuzz = 0;
+            Action<HapticKind> hk = k => { if (k == HapticKind.Warning) warnBuzz++; if (k == HapticKind.Hit) hitBuzz++; };
+            Haptics.Pulsed += hk;
+            Motor.Teleport(new Vector3(-2f, 0.05f, 29f), 0f);              // standing in stretch A
+            for (int i = 0; i < 4; i++) yield return null;
+            float hp0 = Motor.Vitals.Health;
+            bool warned = false, shadow = false, pebbles = false, falling = false;
+            float warnStart = -1f, end = Time.time + 25f;
+            while (Time.time < end && a.Phase != WildSummit.Hazards.HazardPhase.Active)
+            {
+                if (a.Phase == WildSummit.Hazards.HazardPhase.Warning)
+                {
+                    if (!warned) warnStart = Time.time;
+                    warned = true;
+                    shadow |= a.ShadowAlpha > 0.3f;
+                    pebbles |= a.pebbles != null && a.pebbles.isPlaying;
+                    falling |= a.RocksVisible;
+                }
+                yield return null;
+            }
+            Assert.AreEqual(WildSummit.Hazards.HazardPhase.Active, a.Phase, "rocks landed");
+            Assert.IsTrue(warned, "warning before the rocks land");
+            Assert.GreaterOrEqual(Time.time - warnStart, 2.0f, "warning lasts at least 2 s (master §19)");
+            Assert.IsTrue(shadow, "darkening shadow on the landing zone");
+            Assert.IsTrue(pebbles, "pebble trickle during the warning");
+            Assert.IsTrue(falling, "rocks seen falling before impact");
+            yield return null; yield return null;
+            Assert.AreEqual(hp0 - 35f, Motor.Vitals.Health, 0.01f, "one rock hit costs 35 health (D-66)");
+            Assert.IsFalse(_gc.Level.Failed, "a hit is heavy damage, not instant death");
+            Assert.AreEqual(1, _gc.Level.Hits, "the hit counts as a setback (no-setbacks star, D-67)");
+            Haptics.Pulsed -= hk;
+            Assert.Greater(warnBuzz, 0, "the rockfall warning vibrates (D-68)");
+            Assert.AreEqual(1, hitBuzz, "the rock hit vibrates once");
+
+            // cover: in the alcove beside stretch B, both A and B drop rocks again without touching Rowan
+            Motor.Teleport(new Vector3(-5.6f, 0.05f, 33.5f), 270f);
+            float hp1 = Motor.Vitals.Health;
+            bool prevA = true, prevB = b.Phase == WildSummit.Hazards.HazardPhase.Active, newA = false, newB = false;
+            end = Time.time + 40f;
+            while (Time.time < end && !(newA && newB))
+            {
+                bool actA = a.Phase == WildSummit.Hazards.HazardPhase.Active, actB = b.Phase == WildSummit.Hazards.HazardPhase.Active;
+                if (actA && !prevA) newA = true;
+                if (actB && !prevB) newB = true;
+                prevA = actA; prevB = actB;
+                yield return null;
+            }
+            Assert.IsTrue(newA && newB, "both stretches dropped rocks while Rowan waited");
+            Assert.AreEqual(hp1, Motor.Vitals.Health, 0.01f, "the alcove is cover");
+        }
+
+        [UnityTest]
+        public IEnumerator WS004_Rockfall_FatalHit_FailsWithRockfallCause_RespawnResetsRocks()
+        {
+            yield return StartLevel("WS004");
+            EnsureRunning();
+            string cause = null;
+            _gc.Level.FailedWithCause += c => cause = c;
+            int failBuzz = 0;
+            Action<HapticKind> fk = k => { if (k == HapticKind.Fail) failBuzz++; };
+            Haptics.Pulsed += fk;
+            Motor.Vitals.Damage(70f);                                      // 30 left: the next hit is fatal
+            var c3 = Rock("rockfall_c");
+            Motor.Teleport(new Vector3(-2f, 0.05f, 47f), 0f);
+            float end = Time.time + 25f;
+            while (Time.time < end && !_gc.Level.Failed) yield return null;
+            Assert.IsTrue(_gc.Level.Failed, "a fatal rock hit fails the level");
+            Assert.AreEqual("fail.rockfall", cause, "the fail screen names the rockfall");
+            Haptics.Pulsed -= fk;
+            Assert.AreEqual(1, failBuzz, "failing vibrates once (D-68)");
+            yield return new WaitForSecondsRealtime(1.2f);
+            _gc.Overlays.OnFailRetry?.Invoke();
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.AreEqual(WildSummit.Hazards.HazardPhase.Idle, c3.Phase, "rockfall cycle reset on respawn");
+            Assert.IsFalse(c3.RocksVisible, "fallen rocks cleared on respawn");
+            Assert.Greater(Motor.Vitals.Health, 0f);
+        }
+
+        private RockfallHazard Rock(string id)
+        {
+            foreach (var r in _gc.Level.Rockfalls) if (r.name == id) return r;
+            Assert.Fail("no rockfall " + id);
+            return null;
+        }
+
+        /// <summary>Waits (in cover) until the stretch is calm for long enough to cross (only the idle phase gives an exact time).</summary>
+        private IEnumerator WaitRockCalm(string id, float need = 4.2f)
+        {
+            var r = Rock(id);
+            float end = Time.time + 40f;
+            while (Time.time < end && !(r.Phase == WildSummit.Hazards.HazardPhase.Idle && r.TimeUntilActive > need)) yield return null;
+            Assert.IsTrue(r.Phase == WildSummit.Hazards.HazardPhase.Idle && r.TimeUntilActive > need, "calm window at " + id);
+        }
+
+        /// <summary>WS004 from CP0: rocky descent, food, the rockfall stretch alcove to alcove, CP1.</summary>
+        private IEnumerator WS004_DescentAndRockfall()
+        {
+            yield return MoveTo(-10f, 6f, 3.2f);
+            yield return MoveTo(-10f, 4.8f, 6f);                          // 1.2 m drops: safe
+            yield return MoveTo(-10f, 3.4f, 10f);
+            yield return MoveTo(-3f, 2f, 10f);
+            yield return MoveTo(-3f, 0.8f, 13.5f);
+            yield return MoveTo(-2f, 0f, 17.2f);
+            yield return Interact(new Vector3(-2f, 0.25f, 18f));
+            Assert.AreEqual(100f, Motor.Vitals.Health, 0.01f, "the marked descent is safe");
+            yield return MoveTo(-2f, 0f, 24f);
+            yield return WaitRockCalm("rockfall_a");
+            _bot.Sprint = true;
+            yield return MoveTo(-2.5f, 0f, 33.2f);
+            yield return MoveTo(-5.6f, 0f, 33.5f, 0.3f);
+            _bot.Sprint = false;
+            yield return WaitRockCalm("rockfall_b");
+            _bot.Sprint = true;
+            yield return MoveTo(-2.5f, 0f, 33.9f);
+            yield return MoveTo(-2.5f, 0f, 42.2f);
+            yield return MoveTo(-5.6f, 0f, 42.5f, 0.3f);
+            _bot.Sprint = false;
+            yield return WaitRockCalm("rockfall_c");
+            _bot.Sprint = true;
+            yield return MoveTo(-2.5f, 0f, 42.9f);
+            yield return MoveTo(-2.5f, 0f, 52.5f);
+            _bot.Sprint = false;
+            Assert.AreEqual(100f, Motor.Vitals.Health, 0.01f, "crossed the rockfall stretch without a hit");
+            yield return MoveTo(-5f, 0f, 63.8f);
+            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId);
+        }
+
+        /// <summary>WS004 stepping stones from the beach to the river landing (optionally via the supply-crate islet).</summary>
+        private IEnumerator WS004_Stones(bool crate)
+        {
+            yield return MoveTo(-2f, 0f, 73.5f, 0.2f);
+            yield return JumpTo(new Vector3(-2f, -0.2f, 75.9f));
+            yield return MoveTo(-2f, -0.2f, 76.7f, 0.2f);
+            yield return JumpTo(new Vector3(-2f, -0.2f, 79.4f));
+            yield return MoveTo(-1.66f, -0.2f, 80.2f, 0.2f);
+            yield return JumpTo(new Vector3(-0.5f, -0.2f, 82.9f));
+            yield return MoveTo(-0.5f, -0.2f, 83.6f, 0.2f);
+            yield return JumpTo(new Vector3(-0.5f, -0.1f, 86.4f));
+            if (crate)
+            {
+                yield return MoveTo(-1.7f, -0.1f, 86.6f, 0.2f);
+                _bot.Sprint = true; yield return JumpTo(new Vector3(-5.8f, -0.1f, 86.2f)); _bot.Sprint = false;
+                yield return Interact(new Vector3(-5.8f, 0.72f, 87.3f));
+                Assert.IsTrue(_gc.Level.TokenFound, "supply crate found (optional discovery)");
+                _gc.Overlays.CloseNote();
+                yield return MoveTo(-4.6f, -0.1f, 86.4f, 0.2f);
+                _bot.Sprint = true; yield return JumpTo(new Vector3(-0.5f, -0.1f, 86.6f)); _bot.Sprint = false;
+            }
+            yield return MoveTo(1.0f, -0.1f, 88.1f, 0.2f);
+            _bot.Sprint = true; yield return JumpTo(new Vector3(1.0f, -0.2f, 91.8f)); _bot.Sprint = false;
+            yield return MoveTo(1.21f, -0.2f, 92.5f, 0.2f);
+            yield return JumpTo(new Vector3(2.0f, -0.2f, 95.2f));
+            yield return MoveTo(1.82f, -0.2f, 95.8f, 0.2f);
+            yield return JumpTo(new Vector3(1.0f, -0.2f, 98.6f));
+            yield return MoveTo(0.86f, -0.2f, 99.2f, 0.2f);
+            _bot.Sprint = true; yield return JumpTo(new Vector3(0f, -0.2f, 102.8f)); _bot.Sprint = false;
+            yield return MoveTo(0f, -0.2f, 103.4f, 0.2f);
+            yield return JumpTo(new Vector3(0f, 0f, 106.5f));
+            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS004.OBJ.cross"), "crossed the stepping stones");
+            yield return MoveTo(0f, 0f, 111f);
+            Assert.AreEqual("CP2", _gc.Level.LastSnapshot.checkpointId);
+            yield return MoveTo(5f, 0f, 123.3f);
+        }
+
         // ------------------------------------------------------------------ death traps (owner, D-64)
         [UnityTest]
         public IEnumerator WS002_RottenBridge_WarnsTwoSeconds_Collapses_RespawnRestoresIt()
@@ -1150,6 +1366,54 @@ namespace WildSummit.Tests.PlayMode
             Assert.AreEqual(WildSummit.Hazards.HazardPhase.Idle, surge.Phase, "surge cycle reset on respawn");
         }
 
+        /// <summary>
+        /// D-67/D-68: finishing earns stars (finished + no setbacks; the discovery is missed here), they pop in one by one with
+        /// a chime and a vibration per earned star, and the best count is saved for the level map.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Stars_FinishWithoutDiscovery_TwoStars_RevealWithVibration_Saved()
+        {
+            int starBuzz = 0, successBuzz = 0, objectiveBuzz = 0;
+            Action<HapticKind> h = k =>
+            {
+                if (k == HapticKind.Star) starBuzz++;
+                if (k == HapticKind.Success) successBuzz++;
+                if (k == HapticKind.Checkpoint) objectiveBuzz++;
+            };
+            Haptics.Pulsed += h;
+            yield return StartLevel("WS003");
+            EnsureRunning();
+            Time.timeScale = 1f;
+            foreach (var p in new[] { new Vector3(0f, 7.05f, 35.5f), new Vector3(0f, 14.05f, 57f), new Vector3(0f, 25.25f, 90f) })
+            {
+                Motor.Teleport(p, 0f);
+                for (int i = 0; i < 8; i++) yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(_gc.Level.Objectives.AllComplete);
+            Assert.GreaterOrEqual(objectiveBuzz, 3, "each objective vibrates");
+            Motor.Teleport(new Vector3(0f, 25.25f, 144.8f), 0f);
+            for (int i = 0; i < 4; i++) yield return null;
+            yield return MoveTo(0f, 25.2f, 146.8f, timeout: 6f);
+            float end = Time.realtimeSinceStartup + 5f;
+            while (Time.realtimeSinceStartup < end && !_gc.Overlays.ResultsOpen) yield return null;
+            Assert.IsTrue(_gc.Overlays.ResultsOpen, "results shown");
+            var s = _gc.Level.LastStars;
+            Assert.IsTrue(s.Finished, "finished");
+            Assert.IsTrue(s.NoSetbacks, "no falls, no hits");
+            Assert.IsFalse(s.Discovery, "the dry route was not taken");
+            Assert.AreEqual(1, successBuzz, "level complete vibrates");
+            end = Time.realtimeSinceStartup + 4f;
+            while (Time.realtimeSinceStartup < end && _gc.Overlays.StarsRevealed < 3) yield return null;
+            yield return new WaitForSecondsRealtime(0.4f);
+            Haptics.Pulsed -= h;
+            Assert.AreEqual(3, _gc.Overlays.StarsRevealed, "all three stars revealed");
+            Assert.AreEqual(2, starBuzz, "one chime + vibration per earned star");
+            Assert.AreEqual(WildSummit.UI.UiPalette.Gold, _gc.Overlays.ResultStar(1).color, "no-setbacks star earned");
+            Assert.AreEqual(WildSummit.UI.StarReveal.Dim, _gc.Overlays.ResultStar(2).color, "missed discovery star stays dim");
+            Assert.Greater(_gc.Overlays.ResultStar(1).transform.localScale.x, 0.95f, "earned star settled at full size");
+            Assert.AreEqual(2, _root.Progression.StarsFor("WS003", "WS003.OPT"), "best stars saved for the level map");
+        }
+
         /// <summary>Owner request (D-63): panoramic camera pan at the lookout before the results screen.</summary>
         [UnityTest]
         public IEnumerator WS003_Outro_PanoramaPlaysBeforeResults_AndSkips()
@@ -1178,6 +1442,44 @@ namespace WildSummit.Tests.PlayMode
             while (Time.realtimeSinceStartup < end && !_gc.Overlays.ResultsOpen) yield return null;
             Assert.IsTrue(_gc.Overlays.ResultsOpen, "results shown after the panorama");
             Assert.IsFalse(_gc.IntroPlaying);
+        }
+
+        /// <summary>
+        /// Regression (found by the Android autoplay, 2026-12-01): leaving WS003 while its outro pan is still playing destroyed
+        /// the pan camera with the level scene (NullReferenceException) and left the cutscene state stuck, so WS004 started
+        /// with input suspended. The pan now survives/stops cleanly and the next level is fully playable.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator WS003_LeaveDuringOutro_NextLevelStartsCleanAndPlayable()
+        {
+            WildSummit.Game.Level.LevelIntro.Enabled = true;
+            yield return StartLevel("WS003");
+            EnsureRunning();
+            Time.timeScale = 1f;
+            foreach (var p in new[] { new Vector3(0f, 7.05f, 35.5f), new Vector3(0f, 14.05f, 57f), new Vector3(0f, 25.25f, 90f) })
+            {
+                Motor.Teleport(p, 0f);
+                for (int i = 0; i < 6; i++) yield return new WaitForFixedUpdate();
+            }
+            Motor.Teleport(new Vector3(0f, 25.25f, 144.8f), 0f);
+            for (int i = 0; i < 4; i++) yield return null;
+            yield return MoveTo(0f, 25.2f, 146.8f, timeout: 6f);
+            for (int i = 0; i < 4; i++) yield return null;
+            Assert.IsTrue(_gc.IntroPlaying, "outro pan playing");
+            yield return new WaitForSecondsRealtime(1.0f);
+            WildSummit.Game.Level.LevelIntro.Enabled = false;            // WS004 has no intro anyway; keep the next start plain
+            yield return StartLevel("WS004");                            // leave mid-pan
+            EnsureRunning();
+            float end = Time.realtimeSinceStartup + 4f;
+            while (Time.realtimeSinceStartup < end && _gc.IntroPlaying) yield return null;
+            Assert.IsFalse(_gc.IntroPlaying, "no cutscene state left over");
+            Assert.IsFalse(_root.Input.Suspended, "input handed back");
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.IsFalse(_gc.Overlays.ResultsOpen, "stale WS003 results never pop up over WS004");
+            Assert.AreEqual("WS004", _gc.Level.LevelId);
+            Vector3 before = Motor.transform.position;
+            yield return MoveTo(-10f, 6f, 1f, timeout: 6f);
+            Assert.Greater(Vector3.Distance(before, Motor.transform.position), 2f, "Rowan moves in WS004");
         }
     }
 }

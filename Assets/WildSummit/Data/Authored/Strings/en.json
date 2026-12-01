@@ -611,6 +611,78 @@
     {
       "key": "ui.settings.third_person",
       "value": "Third-person camera"
+    },
+    {
+      "key": "level.WS004.name",
+      "value": "River Bend"
+    },
+    {
+      "key": "level.WS004.objective",
+      "value": "Cross the stepping stones to the river landing"
+    },
+    {
+      "key": "obj.WS004.cross",
+      "value": "Cross the stepping stones to the far bank"
+    },
+    {
+      "key": "tut.river_start",
+      "value": "No path line from here on. Follow the river and watch for landmarks. Big drops hurt."
+    },
+    {
+      "key": "tut.rockfall",
+      "value": "Loose rocks above! Falling pebbles and a dark shadow mean rocks are coming. Wait in an alcove, then go."
+    },
+    {
+      "key": "trap.rockfall_warning",
+      "value": "Rocks falling! Take cover!"
+    },
+    {
+      "key": "trap.rockfall_hit",
+      "value": "Hit by falling rocks!"
+    },
+    {
+      "key": "fail.rockfall",
+      "value": "Falling rocks knocked you out. Wait in the alcoves until the rocks land."
+    },
+    {
+      "key": "fail.river",
+      "value": "The river swept you away. Time your jumps from stone to stone."
+    },
+    {
+      "key": "tut.stones",
+      "value": "Stepping stones: if you fall in, the river takes you. Hold Run for the long jumps."
+    },
+    {
+      "key": "note.WS004.crate.title",
+      "value": "Supply crate"
+    },
+    {
+      "key": "note.WS004.crate.body",
+      "value": "An expedition crate, washed up on the rocks. Inside: a dry river map with the landing marked, and a note: \"Keep to the stones. The current never sleeps.\""
+    },
+    {
+      "key": "ui.settings.vibration",
+      "value": "Vibration"
+    },
+    {
+      "key": "ui.results.star_finish",
+      "value": "Finished"
+    },
+    {
+      "key": "ui.results.star_clean",
+      "value": "No setbacks"
+    },
+    {
+      "key": "ui.results.star_discovery",
+      "value": "Discovery"
+    },
+    {
+      "key": "ui.results.best_stars",
+      "value": "New star record!"
+    },
+    {
+      "key": "ui.results.best_records",
+      "value": "New best time and star record!"
     }
   ]
 }

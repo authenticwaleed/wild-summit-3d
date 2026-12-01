@@ -49,6 +49,9 @@ namespace WildSummit.Game
         private RouteLine _route;
         private readonly List<CollapsingBridge> _bridges = new List<CollapsingBridge>();
         private readonly List<SurgeHazard> _surges = new List<SurgeHazard>();
+        private readonly List<RockfallHazard> _rockfalls = new List<RockfallHazard>();
+        private string _deathCause;
+        private int _hits;            // hazard hits this run (count against the no-setbacks star, D-67)   // set while a hazard applies damage, so a fatal hit names its cause
         private WildSummit.Core.Art.FocusRing _ring;
         private int _surfaceMask = ~0;
         private readonly HashSet<string> _collected = new HashSet<string>();
@@ -86,6 +89,10 @@ namespace WildSummit.Game
         /// <summary>Death traps in this level (D-64); for tests/diagnostics.</summary>
         public IReadOnlyList<CollapsingBridge> Bridges => _bridges;
         public IReadOnlyList<SurgeHazard> Surges => _surges;
+        public IReadOnlyList<RockfallHazard> Rockfalls => _rockfalls;
+        public int Hits => _hits;
+        /// <summary>Stars earned by the run that just finished (D-67).</summary>
+        public LevelStars LastStars { get; private set; }
         public event Action<string> CheckpointSaved;
         public event Action Completed;
         public event Action<string> FailedWithCause;
@@ -117,7 +124,7 @@ namespace WildSummit.Game
             if (_mode == LevelEntryMode.Continue && saved != null && saved.levelId == _m.levelId && _checkpoints.ContainsKey(saved.checkpointId))
             {
                 _snapshot = saved;
-                _elapsed = saved.elapsedSeconds; _falls = saved.falls;
+                _elapsed = saved.elapsedSeconds; _falls = saved.falls; _hits = saved.hits;
                 Restore(saved, respawnFloor: false);
             }
             else
@@ -165,8 +172,9 @@ namespace WildSummit.Game
                     else if (_intro == null) _intro = li;
                 }
                 if (_route == null) _route = go.GetComponentInChildren<RouteLine>(true);
-                foreach (var b in go.GetComponentsInChildren<CollapsingBridge>(true)) { _bridges.Add(b); b.WarningStarted += OnBridgeWarning; }
+                foreach (var b in go.GetComponentsInChildren<CollapsingBridge>(true)) { _bridges.Add(b); b.WarningStarted += OnBridgeWarning; b.CollapsedEvent += OnBridgeCollapsed; }
                 foreach (var s in go.GetComponentsInChildren<SurgeHazard>(true)) { _surges.Add(s); s.WarningStarted += OnSurgeWarning; }
+                foreach (var r in go.GetComponentsInChildren<RockfallHazard>(true)) { _rockfalls.Add(r); r.WarningStarted += OnRockfallWarning; r.Landed += OnRockfallLanded; }
                 if (_ring == null) _ring = go.GetComponentInChildren<WildSummit.Core.Art.FocusRing>(true);
             }
             _markers.Sort((a, b) => a.order.CompareTo(b.order));
@@ -183,8 +191,9 @@ namespace WildSummit.Game
             foreach (var t in _prompts) if (t) t.Changed -= OnPrompt;
             foreach (var v in _resets) if (v) v.Entered -= OnReset;
             foreach (var e in _exits) if (e) e.Entered -= OnExit;
-            foreach (var b in _bridges) if (b) b.WarningStarted -= OnBridgeWarning;
+            foreach (var b in _bridges) if (b) { b.WarningStarted -= OnBridgeWarning; b.CollapsedEvent -= OnBridgeCollapsed; }
             foreach (var s in _surges) if (s) s.WarningStarted -= OnSurgeWarning;
+            foreach (var r in _rockfalls) if (r) { r.WarningStarted -= OnRockfallWarning; r.Landed -= OnRockfallLanded; }
         }
 
         private CheckpointMarker Checkpoint(string id) => id != null && _checkpoints.TryGetValue(id, out var c) ? c : null;
@@ -199,6 +208,7 @@ namespace WildSummit.Game
             _route?.ResetProgress(cp.transform.position);
             foreach (var b in _bridges) if (b) b.ResetState();   // traps are deterministic: restored on every respawn
             foreach (var s in _surges) if (s) s.ResetState();
+            foreach (var r in _rockfalls) if (r) r.ResetState();
         }
 
         /// <summary>Marks route waypoints within reach as passed (guidance only moves forward until a respawn).</summary>
@@ -223,7 +233,7 @@ namespace WildSummit.Game
                 health = _vitals.Health, stamina = _vitals.Stamina, energy = _vitals.Energy,
                 inventory = _inv.Export(), flags = _flags.Export(), completedObjectives = _obj.Export(),
                 collectedPickups = _collected.ToList(), tokenFound = _token,
-                elapsedSeconds = _elapsed, falls = _falls, assistUsed = _root.Settings.assistMode,
+                elapsedSeconds = _elapsed, falls = _falls, hits = _hits, assistUsed = _root.Settings.assistMode,
             };
             _cpOrder = cp.Order;
             if (persist)
@@ -260,7 +270,7 @@ namespace WildSummit.Game
             if (cp.checkpointId == "CP2" && !_obj.AllComplete) return;   // CP2 only after all required objectives (master §19)
             TakeSnapshot(cp, persist: _mode != LevelEntryMode.Replay);
             _hud.ShowToast(L("hud.checkpoint"), 1.5f);
-            if (cp.Order > 0) _root.Audio?.PlayCheckpoint();
+            if (cp.Order > 0) { _root.Audio?.PlayCheckpoint(); _root.Events.RaiseCheckpoint(cp.checkpointId); }
         }
 
         // ------------------------------------------------------------------ objectives & triggers
@@ -301,6 +311,12 @@ namespace WildSummit.Game
         {
             _hud.ShowToast(L("trap.bridge_warning"), 2f);
             _root.Audio?.PlayTrapCreak();
+            Haptics.Play(HapticKind.Warning);
+        }
+
+        private void OnBridgeCollapsed(CollapsingBridge b)
+        {
+            if (Vector3.Distance(b.transform.position, _motor.transform.position) < 14f) Haptics.Play(HapticKind.Collapse);
         }
 
         private void OnSurgeWarning(SurgeHazard s)
@@ -308,6 +324,32 @@ namespace WildSummit.Game
             if (Vector3.Distance(s.Zone.center, _motor.transform.position) > 30f) return;   // only warn when it matters
             _hud.ShowToast(L("trap.surge_warning"), 2.2f);
             _root.Audio?.PlayTrapRumble();
+            Haptics.Play(HapticKind.Warning);
+        }
+
+        private void OnRockfallWarning(RockfallHazard r)
+        {
+            if (r.Zone.SqrDistance(_motor.transform.position) > 36f) return;   // only the stretch next to the player
+            _hud.ShowToast(L("trap.rockfall_warning"), 2f);
+            _root.Audio?.PlayTrapRumble();
+            Haptics.Play(HapticKind.Warning);
+        }
+
+        private void OnRockfallLanded(RockfallHazard r)
+        {
+            if (r.Zone.SqrDistance(_motor.transform.position) > 400f) return;
+            _root.Audio?.PlayTrapRockfall();
+        }
+
+        /// <summary>Rockfall hit (D-60/D-66): heavy damage, not instant death; a fatal hit fails with the rockfall cause.</summary>
+        private void HitByRocks(RockfallHazard r)
+        {
+            _hud.ShowToast(L("trap.rockfall_hit"), 1.6f);
+            _hits++;
+            Haptics.Play(HapticKind.Hit);
+            _deathCause = r.causeKey;
+            _vitals.Damage(r.damage);
+            _deathCause = null;
         }
 
         private bool StillInside(TutorialPrompt p)
@@ -330,7 +372,7 @@ namespace WildSummit.Game
 
         private void OnReset(ResetVolume v) => Fail(v.causeKey);
 
-        private void OnDied() => Fail(_motor.State == MotorState.Airborne ? "fail.fall_too_far" : "fail.health_depleted");
+        private void OnDied() => Fail(_deathCause ?? (_motor.State == MotorState.Airborne ? "fail.fall_too_far" : "fail.health_depleted"));
 
         private void OnLanded(float speed, float damage) { if (damage > 0f && !_vitals.IsDead) _falls++; }
 
@@ -340,6 +382,7 @@ namespace WildSummit.Game
             if (_failed || _finished) return;
             _failed = true;
             _falls++;
+            Haptics.Play(HapticKind.Fail);
             _motor.SetIncapacitated(true);
             _root.Input.Suspended = true;
             FailedWithCause?.Invoke(causeKey);
@@ -446,9 +489,11 @@ namespace WildSummit.Game
             foreach (var f in _m.setsFlags) _flags.Set(f);
             bool replay = _mode == LevelEntryMode.Replay;
             if (_token) _root.Progression.AwardToken(_m.optionalTokenId);
+            LastStars = LevelStars.Evaluate(true, _falls, _hits, _token);
             var result = _root.Progression.Complete(new LevelCompletion
             {
                 LevelId = _m.levelId, Seconds = _elapsed, Falls = _falls, AssistUsed = _root.Settings.assistMode, IsReplay = replay,
+                Stars = LastStars.Count,
             });
             string next = _m.definition != null && !string.IsNullOrEmpty(_m.definition.successor) ? _m.definition.successor : null;
             if (!replay)
@@ -466,7 +511,7 @@ namespace WildSummit.Game
                 string.Format(L("ui.results.time"), FormatTime(_elapsed)),
                 string.Format(L("ui.results.falls"), _falls),
                 L(_token ? "ui.results.token_found" : "ui.results.token_missed"),
-                result.NewBestTime, hasNext ? next : null, hasNext ? null : L("ui.results.campaign_end"));
+                result.NewBestTime, hasNext ? next : null, hasNext ? null : L("ui.results.campaign_end"), LastStars, result.NewBestStars);
         }
 
         public static string FormatTime(float seconds)
@@ -502,6 +547,12 @@ namespace WildSummit.Game
                 if (!s) continue;
                 s.Tick(dt);
                 if (active && s.IsSweeping(_motor.transform.position)) Fail(s.causeKey);
+            }
+            foreach (var r in _rockfalls)
+            {
+                if (!r) continue;
+                r.Tick(dt);
+                if (active && r.TryHit(_motor.transform.position)) HitByRocks(r);
             }
 
             // trigger exits are not reported while the motor has its controller disabled (mantle/teleport): re-check the zone

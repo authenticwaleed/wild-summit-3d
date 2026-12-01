@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using WildSummit.Core;
 using WildSummit.Core.Data;
 
 namespace WildSummit.UI
@@ -28,6 +29,16 @@ namespace WildSummit.UI
         // results
         private GameObject _results; private TextMeshProUGUI _resTime, _resFalls, _resToken, _resBest, _resNote; private Button _resNext;
         public Action OnNext, OnResultsMenu;
+        private readonly Image[] _resStars = new Image[3];
+        private readonly TextMeshProUGUI[] _resStarLabels = new TextMeshProUGUI[3];
+        private StarReveal _starReveal;
+        /// <summary>Called as each earned star pops in on the results screen (index 0-2): chime + vibration (D-67/D-68).</summary>
+        public Action<int> OnStarRevealed;
+        /// <summary>Stars shown on the last results screen; for tests.</summary>
+        public LevelStars LastStars { get; private set; }
+        public int StarsRevealed => _starReveal != null ? _starReveal.Revealed : 0;
+        public Image ResultStar(int i) => _resStars[i];
+        private static readonly string[] StarKeys = { "ui.results.star_finish", "ui.results.star_clean", "ui.results.star_discovery" };
         // confirm
         private GameObject _confirm; private TextMeshProUGUI _confirmText; private Action _confirmYes;
         // note
@@ -71,18 +82,25 @@ namespace WildSummit.UI
             o._fail.SetActive(false);
 
             // results
-            card = UiKit.Modal(root, "Results", new Vector2(940, 820), out o._results);
+            card = UiKit.Modal(root, "Results", new Vector2(940, 870), out o._results);
             col = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(col, 12, 40);
             if (th != null && th.glyphStar != null)
             {
-                var stars = UiKit.Rect(col, "Stars"); UiKit.Layout(stars, 70);
+                // earned stars (D-67): finished / no setbacks / discovery, revealed one by one
+                var stars = UiKit.Rect(col, "Stars"); UiKit.Layout(stars, 118);
                 for (int i = 0; i < 3; i++)
                 {
-                    float s = i == 1 ? 70 : 54;
+                    float s = i == 1 ? 80 : 64;
                     var st = UiKit.Icon(stars, "Star" + i, th.glyphStar, s, UiPalette.Gold);
-                    UiKit.Place(st.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(s, s), new Vector2((i - 1) * 80, i == 1 ? 6 : -4));
+                    UiKit.Place(st.rectTransform, new Vector2(0.5f, 1f), new Vector2(s, s), new Vector2((i - 1) * 200, i == 1 ? -2 : -12), new Vector2(0.5f, 1f));
                     UiKit.DropShadow(st, 3f, 0.5f);
+                    o._resStars[i] = st;
+                    var cap = UiKit.Text(stars, "Caption" + i, L(StarKeys[i]), 24, UiPalette.Cream, TextAlignmentOptions.Center);
+                    UiKit.Place(cap.rectTransform, new Vector2(0.5f, 0f), new Vector2(196, 32), new Vector2((i - 1) * 200, 0), new Vector2(0.5f, 0f));
+                    o._resStarLabels[i] = cap;
                 }
+                o._starReveal = stars.gameObject.AddComponent<StarReveal>();
+                o._starReveal.Init(o._resStars, o._resStarLabels, i => o.OnStarRevealed?.Invoke(i));
             }
             UiKit.Layout(UiKit.Title(col, "Title", L("ui.results.title"), 58, UiPalette.Gold), 86);
             o._resTime = UiKit.Text(col, "Time", "", 40, UiPalette.Cream); UiKit.Layout(o._resTime, 56);
@@ -194,13 +212,15 @@ namespace WildSummit.UI
         public void ShowFail(string cause) { _failCause.text = cause; _fail.SetActive(true); }
         public void HideFail() => _fail.SetActive(false);
 
-        public void ShowResults(string time, string falls, string token, bool newBest, bool hasNext, string note)
+        public void ShowResults(string time, string falls, string token, bool newBest, bool hasNext, string note, LevelStars stars = default, bool newBestStars = false)
         {
             _resTime.text = time; _resFalls.text = falls; _resToken.text = token;
-            _resBest.text = newBest ? L("ui.results.best") : string.Empty;
+            _resBest.text = newBest && newBestStars ? L("ui.results.best_records") : newBestStars ? L("ui.results.best_stars") : newBest ? L("ui.results.best") : string.Empty;
+            LastStars = stars;
             _resNote.text = note ?? string.Empty;
             _resNext.gameObject.SetActive(hasNext);
             _results.SetActive(true);
+            if (_starReveal != null) _starReveal.Play(stars);
         }
         public void HideResults() => _results.SetActive(false);
 
@@ -240,11 +260,11 @@ namespace WildSummit.UI
         public static SettingsView Build(Transform canvas, Func<string, string> L)
         {
             var v = new SettingsView();
-            var card = UiKit.Modal(canvas, "Settings", new Vector2(1560, 810), out v._root);
+            var card = UiKit.Modal(canvas, "Settings", new Vector2(1560, 856), out v._root);
             var col = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(col, 12, 34);
             UiKit.Layout(UiKit.Title(col, "Title", L("ui.settings.title"), 56, UiPalette.Gold), 80);
             // two columns (fits short 20:9 screens without scrolling)
-            var grid = UiKit.Rect(col, "Grid"); UiKit.Layout(grid, 5 * 96 + 4 * 10);
+            var grid = UiKit.Rect(col, "Grid"); UiKit.Layout(grid, 6 * RowHeight + 5 * 10);
             var left = UiKit.Rect(grid, "Left"); left.anchorMin = new Vector2(0, 0); left.anchorMax = new Vector2(0.5f, 1); left.offsetMin = Vector2.zero; left.offsetMax = new Vector2(-10, 0);
             var right = UiKit.Rect(grid, "Right"); right.anchorMin = new Vector2(0.5f, 0); right.anchorMax = new Vector2(1, 1); right.offsetMin = new Vector2(10, 0); right.offsetMax = Vector2.zero;
             UiKit.VerticalLayout(left, 10, 0); UiKit.VerticalLayout(right, 10, 0);
@@ -253,6 +273,7 @@ namespace WildSummit.UI
             v.Toggle(left, L("ui.settings.toggle_grab"), d => d.toggleGrab, (d, x) => d.toggleGrab = x, L);
             v.Toggle(left, L("ui.settings.left_handed"), d => d.leftHanded, (d, x) => d.leftHanded = x, L);
             v.Toggle(left, L("ui.settings.guide"), d => d.guideMarkers, (d, x) => d.guideMarkers = x, L);
+            v.Toggle(left, L("ui.settings.vibration"), d => d.vibration, (d, x) => d.vibration = x, L);
             v.Stepper(right, L("ui.settings.button_scale"), d => d.buttonScale, (d, x) => d.buttonScale = x, 0.75f, 1.5f, 0.05f);
             v.Toggle(right, L("ui.settings.sprint_button"), d => d.showSprintButton, (d, x) => d.showSprintButton = x, L);
             v.ToggleStepper(right, L("ui.settings.music"), d => d.musicOn, (d, x) => d.musicOn = x, d => d.musicVolume, (d, x) => d.musicVolume = x, L);
@@ -325,10 +346,12 @@ namespace WildSummit.UI
             _refresh.Add(Refresh);
         }
 
+        private const float RowHeight = 86f;
+
         private static RectTransform Row(RectTransform col, string label)
         {
             var bg = UiKit.Panel(col, label, new Color(1f, 1f, 1f, 0.05f), 18f);
-            var row = bg.rectTransform; UiKit.Layout(row, 96);
+            var row = bg.rectTransform; UiKit.Layout(row, RowHeight);
             var t = UiKit.Text(row, "Label", label, 30, UiPalette.Cream, TextAlignmentOptions.MidlineLeft);
             t.enableAutoSizing = true; t.fontSizeMin = 20; t.fontSizeMax = 30;
             t.rectTransform.anchorMin = new Vector2(0, 0); t.rectTransform.anchorMax = new Vector2(1, 1);
@@ -341,6 +364,7 @@ namespace WildSummit.UI
     public struct LevelTile
     {
         public string Id; public int Number; public string Name; public bool Unlocked; public bool Completed; public string Chapter; public Color Accent; public Sprite ChapterCard;
+        public int Stars;   // best earned stars 0-3 (D-67); a completed tile shows at least one
     }
 
     /// <summary>
@@ -473,8 +497,16 @@ namespace WildSummit.UI
         {
             var th = UiKit.Theme;
             for (int i = _levelList.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(_levelList.GetChild(i).gameObject);
+            var list = new List<LevelTile>(tiles);
+            var totals = new Dictionary<string, Vector2Int>();   // chapter -> (earned, possible) stars (D-67)
+            foreach (var t0 in list)
+            {
+                if (string.IsNullOrEmpty(t0.Chapter)) continue;
+                totals.TryGetValue(t0.Chapter, out var v0);
+                totals[t0.Chapter] = new Vector2Int(v0.x + StarsShown(t0), v0.y + 3);
+            }
             string chapter = null;
-            foreach (var tile in tiles)
+            foreach (var tile in list)
             {
                 if (!string.IsNullOrEmpty(tile.Chapter) && tile.Chapter != chapter)
                 {
@@ -489,12 +521,14 @@ namespace WildSummit.UI
                         clip.gameObject.AddComponent<Mask>().showMaskGraphic = false;
                         var card = UiKit.Icon(clip.transform, "Card", tile.ChapterCard, 104); UiKit.Stretch(card.rectTransform);
                         var name = UiKit.Title(row.transform, "Name", chapter.ToUpperInvariant(), 34, tile.Accent, 0.18f, TextAlignmentOptions.MidlineLeft);
-                        UiKit.Stretch(name.rectTransform, 110, 20, 0, 0);
+                        UiKit.Stretch(name.rectTransform, 110, 230, 0, 0);
+                        ChapterStars(row.transform, totals[chapter]);
                     }
                     else
                     {
                         var head = UiKit.Title(_levelList, "Chapter", chapter.ToUpperInvariant(), 30, tile.Accent, 0.15f, TextAlignmentOptions.MidlineLeft);
                         UiKit.Layout(head, 48);
+                        ChapterStars(head.transform, totals[chapter]);
                     }
                 }
                 var t = tile;
@@ -511,14 +545,40 @@ namespace WildSummit.UI
                 UiKit.SetLabel(b, t.Unlocked ? t.Name : L("ui.menu.locked"));
                 var lbl = b.GetComponentInChildren<TextMeshProUGUI>(true);
                 lbl.alignment = TextAlignmentOptions.MidlineLeft; lbl.fontSize = 38;
-                UiKit.Stretch(lbl.rectTransform, 136, 120, 6, 6);
-                Sprite state = !t.Unlocked ? th?.glyphLock : t.Completed ? th?.glyphStar : null;
-                if (state != null)
+                UiKit.Stretch(lbl.rectTransform, 136, 176, 6, 6);
+                if (!t.Unlocked && th?.glyphLock != null)
                 {
-                    var ic = UiKit.Icon(b.transform, "State", state, 54, t.Completed ? UiPalette.Gold : UiPalette.Cream);
+                    var ic = UiKit.Icon(b.transform, "State", th.glyphLock, 54, UiPalette.Cream);
                     UiKit.Place(ic.rectTransform, new Vector2(1f, 0.5f), new Vector2(54, 54), new Vector2(-34, 0), new Vector2(1f, 0.5f));
                 }
+                else if (t.Completed && th?.glyphStar != null)
+                {
+                    // three stars per level: gold = earned, dim = still to win (D-67)
+                    var row = UiKit.Rect(b.transform, "Stars");
+                    UiKit.Place(row, new Vector2(1f, 0.5f), new Vector2(132, 44), new Vector2(-24, 0), new Vector2(1f, 0.5f));
+                    int got = StarsShown(t);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        var st = UiKit.Icon(row, "Star" + i, th.glyphStar, 38, i < got ? UiPalette.Gold : StarReveal.Dim);
+                        UiKit.Place(st.rectTransform, new Vector2(0f, 0.5f), new Vector2(38, 38), new Vector2(4 + i * 44, 0), new Vector2(0f, 0.5f));
+                    }
+                }
             }
+        }
+
+        private static int StarsShown(LevelTile t) => t.Completed ? Mathf.Clamp(t.Stars, 1, 3) : 0;
+
+        /// <summary>Chapter header star total, e.g. "★ 7 / 12" (D-67).</summary>
+        private static void ChapterStars(Transform header, Vector2Int total)
+        {
+            var th = UiKit.Theme;
+            if (th == null || th.glyphStar == null) return;
+            var box = UiKit.Rect(header, "ChapterStars");
+            UiKit.Place(box, new Vector2(1f, 0.5f), new Vector2(200, 44), new Vector2(-18, 0), new Vector2(1f, 0.5f));
+            var ic = UiKit.Icon(box, "Star", th.glyphStar, 36, UiPalette.Gold);
+            UiKit.Place(ic.rectTransform, new Vector2(0f, 0.5f), new Vector2(36, 36), new Vector2(4, 0), new Vector2(0f, 0.5f));
+            var txt = UiKit.Text(box, "Total", $"{total.x} / {total.y}", 30, UiPalette.Cream, TextAlignmentOptions.MidlineLeft);
+            UiKit.Place(txt.rectTransform, new Vector2(0f, 0.5f), new Vector2(150, 44), new Vector2(48, 0), new Vector2(0f, 0.5f));
         }
     }
 }

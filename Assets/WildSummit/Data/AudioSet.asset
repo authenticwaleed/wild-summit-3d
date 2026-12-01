@@ -41,4 +41,9 @@ MonoBehaviour:
   complete: {fileID: 8300000, guid: 97beae048a1a84ec6bd68a4b9ae7f7ec, type: 3}
   trapCreak: {fileID: 8300000, guid: 0301461d73680417f87beb19ec9e2eab, type: 3}
   trapRumble: {fileID: 8300000, guid: 4439c54cd00034b98ba5fab94f26bb88, type: 3}
+  trapRockfall: {fileID: 8300000, guid: 5fd98c5c13f8540a9846ea49cfbdc9b0, type: 3}
+  stars:
+  - {fileID: 8300000, guid: 00593b198935f4771a062ec466a0c1c0, type: 3}
+  - {fileID: 8300000, guid: c718695ebdac342d8b622cc116f6dccd, type: 3}
+  - {fileID: 8300000, guid: 90a7dc64729094ae093552d23e3654aa, type: 3}
   uiClick: {fileID: 8300000, guid: 6d1da2897194e4f2480997d74aadc4cf, type: 3}
