@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: AdConfiguration
   m_EditorClassIdentifier: WildSummit.Core::WildSummit.Core.Definitions.AdConfiguration
   adsEnabled: 1
+  childDirected: 1
   bannerId: ca-app-pub-3940256099942544/9214589741
   interstitialId: ca-app-pub-3940256099942544/1033173712
   rewardedId: ca-app-pub-3940256099942544/5224354917
@@ -22,6 +23,7 @@ MonoBehaviour:
   maxPerTenMinutes: 3
   afterLaunchGraceSeconds: 30
   interstitialOnNextLevel: 1
-  nextLevelMinGapSeconds: 60
+  nextLevelEvery: 2
+  nextLevelMinGapSeconds: 120
   privacyPolicyUrl: 
   rewardedRevive: 1

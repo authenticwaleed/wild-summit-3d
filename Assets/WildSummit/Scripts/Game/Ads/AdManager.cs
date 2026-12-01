@@ -37,6 +37,7 @@ namespace WildSummit.Game.Ads
             if (!_cfg.adsEnabled) return;
             if (_cfg.UsesTestIds && !Application.isEditor) Debug.Log("[WS-ADS] using Google TEST ad ids (no real ad keys in this build)");
             _p = ProviderFactory();
+            if (_p is AdMobProvider admob) admob.ChildDirected = _cfg.childDirected;
             _p.BannerChanged += PushBannerInset;
             _p.Initialize(ok =>
             {
@@ -82,6 +83,7 @@ namespace WildSummit.Game.Ads
         public void TryShowNextLevelInterstitial(Action then)
         {
             float now = Time.realtimeSinceStartup;
+            _freq?.NextLevelTapped();
             if (!_ready || !_freq.NextLevelDue(now) || !_p.InterstitialReady) { then?.Invoke(); return; }   // never blocks the player
             _freq.InterstitialShown(now);
             _p.SetBannerVisible(false);

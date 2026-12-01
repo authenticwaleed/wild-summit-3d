@@ -1,8 +1,40 @@
 # Test Report
 
-Status: IN PROGRESS · Last updated 2026-11-30 (M1)
+Status: IN PROGRESS · Last updated 2026-12-01 (D-74…D-77)
 
 Rules: record the command, exit code, results and log path for every run. Static data checks are **not** gameplay validation. Unrun tests are never reported as passed.
+
+## Kids audience, menu, rendering optimisation, kids' guide, footsteps (2026-12-01, D-74…D-77)
+
+Runs via the MCP test runner in the open 6000.3.29f1 Editor; device runs on the Pixel 6 emulator (`WS_Pixel6`, development APK, `adb … --es ws_autoplay <mode>`).
+
+| Run | Suite / check | Result | Notes |
+|---|---|---|---|
+| job 34195f6a | EditMode | **77/77** | After D-74: every-2nd-tap Next-level rule, children-only config check |
+| job 5fc4698d | PlayMode (menu + ads subset) | **5/5** | Four-button menu + Play popup, Rate in Settings, Daily card, banner layout, Next-level ad on the 2nd tap |
+| job 26a69e79 | PlayMode (guide + grown-up check subset) | **5/5** | KidsGuide cards/arrows/replay, stuck hint, grown-up check, banner, Rate |
+| job 024d0f0b → final | EditMode `RenderOptimisationTests` | **passed** | WS001/WS003/WS005: per-colour triangles, shadow geometry, colliders, checkpoints, climb surfaces and guide line identical; draw units cut > 75 % |
+| job ad2a8d88 → 188fa927 | EditMode (full) | 79/80 → **81/81** | The old audio test expected 4 step variants; updated to 6 per surface + wood (D-77) and a footstep-surface test added |
+| job 8765fcd8 | PlayMode (full) | **62 passed, 0 failed**, 2 skipped (explicit QA captures) | Duration 274 s |
+| aapt `dump permissions` | Debug APK | **PASS** | No `AD_ID` / `ACCESS_ADSERVICES_*` permissions (AndroidManifestPatcher) |
+| `ws_autoplay guide` | Emulator | **PASS** | WS001: 4 cards, ring on stick/look/jump, game frozen (timeScale 0); after the last card time resumes, arrows shown (12.4 s left), level remembered. WS004: 2 cards, same hand-back |
+| `ws_autoplay stats` | Emulator render counters | see table | ProfilerRecorder averages over 30 frames at each checkpoint |
+| `ws_autoplay 1` | Emulator, optimised build | **PASS** | Robot playthrough of all five levels: WS001 1:06, WS002 1:25, WS003 1:07, WS004 and WS005 done, falls 0, hp 100 (same as before the optimisation) |
+| Release .aab | `Wild Summit/Build/Android Release AAB (signed)` | **Succeeded**, `jarsigner -verify` OK | 0.5.0 (1), target API 36, 80.7 MB; combiner ran on every scene; bundle manifest has no `AD_ID` / `ACCESS_ADSERVICES_*` |
+
+### Device render counters at each level start (CP0), baseline → optimised (D-75)
+
+Baseline = build before the combiner existed; optimised = final build (16 m cells, 8 m for small shadow casters, big shadow casters as their own chunks, one palette material, vertex weld).
+
+| Level | Batches | SetPass | Triangles | Vertices | Shadow casters |
+|---|---|---|---|---|---|
+| WS001 | 990 → **246** (−75 %) | 39 → 35 | 213k → 228k | 562k → 557k | 264 → 30 |
+| WS002 | 1,288 → **370** (−71 %) | 37 → 33 | 327k → 349k | 905k → 882k | 360 → 53 |
+| WS003 | 1,187 → **440** (−63 %) | 42 → 37 | 376k → 394k | 1,050k → 1,027k | 396 → 46 |
+| WS004 | 1,265 → **312** (−75 %) | 45 → 41 | 284k → 314k | 775k → 804k | 357 → 49 |
+| WS005 | 1,037 → **284** (−73 %) | 33 → 31 | 270k → 309k | 733k → 782k | 373 → 52 |
+
+Triangles drawn are 5–14 % higher at the level starts because a merged chunk is culled as a whole; the levels' triangle totals are unchanged (nothing removed, nothing simplified). Draw calls, the main mobile CPU cost, fall by about 70 %; shadow casters by about 87 %. The emulator holds 60 fps in both builds, so it says nothing about frame time on real phones: a physical low/mid-range phone profile is still pending (KI-001/KI-012).
 
 ## M0 — test pipeline and data checks
 

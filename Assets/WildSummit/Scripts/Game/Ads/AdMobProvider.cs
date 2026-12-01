@@ -14,6 +14,8 @@ namespace WildSummit.Game.Ads
     public sealed class AdMobProvider : IAdProvider
     {
         private bool _initStarted, _sdkReady;
+        /// <summary>Children-only audience (D-74): child-directed requests, G rating, consent tagged under age.</summary>
+        public bool ChildDirected = true;
         private BannerView _banner;
         private bool _bannerLoaded, _bannerWanted;
         private InterstitialAd _interstitial;
@@ -22,7 +24,7 @@ namespace WildSummit.Game.Ads
         public void Initialize(Action<bool> ready)
         {
             void Main(Action a) => MobileAdsEventExecutor.ExecuteInUpdate(a);
-            var request = new ConsentRequestParameters { TagForUnderAgeOfConsent = false };
+            var request = new ConsentRequestParameters { TagForUnderAgeOfConsent = ChildDirected };
             ConsentInformation.Update(request, updateError =>
             {
                 if (updateError != null) Debug.LogWarning("[WS-ADS] consent update: " + updateError.Message);
@@ -41,10 +43,9 @@ namespace WildSummit.Game.Ads
             if (_initStarted) return;
             if (!ConsentInformation.CanRequestAds()) { ready?.Invoke(false); return; }
             _initStarted = true;
-            MobileAds.SetRequestConfiguration(new RequestConfiguration
-            {
-                MaxAdContentRating = MaxAdContentRating.PG,   // general 13+ audience (D-71); not child-directed, so no age-restricted treatment
-            });
+            MobileAds.SetRequestConfiguration(ChildDirected
+                ? new RequestConfiguration { MaxAdContentRating = MaxAdContentRating.G, AgeRestrictedTreatment = AgeRestrictedTreatment.Child }   // Families policy (D-74)
+                : new RequestConfiguration { MaxAdContentRating = MaxAdContentRating.PG });
             MobileAds.Initialize(status => MobileAdsEventExecutor.ExecuteInUpdate(() =>
             {
                 _sdkReady = status != null;

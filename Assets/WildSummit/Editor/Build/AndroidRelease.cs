@@ -81,7 +81,7 @@ namespace WildSummit.EditorTools.Build
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = scenes, locationPathName = output, target = BuildTarget.Android, targetGroup = BuildTargetGroup.Android,
-                    options = BuildOptions.StrictMode,
+                    options = BuildOptions.StrictMode | BuildOptions.CleanBuildCache,   // never reuse stale processed scenes (D-75)
                 });
                 var s = report.summary;
                 Debug.Log($"[WS-RELEASE] result={s.result} output={s.outputPath} version={version} code={code} " +

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 using WildSummit.Core.Definitions;
 
 namespace WildSummit.Core.Ads
@@ -27,7 +28,7 @@ namespace WildSummit.Core.Ads
             return _shown.Count < _c.maxPerTenMinutes;
         }
 
-        public void InterstitialShown(float now) { EligibleSinceLast = 0; _lastFullScreen = now; _shown.Add(now); }
+        public void InterstitialShown(float now) { EligibleSinceLast = 0; NextTapsSinceAd = 0; _lastFullScreen = now; _shown.Add(now); }
 
         /// <summary>
         /// Owner request (D-73): a skippable interstitial on every Next level tap, with guardrails: not right after launch,
@@ -36,9 +37,14 @@ namespace WildSummit.Core.Ads
         public bool NextLevelDue(float now)
         {
             if (_c == null || !_c.adsEnabled || !_c.interstitialOnNextLevel) return false;
+            if (NextTapsSinceAd < Mathf.Max(1, _c.nextLevelEvery)) return false;
             if (now - _launch < _c.afterLaunchGraceSeconds) return false;
             return now - _lastFullScreen >= _c.nextLevelMinGapSeconds;
         }
+
+        /// <summary>Next level taps since the last interstitial (every Nth tap may show one, D-74).</summary>
+        public int NextTapsSinceAd { get; private set; }
+        public void NextLevelTapped() => NextTapsSinceAd++;
 
         /// <summary>A rewarded ad also starts the cooldown: no interstitial right after it.</summary>
         public void RewardedShown(float now) => _lastFullScreen = now;

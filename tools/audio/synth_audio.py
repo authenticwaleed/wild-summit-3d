@@ -3,9 +3,9 @@
 Wild Summit 3D — original procedural audio (D-52). Standard library only; deterministic (seeded).
 Every sound is synthesised from scratch here, so the project owns it outright (no samples, no third-party audio).
 
-Usage:  python3 -I tools/audio/synth_audio.py <output_dir>
+Usage:  python3 -I tools/audio/synth_audio.py <output_dir> [--only-steps]
 Writes 22.05 kHz 16-bit mono WAVs: island theme loop, ocean + jungle ambience loops, jump, land,
-3 grab variants, 4×3 footstep variants (sand/grass/rock), pickup, checkpoint, level-complete jingle, UI click,
+3 grab variants, 6×4 footstep variants (sand/grass/rock/wood; layered heel + toe + texture, D-77), pickup, checkpoint, level-complete jingle, UI click,
 trap creak + surge rumble (D-64).
 """
 import math, random, struct, sys, wave, os
@@ -230,25 +230,104 @@ def sfx_grab(seed):
     return mix(b, knock)
 
 
+# ---------------------------------------------------------------- footsteps (D-77: layered heel + toe + surface texture)
+def _onepole(buf, a):
+    out = array('f', buf); y = 0.0
+    for i in range(len(out)):
+        y += a * (out[i] - y); out[i] = y
+    return out
+
+
+def bandnoise(n, seed, lo, hi):
+    """Noise between two one-pole corners (lo < hi, 0..1): hi-passed by lo, low-passed by hi."""
+    b = noise(n, seed)
+    return array('f', (h - l for h, l in zip(_onepole(b, hi), _onepole(b, lo))))
+
+
+def thump(n, hz0, hz1, amp, decay, start=0):
+    """Pitch-dropping sine body (the weight of the foot)."""
+    out = array('f', [0.0]) * n; ph = 0.0
+    for i in range(start, n):
+        k = (i - start) / SR
+        hz = hz1 + (hz0 - hz1) * math.exp(-k * 60.0)
+        ph += TAU * hz / SR
+        out[i] = amp * math.sin(ph) * math.exp(-decay * k) * min(1.0, k / 0.002)
+    return out
+
+
+def crackles(n, seed, rate, dur, lo, hi, amp, start=0):
+    """Sparse little grains (sand crunch, gravel grit)."""
+    r = random.Random(seed); out = array('f', [0.0]) * n
+    grains = int(rate * dur)
+    for _ in range(grains):
+        pos = start + int(r.uniform(0, dur) * SR * r.uniform(0.3, 1.0))
+        g = bandnoise(int(0.004 * SR), r.randint(0, 1 << 30), lo, hi)
+        a = amp * r.uniform(0.3, 1.0) * math.exp(-3.0 * (pos - start) / max(1, dur * SR))
+        for i, x in enumerate(g):
+            if pos + i < n: out[pos + i] += a * x * math.exp(-i / (0.0012 * SR))
+    return out
+
+
+def shaped(buf, attack_s, decay_rate, start=0):
+    out = array('f', [0.0]) * len(buf); a = max(1, int(attack_s * SR))
+    for i in range(start, len(buf)):
+        j = i - start
+        out[i] = buf[i] * ((j / a) if j < a else math.exp(-decay_rate * (j - a) / SR))
+    return out
+
+
 def sfx_step(surface, seed):
-    r = random.Random(seed)
+    r = random.Random(seed * 7919 + len(surface))
+    toe = int(r.uniform(0.045, 0.07) * SR)            # heel, then the ball of the foot
     if surface == 'sand':
-        n = int(0.17 * SR); b = lowpass(noise(n, seed), 0.22 + r.uniform(-0.04, 0.04)); env_apply(b, 0.006, 26)
-        t = array('f', [0.0]) * n
-        add_voice(t, 0.0, 0.05, 85 + r.uniform(-8, 8), 0.35, table([(1, 1)]), attack=0.002, decay=40, release=0.01, wrap=False)
-        return mix(b, t)
+        n = int(0.26 * SR); out = array('f', [0.0]) * n
+        mix(out, thump(n, 95 + r.uniform(-8, 8), 62, 0.45, 34))
+        mix(out, shaped(bandnoise(n, seed, 0.02, 0.16), 0.006, 26), gain=0.5)            # soft squish
+        mix(out, crackles(n, seed + 1, 900, 0.11, 0.35, 0.85, 0.55))                    # crunchy grains
+        mix(out, crackles(n, seed + 2, 500, 0.08, 0.35, 0.85, 0.35, start=toe))
+        mix(out, shaped(bandnoise(n, seed + 3, 0.02, 0.18), 0.004, 34, start=toe), gain=0.3)
+        return out
     if surface == 'grass':
-        n = int(0.2 * SR); b = noise(n, seed); lo = 0.0
-        for i in range(n): lo += 0.55 * (b[i] - lo); b[i] = b[i] - lo * 0.6
-        env_apply(b, 0.014, 20 + r.uniform(-3, 3))
-        return lowpass(b, 0.5)
-    # rock
-    n = int(0.12 * SR); b = noise(n, seed); lo = 0.0; hi = 0.0
-    for i in range(n): lo += 0.7 * (b[i] - lo); hi += 0.12 * (b[i] - hi); b[i] = lo - hi
-    env_apply(b, 0.001, 70)
-    t = array('f', [0.0]) * n
-    add_voice(t, 0.0, 0.04, 125 + r.uniform(-10, 10), 0.45, table([(1, 1), (3, 0.2)]), attack=0.001, decay=60, release=0.01, wrap=False)
-    return mix(b, t)
+        n = int(0.28 * SR); out = array('f', [0.0]) * n
+        mix(out, thump(n, 105 + r.uniform(-10, 10), 70, 0.32, 42))
+        mix(out, shaped(bandnoise(n, seed, 0.12, 0.6), 0.009, 18), gain=0.55)             # swish of blades
+        for k in range(3):                                                                # leaf rustles
+            st = int(r.uniform(0.015, 0.14) * SR)
+            mix(out, shaped(bandnoise(n, seed + 10 + k, 0.3, 0.9), 0.003, 60, start=st), gain=0.22 * r.uniform(0.6, 1.0))
+        mix(out, thump(n, 90, 65, 0.16, 50, start=toe))
+        return out
+    if surface == 'wood':
+        n = int(0.3 * SR); out = array('f', [0.0]) * n
+        f = 205 + r.uniform(-20, 20)
+        for mult, amp, dec in ((1.0, 0.42, 26), (2.31, 0.2, 40), (3.93, 0.1, 65)):   # hollow plank knock
+            mix(out, thump(n, f * mult * 1.08, f * mult, amp, dec))
+            mix(out, thump(n, f * mult * 1.05, f * mult, amp * 0.5, dec * 1.2, start=toe))
+        mix(out, shaped(bandnoise(n, seed, 0.4, 0.95), 0.0005, 260), gain=0.35)          # contact click
+        if seed % 3 == 0:                                                                 # an old board creaks now and then
+            st = int(0.03 * SR); ph = 0.0
+            for i in range(st, min(n, st + int(0.16 * SR))):
+                k = (i - st) / SR; hz = 330 - 120 * k / 0.16 + 6 * math.sin(TAU * 38 * k)
+                ph += TAU * hz / SR
+                out[i] += 0.07 * (2 * ((ph / TAU) % 1.0) - 1) * math.sin(math.pi * k / 0.16)
+        return out
+    # rock / stone
+    n = int(0.2 * SR); out = array('f', [0.0]) * n
+    mix(out, shaped(bandnoise(n, seed, 0.45, 0.97), 0.0004, 320), gain=0.6)               # hard click
+    f = 150 + r.uniform(-15, 15)
+    mix(out, thump(n, f * 1.15, f, 0.42, 58)); mix(out, thump(n, f * 2.7, f * 2.6, 0.12, 80))
+    mix(out, crackles(n, seed + 1, 350, 0.06, 0.5, 0.92, 0.3))                            # grit under the boot
+    mix(out, shaped(bandnoise(n, seed + 2, 0.45, 0.97), 0.0004, 360, start=toe), gain=0.3)
+    mix(out, thump(n, f * 1.1, f * 0.97, 0.2, 70, start=toe))
+    return out
+
+
+STEP_SURFACES = ('sand', 'grass', 'rock', 'wood')
+STEP_VARIANTS = 6
+
+
+def write_steps(W):
+    for s in STEP_SURFACES:
+        for k in range(STEP_VARIANTS): W(f'sfx_step_{s}_{k + 1}.wav', sfx_step(s, 100 * (k + 1) + len(s)), 0.7)
 
 
 def bell(buf, start, hz, amp, decay=5.0):
@@ -338,14 +417,16 @@ def main():
     out_dir = sys.argv[1] if len(sys.argv) > 1 else '.'
     os.makedirs(out_dir, exist_ok=True)
     print("[WS-AUDIO] synthesising to", out_dir)
+    if '--only-steps' in sys.argv:          # regenerate just the footsteps (leaves every other clip untouched)
+        write_steps(lambda name, buf, peak=0.85: write_wav(os.path.join(out_dir, name), buf, peak))
+        print("[WS-AUDIO] done (steps)"); return
     W = lambda name, buf, peak=0.85: write_wav(os.path.join(out_dir, name), buf, peak)
     W('music_island_theme.wav', island_theme(), 0.8)
     W('amb_ocean.wav', ocean_loop(), 0.7)
     W('amb_jungle.wav', jungle_loop(), 0.6)
     W('sfx_jump.wav', sfx_jump()); W('sfx_land.wav', sfx_land())
     for k in range(3): W(f'sfx_grab_{k + 1}.wav', sfx_grab(k))
-    for s in ('sand', 'grass', 'rock'):
-        for k in range(4): W(f'sfx_step_{s}_{k + 1}.wav', sfx_step(s, 100 * (k + 1) + len(s)), 0.7)
+    write_steps(W)
     W('sfx_pickup.wav', sfx_pickup()); W('sfx_checkpoint.wav', sfx_checkpoint()); W('sfx_complete.wav', sfx_complete())
     W('sfx_ui_click.wav', sfx_click(), 0.6)
     W('sfx_trap_creak.wav', sfx_creak(), 0.8); W('sfx_trap_rumble.wav', sfx_rumble(), 0.85); W('sfx_trap_rockfall.wav', sfx_rockfall(), 0.9)

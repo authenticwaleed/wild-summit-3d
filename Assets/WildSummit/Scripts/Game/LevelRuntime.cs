@@ -57,6 +57,15 @@ namespace WildSummit.Game
         private DailyPick _daily;
         private int _dailyShownSecond = -1;   // set while a hazard applies damage, so a fatal hit names its cause
         private WildSummit.Core.Art.FocusRing _ring;
+        // kids' 3D guide arrows (D-76): at the start and whenever the player makes no progress for a while
+        private GuideArrows _arrows;
+        private Vector3 _stuckTarget; private float _bestDist, _lastProgress;
+        public GuideArrows Arrows => _arrows;
+        /// <summary>WS005 is the "find your own way" level (owner, D-70): no start arrows, a longer wait before the stuck hint.</summary>
+        public bool StartArrowsAllowed => LevelId != "WS005";
+        public float StuckSeconds => LevelId == "WS005" ? 40f : 25f;
+        public const float StartArrowSeconds = 14f, StuckArrowSeconds = 12f;
+        public static bool ArrowsEnabled = true;   // tests/bots switch the arrows off
         private int _surfaceMask = ~0;
         private readonly HashSet<string> _collected = new HashSet<string>();
 
@@ -195,6 +204,38 @@ namespace WildSummit.Game
             }
             _markers.Sort((a, b) => a.order.CompareTo(b.order));
             _waypoints.Sort((a, b) => a.order.CompareTo(b.order));
+            if (_arrows == null && _ring != null && _ring.pointer != null && ArrowsEnabled)
+            {
+                var pr = _ring.pointer.GetComponent<MeshRenderer>(); var pf = _ring.pointer.GetComponent<MeshFilter>();
+                if (pr != null && pr.sharedMaterial != null)
+                {
+                    _arrows = GuideArrows.Create(pr.sharedMaterial, pf != null ? pf.sharedMesh : null, _surfaceMask);
+                    SceneManager.MoveGameObjectToScene(_arrows.gameObject, _scene);   // unloads with the level
+                }
+            }
+        }
+
+        /// <summary>Start-of-level arrows (after the intro / how-to-play cards).</summary>
+        public void ShowStartArrows()
+        {
+            _lastProgress = Time.time;
+            if (_arrows != null && StartArrowsAllowed) _arrows.ShowFor(StartArrowSeconds);
+        }
+
+        private void UpdateArrows(Vector3? target)
+        {
+            if (_arrows == null) return;
+            Vector3 p = _motor.transform.position;
+            _arrows.SetTarget(p, target);
+            if (target == null) { _lastProgress = Time.time; return; }
+            float dist = Vector3.Distance(p, target.Value);
+            if ((target.Value - _stuckTarget).sqrMagnitude > 1f) { _stuckTarget = target.Value; _bestDist = dist; _lastProgress = Time.time; return; }
+            if (dist < _bestDist - 1.5f) { _bestDist = dist; _lastProgress = Time.time; }
+            else if (Time.time - _lastProgress > StuckSeconds)
+            {
+                _arrows.ShowFor(StuckArrowSeconds);   // seems stuck: show the way again
+                _lastProgress = Time.time; _bestDist = dist;
+            }
         }
 
         public void Dispose()
@@ -221,6 +262,7 @@ namespace WildSummit.Game
             _motor.Teleport(cp.transform.position, cp.transform.eulerAngles.y);
             _waypointReached = -1;      // re-derived from the waypoint at this checkpoint on the next guide update
             TrackWaypoints();
+            _lastProgress = Time.time; _bestDist = float.MaxValue;
             _route?.ResetProgress(cp.transform.position);
             foreach (var b in _bridges) if (b) b.ResetState();   // traps are deterministic: restored on every respawn
             foreach (var s in _surges) if (s) s.ResetState();
@@ -711,6 +753,7 @@ namespace WildSummit.Game
             bool allowed = GuideAllowed && !_finished && !_failed && !_noteOpen && cam != null
                            && !(_host != null && _host.IsPaused) && !_ov.AnyModalOpen;
             var target = allowed ? GuideTarget() : null;
+            UpdateArrows(target);
             if (target == null) { _hud.SetGuide(false, Vector2.zero, false, null); return; }
             float dist = Vector3.Distance(_motor.transform.position, target.Value);
             if (dist < 2.2f) { _hud.SetGuide(false, Vector2.zero, false, null); return; }

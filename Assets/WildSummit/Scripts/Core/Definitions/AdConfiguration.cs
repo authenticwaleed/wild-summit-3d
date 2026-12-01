@@ -15,6 +15,8 @@ namespace WildSummit.Core.Definitions
         public const string TestRewarded = "ca-app-pub-3940256099942544/5224354917";
 
         public bool adsEnabled = true;
+        [Header("Audience (owner: children only, under 13 → Google Play Families policy, D-74)")]
+        public bool childDirected = true;           // child-directed requests, G rating, non-personalised, no advertising ID
         [Header("Ad unit ids (test ids in the repo)")]
         public string bannerId = TestBanner;
         public string interstitialId = TestInterstitial;
@@ -26,8 +28,9 @@ namespace WildSummit.Core.Definitions
         public int maxPerTenMinutes = 3;
         public float afterLaunchGraceSeconds = 30f; // never right after the app starts
         [Header("Next level (owner request D-73)")]
-        public bool interstitialOnNextLevel = true; // a skippable full-screen ad on every Next level tap
-        public float nextLevelMinGapSeconds = 60f;  // but never two full-screen ads within a minute
+        public bool interstitialOnNextLevel = true; // a skippable full-screen ad when the player taps Next level...
+        public int nextLevelEvery = 2;              // ...on every 2nd tap (owner, kids audience D-74)
+        public float nextLevelMinGapSeconds = 120f; // and never two full-screen ads within 2 minutes
         [Header("Privacy")]
         public string privacyPolicyUrl = "";   // public URL of the hosted policy (owner); empty = Settings hides the link
         [Header("Rewarded (guide §5)")]

@@ -54,19 +54,34 @@ namespace WildSummit.Tests.EditMode
         }
 
         [Test]
-        public void NextLevel_EveryTap_ButNotAfterLaunch_AndAMinuteApart()
+        public void NextLevel_Every2ndTap_NotAfterLaunch_TwoMinutesApart()
         {
-            var c = Cfg(); c.interstitialOnNextLevel = true; c.nextLevelMinGapSeconds = 60f; c.afterLaunchGraceSeconds = 30f;
+            var c = Cfg(); c.interstitialOnNextLevel = true; c.nextLevelEvery = 2; c.nextLevelMinGapSeconds = 120f; c.afterLaunchGraceSeconds = 30f;
             var f = new AdFrequency(c, 0f);
+            f.NextLevelTapped();
+            Assert.IsFalse(f.NextLevelDue(500f), "1st Next tap: no ad (kids: every 2nd tap, D-74)");
+            f.NextLevelTapped();
             Assert.IsFalse(f.NextLevelDue(10f), "not right after launch");
-            Assert.IsTrue(f.NextLevelDue(40f), "first Next level tap after launch grace (no level count needed)");
-            f.InterstitialShown(40f);
-            Assert.IsFalse(f.NextLevelDue(80f), "never two full-screen ads within a minute");
-            Assert.IsTrue(f.NextLevelDue(101f), "next tap a minute later");
-            f.RewardedShown(200f);
-            Assert.IsFalse(f.NextLevelDue(230f), "not right after a rewarded ad");
+            Assert.IsTrue(f.NextLevelDue(500f), "2nd Next tap: ad");
+            f.InterstitialShown(500f);
+            Assert.AreEqual(0, f.NextTapsSinceAd);
+            f.NextLevelTapped(); f.NextLevelTapped();
+            Assert.IsFalse(f.NextLevelDue(600f), "never two full-screen ads within 2 minutes");
+            Assert.IsTrue(f.NextLevelDue(621f));
+            f.RewardedShown(700f);
+            Assert.IsFalse(f.NextLevelDue(760f), "not right after a rewarded ad");
             c.interstitialOnNextLevel = false;
             Assert.IsFalse(f.NextLevelDue(5000f), "switchable off");
+        }
+
+        [Test]
+        public void ChildrenOnly_IsTheShippedSetting()
+        {
+            var cfg = AssetDatabase.LoadAssetAtPath<AdConfiguration>("Assets/WildSummit/Data/AdConfiguration.asset");
+            Assert.IsTrue(cfg.childDirected, "children-only audience: child-directed ads (Families policy, D-74)");
+            Assert.AreEqual(2, cfg.nextLevelEvery);
+            Assert.GreaterOrEqual(cfg.nextLevelMinGapSeconds, 120f);
+            CollectionAssert.Contains(WildSummit.EditorTools.Build.AndroidManifestPatcher.RemovedPermissions, "com.google.android.gms.permission.AD_ID");
         }
 
         [Test]

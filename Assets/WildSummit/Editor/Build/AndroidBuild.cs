@@ -29,11 +29,12 @@ namespace WildSummit.EditorTools.Build
         /// (e.g. KI-007: INTERNET permission). The real release is a signed AAB with owner keys (M5).
         /// </summary>
         [MenuItem("Wild Summit/Build/Android Release-Config Check APK")]
-        public static void BuildReleaseCheckApkMenu() => Build(ReleaseCheckApkName, BuildOptions.StrictMode);
+        // CleanBuildCache: build-time scene processing (StaticMeshCombiner, D-75) must never be served from a stale incremental cache
+        public static void BuildReleaseCheckApkMenu() => Build(ReleaseCheckApkName, BuildOptions.StrictMode | BuildOptions.CleanBuildCache);
 
-        public static void BuildReleaseCheckApk() => BatchUtil.Run("BuildReleaseCheckApk", () => Build(ReleaseCheckApkName, BuildOptions.StrictMode));
+        public static void BuildReleaseCheckApk() => BatchUtil.Run("BuildReleaseCheckApk", () => Build(ReleaseCheckApkName, BuildOptions.StrictMode | BuildOptions.CleanBuildCache));
 
-        private static void BuildDebug() => Build(DebugApkName, BuildOptions.Development | BuildOptions.StrictMode);
+        private static void BuildDebug() => Build(DebugApkName, BuildOptions.Development | BuildOptions.StrictMode | BuildOptions.CleanBuildCache);
 
         private static void Build(string apkName, BuildOptions buildOptions)
         {

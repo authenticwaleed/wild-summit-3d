@@ -835,6 +835,158 @@
     {
       "key": "ui.rate.prompt",
       "value": "Enjoying Wild Summit 3D? A quick rating on Google Play helps us build the next chapters. Open the store page now?"
+    },
+    {
+      "key": "ui.menu.play",
+      "value": "Play"
+    },
+    {
+      "key": "ui.menu.exit",
+      "value": "Exit"
+    },
+    {
+      "key": "ui.confirm.exit",
+      "value": "Leave Wild Summit 3D? Your progress is saved."
+    },
+    {
+      "key": "ui.privacy.title",
+      "value": "Privacy Policy"
+    },
+    {
+      "key": "ui.privacy.summary",
+      "value": "Wild Summit 3D is made for kids. The game does not ask for your name, email, photos or location, and your progress stays on this device. Ads are kid-safe: they are not personalised and do not use an advertising ID. Grown-ups can read the full policy on our Google Play page."
+    },
+    {
+      "key": "ui.gate.title",
+      "value": "Ask a grown-up"
+    },
+    {
+      "key": "ui.gate.question",
+      "value": "What is {0} × {1}?"
+    },
+    {
+      "key": "coach.next",
+      "value": "Next"
+    },
+    {
+      "key": "coach.go",
+      "value": "Let's go!"
+    },
+    {
+      "key": "coach.skip",
+      "value": "Skip"
+    },
+    {
+      "key": "coach.step",
+      "value": "{0} / {1}"
+    },
+    {
+      "key": "ui.pause.how_to_play",
+      "value": "How to play"
+    },
+    {
+      "key": "coach.walk.title",
+      "value": "Walk"
+    },
+    {
+      "key": "coach.walk.body",
+      "value": "Put your thumb on the circle and slide it to walk."
+    },
+    {
+      "key": "coach.look.title",
+      "value": "Look around"
+    },
+    {
+      "key": "coach.look.body",
+      "value": "Swipe on the right side of the screen to turn the camera."
+    },
+    {
+      "key": "coach.jump.title",
+      "value": "Jump"
+    },
+    {
+      "key": "coach.jump.body",
+      "value": "Tap Jump to hop over rocks and gaps."
+    },
+    {
+      "key": "coach.arrows.title",
+      "value": "Follow the arrows"
+    },
+    {
+      "key": "coach.arrows.body",
+      "value": "Golden arrows show the way. Walk to the big arrow to reach your goal!"
+    },
+    {
+      "key": "coach.climb.title",
+      "value": "Climb"
+    },
+    {
+      "key": "coach.climb.body",
+      "value": "Walk up to a wall with handholds and hold Grab to climb."
+    },
+    {
+      "key": "coach.use.title",
+      "value": "Pick things up"
+    },
+    {
+      "key": "coach.use.body",
+      "value": "See a gold ring on the ground? Tap Use to pick up the thing inside it."
+    },
+    {
+      "key": "coach.bridge.title",
+      "value": "Wobbly bridge!"
+    },
+    {
+      "key": "coach.bridge.body",
+      "value": "Old bridges can break. When one shakes, hold Run and cross fast!"
+    },
+    {
+      "key": "coach.waterfall.title",
+      "value": "Splash zone!"
+    },
+    {
+      "key": "coach.waterfall.body",
+      "value": "When the waterfall rushes, wait. Cross when the water stops!"
+    },
+    {
+      "key": "coach.stamina.title",
+      "value": "Climb up high"
+    },
+    {
+      "key": "coach.stamina.body",
+      "value": "Hold Grab to climb the mossy steps. Watch the blue bar and rest on ledges before it runs out."
+    },
+    {
+      "key": "coach.rocks.title",
+      "value": "Falling rocks!"
+    },
+    {
+      "key": "coach.rocks.body",
+      "value": "Rocks land where you see dark shadows. Keep moving and stay out of them!"
+    },
+    {
+      "key": "coach.run.title",
+      "value": "Run"
+    },
+    {
+      "key": "coach.run.body",
+      "value": "Hold Run to go faster past danger."
+    },
+    {
+      "key": "coach.ownway.title",
+      "value": "Find your own way"
+    },
+    {
+      "key": "coach.ownway.body",
+      "value": "No path line here! Look for the flag. Golden arrows help if you get lost."
+    },
+    {
+      "key": "coach.planks.title",
+      "value": "Cracked planks"
+    },
+    {
+      "key": "coach.planks.body",
+      "value": "Cracked planks fall soon after you step on them. Keep going and jump to the next one!"
     }
   ]
 }

@@ -18,9 +18,31 @@ namespace WildSummit.Tests.EditMode
             Assert.IsNotNull(set.music); Assert.IsNotNull(set.ambientOcean); Assert.IsNotNull(set.ambientJungle);
             Assert.IsNotNull(set.jump); Assert.IsNotNull(set.land); Assert.IsNotNull(set.pickup); Assert.IsNotNull(set.checkpoint);
             Assert.IsNotNull(set.complete); Assert.IsNotNull(set.uiClick);
-            Assert.AreEqual(3, set.grab.Length); Assert.AreEqual(4, set.stepSand.Length); Assert.AreEqual(4, set.stepGrass.Length); Assert.AreEqual(4, set.stepRock.Length);
+            Assert.AreEqual(3, set.grab.Length);
+            // D-77: 6 layered variants per surface, plus wood (bridges, docks, planks)
+            Assert.AreEqual(6, set.stepSand.Length); Assert.AreEqual(6, set.stepGrass.Length); Assert.AreEqual(6, set.stepRock.Length); Assert.AreEqual(6, set.stepWood.Length);
+            foreach (var c in set.stepWood) { Assert.IsNotNull(c); Assert.Less(c.length, 0.5f, "a step is a short sound"); }
             Assert.That(set.music.length, Is.InRange(40f, 44f), "music loop ≈ 16 bars at 92 bpm");
             Assert.Less(set.jump.length, 1f, "sfx are short");
+        }
+
+        /// <summary>D-77: the surface under the player comes from what the collider is (names from the level layouts).</summary>
+        [Test]
+        public void FootstepSurface_ComesFromWhatIsUnderfoot()
+        {
+            string S(string name, string parent = null)
+            {
+                var root = new UnityEngine.GameObject(parent ?? "__Generated");
+                var go = new UnityEngine.GameObject(name); go.transform.SetParent(root.transform);
+                var c = go.AddComponent<UnityEngine.BoxCollider>();
+                string s = WildSummit.Game.AudioDirector.Classify(c);
+                UnityEngine.Object.DestroyImmediate(root);
+                return s;
+            }
+            Assert.AreEqual("wood", S("rotten_bridge")); Assert.AreEqual("wood", S("dock_plank_2")); Assert.AreEqual("wood", S("deck_cracked_3"));
+            Assert.AreEqual("rock", S("ledge_1")); Assert.AreEqual("rock", S("cliff_west")); Assert.AreEqual("rock", S("stone_2"));
+            Assert.AreEqual("sand", S("palm_beach_1")); Assert.AreEqual("grass", S("fern_maze_1"));
+            Assert.IsNull(S("ground"), "plain ground uses the chapter default (sand on the beach, grass in the jungle)");
         }
 
         [Test]

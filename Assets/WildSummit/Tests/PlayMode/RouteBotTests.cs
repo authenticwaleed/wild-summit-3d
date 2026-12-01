@@ -34,6 +34,7 @@ namespace WildSummit.Tests.PlayMode
             GameRoot.SaveDirectoryOverride = _saveDir;
             GameRoot.PauseOnFocusLoss = false;      // results must not depend on desktop focus
             WildSummit.Game.Level.LevelIntro.Enabled = false;   // bots start playing at once; the intro has its own test
+            WildSummit.Game.LevelCoach.Enabled = false;          // the "how to play" cards pause the game; they have their own test
             Application.runInBackground = true;      // keep simulating while the Editor window is in the background
             SceneManager.LoadScene("Boot");
             yield return null; yield return null;
@@ -49,6 +50,7 @@ namespace WildSummit.Tests.PlayMode
         {
             Time.timeScale = 1f;
             WildSummit.Game.Level.LevelIntro.Enabled = true;
+            WildSummit.Game.LevelCoach.Enabled = true;
             if (_root != null) UnityEngine.Object.Destroy(_root.gameObject);
             if (EventSystem.current != null) UnityEngine.Object.Destroy(EventSystem.current.gameObject);
             GameRoot.AutoLoadMenu = true;
@@ -544,6 +546,70 @@ namespace WildSummit.Tests.PlayMode
             Assert.IsNotNull(_gc?.Level, "level did not start: " + id);
             yield return new WaitForSeconds(0.3f);
             Time.timeScale = TimeScale;
+        }
+
+        /// <summary>
+        /// D-76 (owner: players are under 13): the first play of a level opens animated "how to play" cards with the game frozen; the last
+        /// card hands control back and the 3D guide arrows appear; the cards are remembered (not shown again) but can be replayed from pause.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator KidsGuide_FirstPlayCards_FreezeGame_ThenArrows_RememberedAndReplayable()
+        {
+            WildSummit.Game.LevelCoach.Enabled = true;
+            _root.Settings.coachSeen.Clear();
+            _root.StartLevel("WS001", LevelEntryMode.Campaign);
+            yield return WaitForLevel("WS001");
+            yield return null;
+            Assert.IsTrue(_gc.CoachOpen, "cards open on the first play");
+            Assert.AreEqual(0f, Time.timeScale, "game frozen while reading");
+            Assert.IsTrue(_root.Input.Suspended);
+            Assert.AreEqual(4, _gc.Coach.Count);
+            Assert.IsTrue(_gc.Coach.RingVisible, "card 1 highlights the move stick");
+            var hud = _gc.Hud;
+            for (int i = 0; i < 3; i++) _gc.Coach.Next();
+            Assert.IsFalse(_gc.Coach.RingVisible, "the arrows card has no control to highlight");
+            _gc.Coach.Next();
+            Assert.IsFalse(_gc.CoachOpen, "closed after the last card");
+            Assert.AreEqual(1f, Time.timeScale, "time runs again");
+            Assert.IsFalse(_root.Input.Suspended);
+            CollectionAssert.Contains(_root.Settings.coachSeen, "WS001", "remembered");
+            yield return null; yield return null;
+            Assert.IsNotNull(_gc.Level.Arrows, "3D arrows created");
+            Assert.IsTrue(_gc.Level.Arrows.Showing, "start arrows show after the cards");
+            Assert.Greater(_gc.Level.Arrows.RemainingSeconds, 5f);
+            // replay from the pause menu
+            _gc.Pause();
+            _gc.Overlays.OnHowToPlay?.Invoke();
+            Assert.IsTrue(_gc.CoachOpen, "How to play replays the cards");
+            _gc.Coach.Close();
+            Assert.IsTrue(_gc.IsPaused, "back to the pause menu, still paused");
+            _gc.Resume();
+            // second play: no cards
+            _root.StartLevel("WS001", LevelEntryMode.Campaign);
+            yield return WaitForLevel("WS001");
+            yield return null;
+            Assert.IsFalse(_gc.CoachOpen, "not shown again");
+            Assert.AreEqual(1f, Time.timeScale);
+        }
+
+        /// <summary>D-76: no progress toward the goal for a while brings the arrows back (longer wait on the "find your own way" WS005).</summary>
+        [UnityTest]
+        public IEnumerator KidsGuide_StuckHint_BringsArrowsBack()
+        {
+            yield return StartLevel("WS002");
+            Time.timeScale = 1f;
+            var arrows = _gc.Level.Arrows;
+            Assert.IsNotNull(arrows);
+            arrows.HideNow();
+            Assert.AreEqual(25f, _gc.Level.StuckSeconds);
+            Time.timeScale = 8f;                                  // stand still for 25+ game seconds
+            float end = Time.realtimeSinceStartup + 10f;
+            while (Time.realtimeSinceStartup < end && !arrows.Showing) yield return null;
+            Time.timeScale = 1f;
+            Assert.IsTrue(arrows.Showing, "stuck: the arrows come back");
+            yield return StartLevel("WS005");
+            Assert.IsFalse(_gc.Level.StartArrowsAllowed, "WS005 stays 'find your own way'");
+            Assert.AreEqual(40f, _gc.Level.StuckSeconds);
         }
 
         private IEnumerator WaitForLevel(string id)
@@ -1220,9 +1286,9 @@ namespace WildSummit.Tests.PlayMode
             Assert.AreEqual(1, ((WildSummit.Game.Ads.MockAdProvider)_root.Ads.Provider).RewardedShown);
         }
 
-        /// <summary>Owner request (D-73): tapping Next level shows a skippable interstitial, then the next level loads; a minute apart.</summary>
+        /// <summary>Owner requests D-73/D-74: every 2nd Next level tap shows a skippable interstitial, then the next level loads.</summary>
         [UnityTest]
-        public IEnumerator Ads_NextLevel_ShowsInterstitialThenLoadsNextLevel_MinuteApart()
+        public IEnumerator Ads_NextLevel_Every2ndTap_ShowsInterstitialThenLoadsNextLevel()
         {
             yield return StartLevel("WS004");
             EnsureRunning();
@@ -1233,28 +1299,27 @@ namespace WildSummit.Tests.PlayMode
             _gc.ShowResults("t", "f", "d", false, "WS005", null, new LevelStars { Finished = true }, false);
             Assert.IsTrue(_root.Ads.BannerWanted, "results show the banner");
             _gc.Overlays.OnNext?.Invoke();
-            Assert.AreEqual(before + 1, mock.InterstitialsShown, "interstitial on Next level");
-            Assert.IsFalse(_root.Ads.BannerWanted, "banner hidden for the next level");
-            float end = Time.realtimeSinceStartup + 30f;
-            while (Time.realtimeSinceStartup < end)
+            Assert.AreEqual(before, mock.InterstitialsShown, "1st Next tap: no ad (every 2nd tap for kids, D-74)");
+            float wait = Time.realtimeSinceStartup + 30f;
+            while (Time.realtimeSinceStartup < wait)
             {
                 _gc = UnityEngine.Object.FindAnyObjectByType<GameplayController>();
                 if (_gc != null && _gc.Level != null && _gc.Level.LevelId == "WS005") break;
                 yield return null;
             }
-            Assert.AreEqual("WS005", _gc.Level.LevelId, "next level loads after the ad");
             yield return new WaitForSeconds(0.3f);
             _gc.ShowResults("t", "f", "d", false, "WS004", null, new LevelStars { Finished = true }, false);
             _gc.Overlays.OnNext?.Invoke();
-            Assert.AreEqual(before + 1, mock.InterstitialsShown, "no second ad within a minute");
-            end = Time.realtimeSinceStartup + 30f;
+            Assert.AreEqual(before + 1, mock.InterstitialsShown, "2nd Next tap: interstitial");
+            Assert.IsFalse(_root.Ads.BannerWanted, "banner hidden for the next level");
+            float end = Time.realtimeSinceStartup + 30f;
             while (Time.realtimeSinceStartup < end)
             {
                 _gc = UnityEngine.Object.FindAnyObjectByType<GameplayController>();
                 if (_gc != null && _gc.Level != null && _gc.Level.LevelId == "WS004") break;
                 yield return null;
             }
-            Assert.AreEqual("WS004", _gc.Level.LevelId, "the level still loads without an ad");
+            Assert.AreEqual("WS004", _gc.Level.LevelId, "next level loads after the ad");
         }
 
         [UnityTest]

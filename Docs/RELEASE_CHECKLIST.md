@@ -1,6 +1,6 @@
 # Release Checklist
 
-Status: **CLOSED TESTING PREPARED** (Chapter 1 early access, 5 levels) · Last updated 2026-12-01 (D-71)
+Status: **CLOSED TESTING PREPARED** (Chapter 1 early access, 5 levels) · Last updated 2026-12-01 (D-74)
 
 This file tracks the **release scope**: only content that is built **and VERIFIED**. The planned scope lives in `PLAN.md` (master §22: keep them distinct; never advertise missing chapters). Full release steps are PLAN M5-01…M5-08. The owner's step-by-step Play Console guide is `Docs/release/PLAY_CONSOLE_CHECKLIST.md`.
 
@@ -15,12 +15,13 @@ This file tracks the **release scope**: only content that is built **and VERIFIE
 - [x] **Target API 36**, ARM64, IL2CPP, 16 KB page alignment (`zipalign -c -P 16` PASS).
 - [x] **Upload key** created outside the repo (`../keys/wildsummit-upload.jks`, PKCS12, RSA 4096, valid ~27 years). Passwords only in the git-ignored `.env`. **Owner: back up the key file and `.env` now** (losing the upload key means a key reset request to Google).
 - [x] **Signed .aab build** (`Wild Summit/Build/Android Release AAB (signed)`) reads `.env`; no secrets are written to project files.
-- [x] **Ads:** Google Mobile Ads 11.7.0 + UMP consent; pacing per MONETIZATION_GUIDE; rewarded revive optional; offline-safe. Real AdMob ids come from `.env` at build time; the repo holds only Google's test ids (EditMode test enforces this).
-- [x] **Permissions reviewed:** INTERNET, ACCESS_NETWORK_STATE, AD_ID, ACCESS_ADSERVICES_* (ads), VIBRATE (haptics), WAKE_LOCK + FOREGROUND_SERVICE (Google WorkManager inside the ads SDK; no foreground-service type declared).
+- [x] **Ads:** Google Mobile Ads 11.7.0 + UMP consent; pacing per MONETIZATION_GUIDE; rewarded revive optional; offline-safe. Real AdMob ids come from `.env` at build time; the repo holds only Google's test ids (EditMode test enforces this). Child-directed for the under-13 audience (D-74): max ad content rating G, child treatment, under-age-of-consent tag, non-personalised ads.
+- [x] **Permissions reviewed (D-74):** INTERNET, ACCESS_NETWORK_STATE (ads), VIBRATE (haptics), WAKE_LOCK + FOREGROUND_SERVICE (Google WorkManager inside the ads SDK; no foreground-service type declared). AD_ID and ACCESS_ADSERVICES_AD_ID / _ATTRIBUTION / _TOPICS are removed from the built manifest (`AndroidManifestPatcher`); verified with aapt on the built APK: no advertising-ID permissions.
 - [x] **Store assets:** icon 512×512, feature graphic 1024×500, 8 real gameplay screenshots at 2160×1080 (`Docs/release/art`, `Docs/release/screenshots`); listing text in `Docs/release/STORE_LISTING.md`.
-- [ ] **Privacy policy hosted** at a public URL (draft: `Docs/release/PRIVACY_POLICY.md`); put the URL in `.env` as `PRIVACY_POLICY_URL` (shown in Credits) and in Play Console. *(owner)*
+- [ ] **Privacy policy hosted** at a public URL (draft: `Docs/release/PRIVACY_POLICY.md`); put the URL in `.env` as `PRIVACY_POLICY_URL` (opened by the **Privacy Policy** button on the main menu, behind the grown-up check; until then the button shows an in-game privacy summary) and in Play Console. *(owner)*
 - [ ] **AdMob account + app + ad units**; paste the ids into `.env`; then rebuild the .aab. Until then the build shows Google **test** ads (no revenue). *(owner)*
-- [ ] **Play Console:** create the app, store listing, App content forms (ads = yes, data safety for AdMob, content rating, target audience 13+, trader status), closed-testing track with 12+ testers, upload the .aab. *(owner, guide: PLAY_CONSOLE_CHECKLIST)*
+- [ ] **AdMob dashboard:** set the app's max ad content rating to **G** and block sensitive categories (children-only audience, D-74). *(owner)*
+- [ ] **Play Console:** create the app, store listing, App content forms (ads = yes, data safety for AdMob, content rating, target audience under 13 (Families policy; see PLAY_CONSOLE_CHECKLIST), trader status), closed-testing track with 12+ testers, upload the .aab. *(owner, guide: PLAY_CONSOLE_CHECKLIST)*
 - [ ] **14 days of closed testing**, then apply for production access. *(owner)*
 - [ ] Trademark / asset-licence check for the name and the owner-supplied art (M5-02b). *(owner)*
 - [ ] Owner's explicit publish authorization recorded (M5-08).
