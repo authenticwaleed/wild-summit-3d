@@ -65,6 +65,11 @@ namespace WildSummit.Game
         public bool StartArrowsAllowed => LevelId != "WS005";
         public float StuckSeconds => LevelId == "WS005" ? 40f : 25f;
         public const float StartArrowSeconds = 14f, StuckArrowSeconds = 12f;
+        /// <summary>No progress toward the goal for this long (any level, guide on or off): offer to go back to the last checkpoint (KI-032).</summary>
+        public float StuckPromptSeconds => StuckPromptOverride > 0f ? StuckPromptOverride : LevelId == "WS005" ? 80f : 60f;
+        public static float StuckPromptOverride;   // tests
+        private float _promptProgressTime, _promptBestDist = float.MaxValue; private Vector3 _promptTarget;
+        public bool StuckPromptOpen { get; private set; }
         public static bool ArrowsEnabled = true;   // tests/bots switch the arrows off
         private int _surfaceMask = ~0;
         private readonly HashSet<string> _collected = new HashSet<string>();
@@ -222,6 +227,24 @@ namespace WildSummit.Game
             if (_arrows != null && StartArrowsAllowed) _arrows.ShowFor(StartArrowSeconds);
         }
 
+        /// <summary>Kids can drop into a spot they cannot climb out of: after a long time with no progress, offer the last checkpoint.</summary>
+        private void UpdateStuckPrompt()
+        {
+            if (_finished || _failed || _noteOpen || (_host != null && _host.IsPaused) || _ov.AnyModalOpen || StuckPromptOpen) { _promptProgressTime = Time.time; return; }
+            var target = GuideTarget();
+            if (target == null) { _promptProgressTime = Time.time; return; }
+            float dist = Vector3.Distance(_motor.transform.position, target.Value);
+            if ((target.Value - _promptTarget).sqrMagnitude > 1f) { _promptTarget = target.Value; _promptBestDist = dist; _promptProgressTime = Time.time; return; }
+            if (dist < _promptBestDist - 1.5f) { _promptBestDist = dist; _promptProgressTime = Time.time; return; }
+            if (Time.time - _promptProgressTime < StuckPromptSeconds) return;
+            StuckPromptOpen = true;
+            _ov.Confirm(L("ui.stuck.ask"), () => { StuckPromptOpen = false; RetryFromCheckpoint(false); });
+            _promptProgressTime = Time.time;   // "No" = keep exploring; asked again only after another full wait
+        }
+
+        /// <summary>Called when the stuck card closes with "No".</summary>
+        public void StuckPromptDeclined() { StuckPromptOpen = false; _promptProgressTime = Time.time; }
+
         private void UpdateArrows(Vector3? target)
         {
             if (_arrows == null) return;
@@ -263,6 +286,7 @@ namespace WildSummit.Game
             _waypointReached = -1;      // re-derived from the waypoint at this checkpoint on the next guide update
             TrackWaypoints();
             _lastProgress = Time.time; _bestDist = float.MaxValue;
+            _promptProgressTime = Time.time; _promptBestDist = float.MaxValue;
             _route?.ResetProgress(cp.transform.position);
             foreach (var b in _bridges) if (b) b.ResetState();   // traps are deterministic: restored on every respawn
             foreach (var s in _surges) if (s) s.ResetState();
@@ -455,6 +479,8 @@ namespace WildSummit.Game
             {
                 _ov.ShowFail(L(causeKey));
                 _ov.SetReviveAvailable(!_isDaily && _root.Ads != null && _root.Ads.RewardedReady);   // optional, never required (guide §5)
+                // the fade layer sits above every card: clear it so the card is bright and its buttons take taps (the card dims the game itself)
+                _host.Fade(0f, 0.25f, null, from: 0.85f);
             });
         }
 
@@ -754,6 +780,8 @@ namespace WildSummit.Game
                            && !(_host != null && _host.IsPaused) && !_ov.AnyModalOpen;
             var target = allowed ? GuideTarget() : null;
             UpdateArrows(target);
+            if (StuckPromptOpen && !_ov.ConfirmOpen) StuckPromptDeclined();
+            UpdateStuckPrompt();
             if (target == null) { _hud.SetGuide(false, Vector2.zero, false, null); return; }
             float dist = Vector3.Distance(_motor.transform.position, target.Value);
             if (dist < 2.2f) { _hud.SetGuide(false, Vector2.zero, false, null); return; }

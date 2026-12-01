@@ -65,6 +65,8 @@ namespace WildSummit.Game
             if (Current != null && Current != this) { Destroy(gameObject); return; }
             Current = this;
             DontDestroyOnLoad(gameObject);
+            // URP's Rendering Debugger opens on a three-finger double tap in development builds: children trigger it by accident
+            UnityEngine.Rendering.DebugManager.instance.enableRuntimeUI = false;
 
             Strings = StringTable.FromJson(database && database.stringsEnglish ? database.stringsEnglish.text : null);
             WildSummit.UI.UiKit.Theme = database ? database.uiTheme : null;

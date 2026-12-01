@@ -252,7 +252,8 @@ namespace WildSummit.Game
 
             if (f.PausePressed)
             {
-                if (_ov.Settings.IsOpen) _ov.Settings.Close();
+                if (_ov.FailOpen && !_ov.GateOpen) _ov.OnFailRetry?.Invoke();   // Android Back on the setback card = retry from the checkpoint
+                else if (_ov.Settings.IsOpen) _ov.Settings.Close();
                 else if (_paused) Resume();
                 else if (_level != null && !_level.Finished && !_level.Failed && !_ov.AnyModalOpen) Pause();
             }
@@ -389,15 +390,16 @@ namespace WildSummit.Game
         }
 
         /// <summary>Non-graphic fade using unscaled time so it works while paused.</summary>
-        public void Fade(float to, float seconds, Action done)
+        /// <param name="from">start alpha; negative = the classic full fade (0→to when darkening, 1→to when clearing)</param>
+        public void Fade(float to, float seconds, Action done, float from = -1f)
         {
             if (_fade != null) StopCoroutine(_fade);
-            _fade = StartCoroutine(FadeRoutine(to, seconds, done));
+            _fade = StartCoroutine(FadeRoutine(to, seconds, done, from));
         }
 
-        private IEnumerator FadeRoutine(float to, float seconds, Action done)
+        private IEnumerator FadeRoutine(float to, float seconds, Action done, float fromAlpha)
         {
-            float from = to > 0.5f ? 0f : 1f, t = 0f;
+            float from = fromAlpha >= 0f ? fromAlpha : to > 0.5f ? 0f : 1f, t = 0f;
             while (t < seconds) { t += Time.unscaledDeltaTime; _ov.SetFade(Mathf.Lerp(from, to, t / seconds)); yield return null; }
             _ov.SetFade(to);
             _fade = null;

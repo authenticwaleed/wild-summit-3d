@@ -80,10 +80,12 @@ namespace WildSummit.UI
             o._pause.SetActive(false);
 
             // fail
-            card = UiKit.Modal(root, "Fail", new Vector2(920, 600), out o._fail);
+            // 40+86+20+120+20+100+20+92+20+100+40 = 658: room for Retry, the optional Revive and Quit
+            card = UiKit.Modal(root, "Fail", new Vector2(920, 690), out o._fail);
+            o._failCard = card;
             col = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(col, 20, 40);
             UiKit.Layout(UiKit.Title(col, "Title", L("ui.fail.title"), 56, UiPalette.HealthRed), 86);
-            o._failCause = UiKit.Text(col, "Cause", "", 36, UiPalette.Cream); UiKit.Layout(o._failCause, 140);
+            o._failCause = UiKit.Text(col, "Cause", "", 36, UiPalette.Cream); UiKit.Layout(o._failCause, 120);
             UiKit.Layout(UiKit.Button(col, "Retry", L("ui.fail.retry"), () => o.OnFailRetry?.Invoke(), new Vector2(720, 100), 40, null, ButtonStyle.Primary, th?.glyphFlag), 100);
             o._failRevive = UiKit.Button(col, "Revive", L("ads.revive"), () => { o._failRevive.gameObject.SetActive(false); o.OnFailRevive?.Invoke(); }, new Vector2(720, 92), 34, null, ButtonStyle.Secondary, th?.glyphPlay);
             UiKit.Layout(o._failRevive, 92);
@@ -235,9 +237,16 @@ namespace WildSummit.UI
         }
 
         public void ShowPause(bool show) => _pause.SetActive(show);
-        public void ShowFail(string cause) { _failCause.text = cause; _fail.SetActive(true); }
+        public void ShowFail(string cause) { _failCause.text = cause; _fail.SetActive(true); _fade.raycastTarget = false; }
+        /// <summary>For tests: current alpha of the top fade layer.</summary>
+        public float FadeAlpha => _fade.color.a;
         /// <summary>Optional rewarded revive on the fail card (only when an ad is loaded; hidden in daily runs).</summary>
-        public void SetReviveAvailable(bool available) { if (_failRevive != null) _failRevive.gameObject.SetActive(available); }
+        public void SetReviveAvailable(bool available)
+        {
+            if (_failRevive != null) _failRevive.gameObject.SetActive(available);
+            if (_failCard != null) _failCard.sizeDelta = new Vector2(_failCard.sizeDelta.x, available ? 690f : 580f);   // no empty band without the revive
+        }
+        private RectTransform _failCard;
         public bool ReviveVisible => _failRevive != null && _failRevive.gameObject.activeSelf;
         public void HideFail() => _fail.SetActive(false);
 
@@ -277,6 +286,8 @@ namespace WildSummit.UI
             if (index == _gateCorrect) { var pass = _gatePass; _gatePass = null; pass?.Invoke(); }
         }
 
+        public bool ConfirmOpen => _confirm != null && _confirm.activeSelf;
+
         public void Confirm(string message, Action onYes) { _confirmText.text = message; _confirmYes = onYes; _confirm.SetActive(true); _confirm.transform.SetAsLastSibling(); }
         public void ShowNote(string title, string body) { _noteTitle.text = title; _noteBody.text = body; _note.SetActive(true); }
         public void CloseNote() { if (_note.activeSelf) { _note.SetActive(false); OnNoteClosed?.Invoke(); } }
@@ -289,7 +300,8 @@ namespace WildSummit.UI
         public void SetFade(float alpha, string caption = null)
         {
             var c = _fade.color; c.a = Mathf.Clamp01(alpha); _fade.color = c;
-            _fade.raycastTarget = alpha > 0.01f;
+            // the fade blocks taps during transitions, but never over an open setback/results card (that froze the fail card, KI-031)
+            _fade.raycastTarget = alpha > 0.01f && !_fail.activeSelf && !_results.activeSelf;
             _loadingText.text = alpha > 0.5f ? caption ?? string.Empty : string.Empty;
         }
 

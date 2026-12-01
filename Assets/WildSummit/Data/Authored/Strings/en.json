@@ -987,6 +987,10 @@
     {
       "key": "coach.planks.body",
       "value": "Cracked planks fall soon after you step on them. Keep going and jump to the next one!"
+    },
+    {
+      "key": "ui.stuck.ask",
+      "value": "Stuck? Go back to the last checkpoint flag?"
     }
   ]
 }

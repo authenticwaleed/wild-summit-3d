@@ -19,8 +19,10 @@ namespace WildSummit.Tests.EditMode
             Assert.IsNotNull(set.jump); Assert.IsNotNull(set.land); Assert.IsNotNull(set.pickup); Assert.IsNotNull(set.checkpoint);
             Assert.IsNotNull(set.complete); Assert.IsNotNull(set.uiClick);
             Assert.AreEqual(3, set.grab.Length);
-            // D-77: 6 layered variants per surface, plus wood (bridges, docks, planks)
-            Assert.AreEqual(6, set.stepSand.Length); Assert.AreEqual(6, set.stepGrass.Length); Assert.AreEqual(6, set.stepRock.Length); Assert.AreEqual(6, set.stepWood.Length);
+            // D-78: the owner's walking sound (12 steps cut from the Mixkit recording) on all normal ground; D-77 wood steps on bridges/planks
+            Assert.AreEqual(12, set.stepSand.Length); Assert.AreEqual(set.stepSand, set.stepGrass); Assert.AreEqual(set.stepSand, set.stepRock);
+            foreach (var c in set.stepSand) { Assert.IsNotNull(c); StringAssert.StartsWith("sfx_step_walk_", c.name); Assert.Less(c.length, 0.5f); }
+            Assert.AreEqual(6, set.stepWood.Length);
             foreach (var c in set.stepWood) { Assert.IsNotNull(c); Assert.Less(c.length, 0.5f, "a step is a short sound"); }
             Assert.That(set.music.length, Is.InRange(40f, 44f), "music loop ≈ 16 bars at 92 bpm");
             Assert.Less(set.jump.length, 1f, "sfx are short");

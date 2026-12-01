@@ -35,6 +35,7 @@ namespace WildSummit.Tests.PlayMode
             GameRoot.PauseOnFocusLoss = false;      // results must not depend on desktop focus
             WildSummit.Game.Level.LevelIntro.Enabled = false;   // bots start playing at once; the intro has its own test
             WildSummit.Game.LevelCoach.Enabled = false;          // the "how to play" cards pause the game; they have their own test
+            WildSummit.Game.LevelRuntime.StuckPromptOverride = 100000f;   // bots wait out hazards; the stuck card has its own test
             Application.runInBackground = true;      // keep simulating while the Editor window is in the background
             SceneManager.LoadScene("Boot");
             yield return null; yield return null;
@@ -51,6 +52,7 @@ namespace WildSummit.Tests.PlayMode
             Time.timeScale = 1f;
             WildSummit.Game.Level.LevelIntro.Enabled = true;
             WildSummit.Game.LevelCoach.Enabled = true;
+            WildSummit.Game.LevelRuntime.StuckPromptOverride = 0f;
             if (_root != null) UnityEngine.Object.Destroy(_root.gameObject);
             if (EventSystem.current != null) UnityEngine.Object.Destroy(EventSystem.current.gameObject);
             GameRoot.AutoLoadMenu = true;
@@ -610,6 +612,116 @@ namespace WildSummit.Tests.PlayMode
             yield return StartLevel("WS005");
             Assert.IsFalse(_gc.Level.StartArrowsAllowed, "WS005 stays 'find your own way'");
             Assert.AreEqual(40f, _gc.Level.StuckSeconds);
+        }
+
+        /// <summary>
+        /// Regression (owner's phone, 2026-12-01, KI-031): after the WS003 waterfall swept Rowan away, the setback card showed under the
+        /// 85 % fade layer, which also caught every tap, so no button worked and the game looked frozen. The card must be on top, bright,
+        /// fully inside its panel (with the optional revive button) and take real taps; Android Back retries.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator FailCard_TakesRealTaps_NotBlockedByFade_AllButtonsInsideCard()
+        {
+            yield return StartLevel("WS003");
+            Time.timeScale = 1f;
+            _gc.Level.Fail("fail.surge");
+            float end = Time.realtimeSinceStartup + 3f;
+            while (Time.realtimeSinceStartup < end && (!_gc.Overlays.FailOpen || _gc.Overlays.FadeAlpha > 0.01f)) yield return null;
+            Assert.IsTrue(_gc.Overlays.FailOpen, "setback card shown");
+            Assert.Less(_gc.Overlays.FadeAlpha, 0.02f, "the fade layer is cleared once the card is up");
+            _gc.Overlays.SetReviveAvailable(true);                         // worst case: three buttons
+            yield return null;
+            var root = _gc.Overlays.Canvas.transform.Find("Fail/Card");
+            Assert.IsNotNull(root, "Fail/Card");
+            var card = (RectTransform)root;
+            var cc = new Vector3[4]; card.GetWorldCorners(cc);
+            foreach (var name in new[] { "Retry", "Revive", "Quit" })
+            {
+                var b = (RectTransform)root.Find("Col/" + name);
+                Assert.IsNotNull(b, name);
+                var bc = new Vector3[4]; b.GetWorldCorners(bc);
+                Assert.GreaterOrEqual(bc[0].y, cc[0].y - 1f, name + " stays inside the card (bottom)");
+                Assert.LessOrEqual(bc[1].y, cc[1].y + 1f, name + " stays inside the card (top)");
+                var ped = new PointerEventData(EventSystem.current) { position = RectTransformUtility.WorldToScreenPoint(null, b.TransformPoint(b.rect.center)) };
+                var hits = new System.Collections.Generic.List<RaycastResult>();
+                EventSystem.current.RaycastAll(ped, hits);
+                Assert.IsNotEmpty(hits, name + ": the tap hits something");
+                Assert.IsTrue(hits[0].gameObject.transform.IsChildOf(b), $"{name}: a tap reaches the button (top hit was '{hits[0].gameObject.name}')");
+            }
+            // a real tap on Retry gets the player going again
+            var retry = (RectTransform)root.Find("Col/Retry");
+            var tap = new PointerEventData(EventSystem.current) { position = RectTransformUtility.WorldToScreenPoint(null, retry.TransformPoint(retry.rect.center)) };
+            var top = new System.Collections.Generic.List<RaycastResult>(); EventSystem.current.RaycastAll(tap, top);
+            ExecuteEvents.ExecuteHierarchy(top[0].gameObject, tap, ExecuteEvents.pointerClickHandler);
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.IsFalse(_gc.Level.Failed, "retried from the checkpoint");
+            Assert.IsFalse(_gc.Overlays.FailOpen);
+            Assert.IsFalse(_root.Input.Suspended, "controls work again");
+            // Android Back on the card also retries
+            _gc.Level.Fail("fail.surge");
+            end = Time.realtimeSinceStartup + 3f;
+            while (Time.realtimeSinceStartup < end && !_gc.Overlays.FailOpen) yield return null;
+            _gc.Overlays.OnFailRetry?.Invoke();   // the Back key path calls the same action (GameplayController.Update)
+            yield return null;
+            Assert.IsFalse(_gc.Level.Failed);
+        }
+
+        /// <summary>
+        /// Regression (owner's phone, 2026-12-01, KI-032): dropping off the WS004 start shelf into the small ground pocket below left the
+        /// player boxed in by 2-9 m walls. The pocket now has a 1.4 m step: from it the next ledge is a short mantle and the route goes on.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator WS004_PocketBelowShelf_IsNoLongerATrap_ClimbOutToTheRoute()
+        {
+            yield return StartLevel("WS004");
+            Time.timeScale = 1f;
+            Motor.Teleport(new Vector3(-3f, 1.45f, 5.5f), 0f);   // inside the former pocket
+            for (int i = 0; i < 6; i++) yield return new WaitForFixedUpdate();
+            Assert.GreaterOrEqual(Motor.transform.position.y, 1.3f, "standing on the new step, not on the 0 m pocket floor");
+            // a child just runs at the ledge and taps Jump: 0.6 m up onto ledge_3 (top 2.0)
+            yield return MoveTo(-3f, 1.4f, 7.3f, timeout: 6f);
+            yield return JumpTo(new Vector3(-3f, 2.0f, 9.2f));
+            Assert.GreaterOrEqual(Motor.transform.position.y, 1.95f, "jumped out of the pocket");
+            // grabbing the ledge works too
+            Motor.Teleport(new Vector3(-3f, 1.45f, 7.2f), 0f);
+            for (int i = 0; i < 6; i++) yield return new WaitForFixedUpdate();
+            yield return Mantle(new Vector3(-3f, 2.2f, 8.05f), 1.95f);
+            yield return MoveTo(-3f, 2.0f, 11.0f, timeout: 6f);
+            yield return MoveTo(-3f, 0.8f, 13.6f, timeout: 8f);          // down to ledge_4 = the route (wp_01)
+            Assert.Less(Vector3.Distance(Motor.transform.position, new Vector3(-3f, 0.8f, 13.6f)), 1.2f, "back on the route");
+        }
+
+        /// <summary>KI-032 safety net: a long time without progress toward the goal offers "go back to the last checkpoint flag?".</summary>
+        [UnityTest]
+        public IEnumerator Stuck_ForAWhile_OffersCheckpoint_YesTakesYouBack()
+        {
+            WildSummit.Game.LevelRuntime.StuckPromptOverride = 3f;
+            try
+            {
+                yield return StartLevel("WS004");
+                Time.timeScale = 1f;
+                Motor.Teleport(new Vector3(-3f, 1.45f, 5.5f), 0f);
+                float end = Time.realtimeSinceStartup + 12f;
+                while (Time.realtimeSinceStartup < end && !_gc.Level.StuckPromptOpen) yield return null;
+                Assert.IsTrue(_gc.Level.StuckPromptOpen, "the stuck card appears");
+                Assert.IsTrue(_gc.Overlays.ConfirmOpen);
+                var yes = _gc.Overlays.Canvas.transform.Find("Confirm/Card/Col/Row/Yes")?.GetComponent<UnityEngine.UI.Button>();
+                Assert.IsNotNull(yes, "Yes button");
+                yes.onClick.Invoke();
+                yield return new WaitForSecondsRealtime(0.6f);
+                Assert.IsFalse(_gc.Level.StuckPromptOpen);
+                var cp0 = _gc.Level.Checkpoints["CP0"].transform.position;
+                Assert.Less(Vector3.Distance(Motor.transform.position, cp0), 3f, "back at the checkpoint flag");
+                // "No" keeps exploring and closes the card
+                Motor.Teleport(new Vector3(-3f, 1.45f, 5.5f), 0f);
+                end = Time.realtimeSinceStartup + 12f;
+                while (Time.realtimeSinceStartup < end && !_gc.Level.StuckPromptOpen) yield return null;
+                Assert.IsTrue(_gc.Level.StuckPromptOpen);
+                _gc.Overlays.Canvas.transform.Find("Confirm/Card/Col/Row/No").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                for (int i = 0; i < 3; i++) yield return null;
+                Assert.IsFalse(_gc.Level.StuckPromptOpen, "No closes it");
+            }
+            finally { WildSummit.Game.LevelRuntime.StuckPromptOverride = 100000f; }
         }
 
         private IEnumerator WaitForLevel(string id)

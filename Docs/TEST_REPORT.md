@@ -22,6 +22,11 @@ Runs via the MCP test runner in the open 6000.3.29f1 Editor; device runs on the 
 | `ws_autoplay 1` | Emulator, optimised build | **PASS** | Robot playthrough of all five levels: WS001 1:06, WS002 1:25, WS003 1:07, WS004 and WS005 done, falls 0, hp 100 (same as before the optimisation) |
 | Release .aab | `Wild Summit/Build/Android Release AAB (signed)` | **Succeeded**, `jarsigner -verify` OK | 0.5.0 (1), target API 36, 80.7 MB; combiner ran on every scene; bundle manifest has no `AD_ID` / `ACCESS_ADSERVICES_*` |
 | Privacy link (release .aab, 22:32) | bundletool `build-apks --connected-device` + `install-apks` on the emulator, tap main menu **Privacy policy** | **PASS** | The grown-up check appears (7 × 6); the right answer sends `android.intent.action.VIEW` with the Blogger policy URL to Chrome. The page itself returns HTTP 200 publicly |
+| Owner phone bugs (23:00–23:45) | EditMode full | **81/81** | After the walking-sound change (D-78) and the bug fixes |
+| | PlayMode full (sprint 5.6 m/s) | **65 passed, 0 failed**, 2 skipped (explicit) | New: `FailCard_TakesRealTaps_NotBlockedByFade_AllButtonsInsideCard` (KI-031), `WS004_PocketBelowShelf_IsNoLongerATrap_ClimbOutToTheRoute` and `Stuck_ForAWhile_OffersCheckpoint_YesTakesYouBack` (KI-032); all route bots pass at the faster sprint (D-80) |
+| | Emulator `ws_autoplay failcard` + `adb input tap` | **PASS** | Setback card bright (fade 0.00); a real tap on Retry hands control back |
+| | Emulator: real tap on the HUD map button | **PASS** | Map renders; no `samples were requested` / `EndRenderPass` errors in logcat (KI-033), so no development-console popup |
+| | Release .aab 23:42 | **Succeeded**, `jarsigner -verify` OK | 0.5.0 (1), privacy link set, test ads |
 
 ### Device render counters at each level start (CP0), baseline → optimised (D-75)
 

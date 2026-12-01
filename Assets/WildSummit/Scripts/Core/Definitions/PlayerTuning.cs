@@ -12,7 +12,7 @@ namespace WildSummit.Core.Definitions
     {
         [Header("Movement (master §6)")]
         public float walkSpeed = 3.5f;
-        public float sprintSpeed = 5f;
+        public float sprintSpeed = 5.6f;   // owner 2026-12-01: "increase the running speed a little" (was 5.0)
         public float climbSpeed = 1.8f;
         public float jumpHeight = 1f;
         public float gravity = -18f;

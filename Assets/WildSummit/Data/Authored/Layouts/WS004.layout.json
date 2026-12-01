@@ -306,6 +306,21 @@
       "visual": "rock"
     },
     {
+      "id": "pocket_step",
+      "type": "block",
+      "pos": [
+        -3,
+        0.7,
+        6
+      ],
+      "size": [
+        6,
+        1.4,
+        4
+      ],
+      "visual": "rock"
+    },
+    {
       "id": "pk_food_01",
       "type": "pickup",
       "pos": [
