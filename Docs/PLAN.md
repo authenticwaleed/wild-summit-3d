@@ -245,6 +245,14 @@ P0 scope mapping (master §4: "first-person movement, climbing, touch controls, 
 - [ ] **ENG-7** Slow motion on near misses; best-run ghost on replays
 - [ ] **ENG-8** Trailer and store screenshots recorded from the game (after real art)
 
+### GFX — Free-tools graphics upgrade (FUTURE GOAL, not started; owner 2026-12-02)
+Zero-cost policy: free/open-source tools and CC0 or commercial-licence assets only, every licence recorded. Full brief, recommendations, estimate (WS001 ≈ 55–90 h, then +16–32 h for WS002–WS005) and open decisions: `Docs/FUTURE_GRAPHICS_UPGRADE.md`. Starts only on the owner's go-ahead.
+- [ ] **GFX-0** Owner decisions: art direction, keep gameplay blocks, Rowan route, asset downloads / Blender MCP.
+- [ ] **GFX-1** Audit + plan docs (GRAPHICS_AUDIT, GRAPHICS_UPGRADE_PLAN, MISSING_ASSETS, FREE_ASSET_SOURCES).
+- [ ] **GFX-2** WS001 environment kit, water, lighting, presets (real before/after screenshots, performance report).
+- [ ] **GFX-3** Rowan upgrade (CC0 base + Mixamo) and HUD/controls redesign.
+- [ ] **GFX-4** WS001 APK → owner approval → apply level by level.
+
 ### ADS — Advertising track (owner requirement D-37; spec `Docs/MONETIZATION_GUIDE.md`)
 
 Rules: ads only through the centralized AdManager; never during active gameplay, cutscenes or loading; free checkpoint retry always stays; every level beatable without ads; ad-assisted runs excluded from best times (D-39); no coins/shop/cosmetics/rope (D-40); offline play is never blocked.

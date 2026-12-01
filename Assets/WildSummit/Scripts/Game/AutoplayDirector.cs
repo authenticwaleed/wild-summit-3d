@@ -126,9 +126,13 @@ namespace WildSummit.Game
         private IEnumerable<IEnumerator> RouteWS001()
         {
             // WS001 v2 (D-59): camp, note, supplies, crouch, jumps, CP1, mantle, wall, traverse, rest, summit, receiver
+            // + D-81 climbing gear: rope behind the start and helmet by the tent are short detours; the rest lie on the route
+            yield return MoveTo(2.5f, 0f, -2.6f);
             yield return MoveTo(-6f, 0f, -1.7f);
             yield return Interact(new Vector3(-6f, 0.85f, -3f));
             yield return Do(() => _gc.Overlays.CloseNote());
+            yield return MoveTo(-6.4f, 0f, 3.0f);
+            yield return MoveTo(-6.4f, 0f, 5.6f);
             yield return MoveTo(2.5f, 0f, 12.2f);
             yield return Interact(new Vector3(2.5f, 0.25f, 13f));
             yield return MoveTo(-2.5f, 0f, 14.2f);

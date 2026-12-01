@@ -57,6 +57,15 @@ namespace WildSummit.Game
         private DailyPick _daily;
         private int _dailyShownSecond = -1;   // set while a hazard applies damage, so a fatal hit names its cause
         private WildSummit.Core.Art.FocusRing _ring;
+        // collectable climbing gear (D-81): every piece required before the exit opens
+        private readonly List<GearPickup> _gear = new List<GearPickup>();
+        public IReadOnlyList<GearPickup> Gear => _gear;
+        public int GearTotal => _gear.Count;
+        public int GearCollected { get { int n = 0; foreach (var g in _gear) if (g && g.Collected) n++; return n; } }
+        public bool AllGearCollected => GearCollected >= _gear.Count;
+        public event Action<GearPickup> GearPicked;
+        private static string GearKey(GearPickup g) => "gear:" + g.Id;
+
         // kids' 3D guide arrows (D-76): at the start and whenever the player makes no progress for a while
         private GuideArrows _arrows;
         private Vector3 _stuckTarget; private float _bestDist, _lastProgress;
@@ -209,6 +218,26 @@ namespace WildSummit.Game
             }
             _markers.Sort((a, b) => a.order.CompareTo(b.order));
             _waypoints.Sort((a, b) => a.order.CompareTo(b.order));
+            if (_gear.Count == 0)
+            {
+                var set = LevelGearSet.Load(LevelId);
+                if (set != null)
+                {
+                    Mesh ringMesh = null; Material ringMat = null;
+                    if (_ring != null && _ring.ring != null)
+                    {
+                        ringMesh = _ring.ring.GetComponent<MeshFilter>()?.sharedMesh;
+                        ringMat = _ring.ring.GetComponent<MeshRenderer>()?.sharedMaterial;
+                    }
+                    foreach (var e in set.items)
+                    {
+                        if (e == null || e.card == null) continue;
+                        var g = GearPickup.Create(e, ringMesh, ringMat);
+                        SceneManager.MoveGameObjectToScene(g.gameObject, _scene);   // unloads with the level
+                        _gear.Add(g);
+                    }
+                }
+            }
             if (_arrows == null && _ring != null && _ring.pointer != null && ArrowsEnabled)
             {
                 var pr = _ring.pointer.GetComponent<MeshRenderer>(); var pf = _ring.pointer.GetComponent<MeshFilter>();
@@ -335,6 +364,7 @@ namespace WildSummit.Game
             _collected.Clear();
             foreach (var id in s.collectedPickups) _collected.Add(id);
             foreach (var p in _pickups) p.gameObject.SetActive(!_collected.Contains(IdOf(p)));
+            foreach (var g in _gear) if (g) g.SetCollected(_collected.Contains(GearKey(g)), false);
             _token = s.tokenFound;
             _vitals.Restore(s.health, T.staminaMax, s.energy, respawnFloor);
             var cp = Checkpoint(s.checkpointId) ?? Checkpoint("CP0");
@@ -451,6 +481,13 @@ namespace WildSummit.Game
         {
             if (_finished || _failed) return;
             if (!_obj.AllComplete) { _hud.ShowToast(L("prompt.exit_locked"), 2f); return; }
+            int missing = _gear.Count - GearCollected;
+            if (missing > 0)
+            {
+                _hud.ShowToast(missing == 1 ? L("prompt.gear_missing_one") : string.Format(L("prompt.gear_missing"), missing), 2.5f);
+                _arrows?.ShowFor(StuckArrowSeconds);   // the arrows lead to the closest missing piece
+                return;
+            }
             Complete();
         }
 
@@ -618,7 +655,8 @@ namespace WildSummit.Game
                 string.Format(L("ui.results.time"), FormatTime(_elapsed)),
                 string.Format(L("ui.results.falls"), _falls),
                 L(_token ? "ui.results.token_found" : "ui.results.token_missed"),
-                result.NewBestTime, hasNext ? next : null, dailyNote ?? (hasNext ? null : L("ui.results.campaign_end")), LastStars, result.NewBestStars);
+                result.NewBestTime, hasNext ? next : null,
+                dailyNote ?? (_gear.Count > 0 ? string.Format(L("ui.results.gear"), _gear.Count) : hasNext ? null : L("ui.results.campaign_end")), LastStars, result.NewBestStars);
         }
 
         // ------------------------------------------------------------------ Daily Climb (D-69)
@@ -641,6 +679,39 @@ namespace WildSummit.Game
             return $"{s / 60}:{s % 60:00}";
         }
 
+        // ------------------------------------------------------------------ climbing gear (D-81)
+        private void CollectGearInReach()
+        {
+            if (_gear.Count == 0) return;
+            Vector3 body = _motor.transform.position + Vector3.up * 0.9f;
+            float r2 = GearPickup.CollectRadius * GearPickup.CollectRadius;
+            foreach (var g in _gear)
+            {
+                if (!g || g.Collected || (g.PickupPoint - body).sqrMagnitude > r2) continue;   // !g: level scene unloading
+                g.SetCollected(true, animate: true);
+                _collected.Add(GearKey(g));
+                int got = GearCollected;
+                _root.Audio?.PlayPickup();
+                Haptics.Play(HapticKind.Tick);
+                _hud.ShowToast(got >= _gear.Count ? L("toast.gear_all") : string.Format(L("toast.gear_got"), L(g.NameKey), got, _gear.Count), 1.8f);
+                GearPicked?.Invoke(g);
+                UpdateObjectiveHud();
+            }
+        }
+
+        /// <summary>The closest piece still missing whose route section is at or before <paramref name="maxSection"/> (null = none).</summary>
+        private Vector3? NearestMissingGear(int maxSection)
+        {
+            Vector3 p = _motor.transform.position; Vector3? best = null; float bd = float.MaxValue;
+            foreach (var g in _gear)
+            {
+                if (!g || g.Collected || g.Section > maxSection) continue;
+                float d = (g.transform.position - p).sqrMagnitude;
+                if (d < bd) { bd = d; best = g.transform.position + Vector3.up * 1.0f; }
+            }
+            return best;
+        }
+
         // ------------------------------------------------------------------ per frame
         public void Tick(float dt, in PlayerInputFrame f)
         {
@@ -648,6 +719,7 @@ namespace WildSummit.Game
             bool active = !_finished && !_failed && !_noteOpen;
             if (active && dt > 0f) _elapsed += dt;
 
+            if (active) CollectGearInReach();
             if (active)
             {
                 _focus = FindFocus();
@@ -694,6 +766,12 @@ namespace WildSummit.Game
             string text;
             if (step == null) text = L("hud.objective_done");
             else { var def = _m.objectiveSteps.FirstOrDefault(s => s.id == step); text = def != null ? L(def.textKey) : step; }
+            if (_gear.Count > 0)
+            {
+                int got = GearCollected;
+                string count = string.Format(L("hud.gear_count"), got, _gear.Count);
+                if (got < _gear.Count) text = step == null ? $"{count}  ·  {L("hud.find_gear")}" : $"{count}  ·  {text}";
+            }
             if (_isDaily && _daily.Twist == DailyTwist.TimeTrial) text += $"   {FormatTime(_elapsed)} / {FormatTime(_daily.TargetSeconds)}";
             _hud.SetObjective(text);
         }
@@ -752,16 +830,18 @@ namespace WildSummit.Game
             string step = _obj.CurrentStep;
             if (step != null)
             {
-                // winding routes: follow the next route waypoint first (D-59)
+                // winding routes: follow the next route waypoint first (D-59); climbing gear of this stretch comes before it (D-81)
                 foreach (var w in _waypoints)
                     if (w && w.order > _waypointReached && (string.IsNullOrEmpty(w.objectiveStepId) || w.objectiveStepId == step))
-                        return w.transform.position + Vector3.up * 0.5f;
+                        return NearestMissingGear(w.order) ?? w.transform.position + Vector3.up * 0.5f;
+                var gearLeft = NearestMissingGear(int.MaxValue);
+                if (gearLeft != null) return gearLeft;
                 foreach (var m in _markers) if (m && m.objectiveStepId == step) return m.transform.position;
                 foreach (var r in _reaches) if (r && r.objectiveStepId == step) return r.transform.position;
                 foreach (var p in _pickups) if (p && p.gameObject.activeSelf && p.objectiveStepId == step) return p.transform.position + Vector3.up * 0.3f;
                 foreach (var i in _inspects) if (i && i.objectiveStepId == step) return i.transform.position + Vector3.up * 0.3f;
             }
-            return ExitPosition();
+            return NearestMissingGear(int.MaxValue) ?? ExitPosition();
         }
 
         public Vector3? ExitPosition()

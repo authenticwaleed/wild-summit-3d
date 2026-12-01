@@ -27,6 +27,11 @@ Runs via the MCP test runner in the open 6000.3.29f1 Editor; device runs on the 
 | | Emulator `ws_autoplay failcard` + `adb input tap` | **PASS** | Setback card bright (fade 0.00); a real tap on Retry hands control back |
 | | Emulator: real tap on the HUD map button | **PASS** | Map renders; no `samples were requested` / `EndRenderPass` errors in logcat (KI-033), so no development-console popup |
 | | Release .aab 23:42 | **Succeeded**, `jarsigner -verify` OK | 0.5.0 (1), privacy link set, test ads |
+| Level 1 gear (2026-12-02, D-81) | EditMode full | **83/83** | New `GearTests`: 10 pieces with badge, icon and name; every piece on solid ground, none buried |
+| | PlayMode full | **67 passed, 0 failed**, 2 skipped (explicit) | WS001 route bot collects all 10 (rope and helmet detours, 8 on the route) and finishes; `WS001_ExitLockedUntilAllTenGear_GuideFindsTheMissingPiece`; `WS001_Gear_RestoresFromCheckpoint`; guide test updated (first stretch's gear before the first waypoint); kids-guide test: 5 cards |
+| | Emulator `ws_autoplay 1` | **PASS** | All five levels done; WS001 1:08 with all 10 pieces (the exit refuses otherwise) |
+| | Emulator `ws_autoplay guide` | **PASS** | WS001 shows 5 cards incl. "Find your gear"; banner "Gear 0/10 · …"; helmet badge by the tent visible at the start |
+| | Release .aab 2026-12-02 00:45 | **Succeeded**, `jarsigner -verify` OK | 0.5.0 (1), 82.0 MB |
 
 ### Device render counters at each level start (CP0), baseline → optimised (D-75)
 

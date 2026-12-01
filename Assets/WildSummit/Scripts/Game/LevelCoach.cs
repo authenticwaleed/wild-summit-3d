@@ -25,6 +25,7 @@ namespace WildSummit.Game
                 new Step { Key = "coach.walk", Target = Control.Stick, Icon = t => t.glyphRun },
                 new Step { Key = "coach.look", Target = Control.Look, Icon = t => t.glyphView },
                 new Step { Key = "coach.jump", Target = Control.Jump, Icon = t => t.glyphJump },
+                new Step { Key = "coach.gear", Target = Control.None, Icon = t => t.glyphInventory },   // D-81: collect all 10 pieces
                 new Step { Key = "coach.arrows", Target = Control.None, Icon = t => t.glyphArrow },
             },
             ["WS002"] = new[]
