@@ -21,6 +21,12 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## M1 step 18 — death traps in Levels 2 and 3 (2026-12-01)
+- **Done (D-64, owner request):** WS002 rotten bridge over an 8 m ravine (2 s creak warning, sprint or take the safe climb); WS003 surging waterfall (rumble + widening warning, wait for the calm). Fail = fade to CP1; traps reset on respawn; new creak/rumble sounds.
+- **Recorded (D-65):** no route guide line from Level 4 (harder).
+- **Verified:** EditMode 59/59; PlayMode 41/41 (+2 explicit captures); validator 0; emulator autoplay PASS.
+- **Next:** Level 4 River Bend (stepping stones, water reset boundary, telegraphed rockfall preview, no guide line).
+
 ## M1 step 17 — small fixes (2026-12-01)
 - **KI-014 fixed:** the first Android Back press now opens pause (event-stream detection); regression test added; verified on the emulator.
 - **KI-024 partly fixed:** quick slots moved to a 2×2 grid above the stick, so they no longer cover Rowan; camera distance waits for phone feedback.

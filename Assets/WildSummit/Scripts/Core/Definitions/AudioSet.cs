@@ -26,6 +26,9 @@ namespace WildSummit.Core.Definitions
         public AudioClip pickup;
         public AudioClip checkpoint;
         public AudioClip complete;
+        [Header("Trap warnings (D-64)")]
+        public AudioClip trapCreak;
+        public AudioClip trapRumble;
         public AudioClip uiClick;
     }
 }

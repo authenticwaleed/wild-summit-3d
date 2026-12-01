@@ -189,7 +189,7 @@ P0 scope mapping (master §4: "first-person movement, climbing, touch controls, 
 **B. Content**
 - [ ] **M2-12** Layouts + scenes WS004–WS018 per the per-level contract (Guide §8).
   - Per-level checklist (WS004–WS018; each line reaches VERIFIED only with LEVEL_QA evidence: bots + human normal/assist):
-    - [ ] WS004 River Bend: Cross stepping stones · Hazard: Water reset boundary · Supply: Food · Optional: Find supply crate · **+ owner add-on (D-60): short telegraphed rockfall preview stretch with a safe alcove**
+    - [ ] WS004 River Bend: Cross stepping stones · Hazard: Water reset boundary · Supply: Food · Optional: Find supply crate · **+ owner add-on (D-60): short telegraphed rockfall preview stretch with a safe alcove** · **no route guide line (D-65)**
     - [ ] WS005 Broken Crossing: Recover anchor and bypass collapsed bridge · Hazard: Missing planks · Supply: Anchor · Optional: Inspect wreck
     - [ ] WS006 Waterfall Wall: Climb beside falling water · Hazard: Wet grip, stamina · Supply: Food · Optional: Dry side ledge
     - [ ] WS007 Canopy Walk: Cross elevated walkway · Hazard: Swaying bridge · Supply: Bandage · Optional: Find survey tag

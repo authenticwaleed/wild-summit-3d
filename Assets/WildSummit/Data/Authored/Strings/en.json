@@ -253,6 +253,14 @@
       "value": "You ran out of health. Use bandages to recover."
     },
     {
+      "key": "fail.crevasse",
+      "value": "You fell into the ravine."
+    },
+    {
+      "key": "fail.swept",
+      "value": "The waterfall swept you off the ledge."
+    },
+    {
       "key": "tut.look",
       "value": "Drag on the right side of the screen to look around."
     },
@@ -347,6 +355,22 @@
     {
       "key": "tut.lookout",
       "value": "Follow the shelf to the lookout at the far end."
+    },
+    {
+      "key": "tut.bridge",
+      "value": "Rotten planks ahead. Sprint across before they give way, or climb the rock wall on the left."
+    },
+    {
+      "key": "tut.surge",
+      "value": "The waterfall surges every few seconds. Wait for the calm, then cross."
+    },
+    {
+      "key": "trap.bridge_warning",
+      "value": "The bridge is giving way. Run!"
+    },
+    {
+      "key": "trap.surge_warning",
+      "value": "The waterfall is surging. Stay back!"
     },
     {
       "key": "ui.intro.skip",

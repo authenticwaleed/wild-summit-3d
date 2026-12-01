@@ -39,4 +39,6 @@ MonoBehaviour:
   pickup: {fileID: 8300000, guid: ff7c92a1465b044419fd4dbd4f24e843, type: 3}
   checkpoint: {fileID: 8300000, guid: ee2f91490cdf44644b4f884217e1aaf2, type: 3}
   complete: {fileID: 8300000, guid: 97beae048a1a84ec6bd68a4b9ae7f7ec, type: 3}
+  trapCreak: {fileID: 8300000, guid: 0301461d73680417f87beb19ec9e2eab, type: 3}
+  trapRumble: {fileID: 8300000, guid: 4439c54cd00034b98ba5fab94f26bb88, type: 3}
   uiClick: {fileID: 8300000, guid: 6d1da2897194e4f2480997d74aadc4cf, type: 3}

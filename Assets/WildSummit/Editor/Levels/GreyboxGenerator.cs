@@ -40,6 +40,8 @@ namespace WildSummit.EditorTools.Levels
         public string visual;          // art pass: sand|jungle|rock|moss|dry|cliff|soil|foliage|rail|invisible|prop:<KitPrefab> (inferred when empty)
         public float altTopFromZ;      // sand ground: local z beyond which the top turns to grass (0 = none)
         public float flow;             // water: flow speed m/s along +x (yaw 0) or +z (yaw 90); 0 = still shimmer
+        public string trap;            // block: "collapse" = rotten bridge death trap (D-64)
+        public string link;            // surge: id of the waterfall element it drives (D-64)
     }
     [Serializable] public sealed class LevelLayout
     {
@@ -118,7 +120,7 @@ namespace WildSummit.EditorTools.Levels
                 var go = Build(e, root, surfaces, db);
                 count++;
                 if (e.type == "block") { blocks.Add((e, V(e.pos), V(e.size, Vector3.one))); blockObjects.Add(go); }
-                else if (e.type != "prompt" && e.type != "reset" && e.type != "reach" && e.type != "waypoint" && e.type != "water" && e.type != "waterfall")
+                else if (e.type != "prompt" && e.type != "reset" && e.type != "reach" && e.type != "waypoint" && e.type != "water" && e.type != "waterfall" && e.type != "surge")
                     avoid.Add(new LevelDresser.Avoid { Pos = V(e.pos), Radius = e.type == "exit" ? 2.6f : e.type == "checkpoint" ? 1.8f : 1.5f });
             }
             // art pass (visual only; colliders/triggers above are untouched)
@@ -171,6 +173,16 @@ namespace WildSummit.EditorTools.Levels
                     {
                         go.layer = LayerMask.NameToLayer(Ids.Layers.Climbable);
                         go.AddComponent<ClimbSurface>().SetSurface(surf);
+                    }
+                    if (e.trap == "collapse")
+                    {
+                        // rotten bridge (D-64): collapses after a >= 2 s warning once the player steps on it
+                        var bridge = go.AddComponent<CollapsingBridge>();
+                        var trig = new GameObject("BridgeTrigger");
+                        trig.transform.SetParent(go.transform, false);
+                        var tc = trig.AddComponent<BoxCollider>(); tc.isTrigger = true;
+                        tc.size = new Vector3(size.x, 1.2f, size.z); tc.center = new Vector3(0f, size.y * 0.5f + 0.6f, 0f);
+                        trig.AddComponent<BridgeTrigger>().bridge = bridge;
                     }
                     return go;
                 }
@@ -255,6 +267,27 @@ namespace WildSummit.EditorTools.Levels
                 {
                     var go = Trigger(e.id, root, pos, size);
                     var t = go.AddComponent<TutorialPrompt>(); t.textKey = e.text; t.requiresReceiver = e.receiver;
+                    return go;
+                }
+                case "surge":
+                {
+                    // waterfall surge death trap (D-64): zone trigger + link to a waterfall built earlier in the layout
+                    var go = Trigger(e.id, root, pos, size);
+                    var s = go.AddComponent<SurgeHazard>();
+                    s.seed = (ulong)LevelDresser.StableSeed(e.id);
+                    var wfRoot = string.IsNullOrEmpty(e.link) ? null : root.Find(e.link);
+                    var curtain = wfRoot != null ? wfRoot.Find("Curtain") : null;
+                    if (curtain != null) { s.curtain = curtain; s.curtainFlow = curtain.GetComponent<WildSummit.Core.Art.WaterFlow>(); }
+                    // sheet of water sweeping across the path while active
+                    var sweepGo = new GameObject("Sweep");
+                    sweepGo.transform.SetParent(go.transform, false);
+                    Vector3 sp = new Vector3(pos.x, pos.y - size.y * 0.5f + 0.35f, pos.z);
+                    LevelDresser.Quad(sweepGo.transform, "Sheet", sp, new Vector2(size.x, size.z), "WaterShallow");
+                    var sheet = sweepGo.transform.Find("Sheet");
+                    sheet.GetComponent<MeshRenderer>().sharedMaterial = WildSummit.EditorTools.Art.ProceduralKit.WaterFallMaterial();
+                    GameObjectUtility.SetStaticEditorFlags(sheet.gameObject, 0);
+                    var swf = sheet.gameObject.AddComponent<WildSummit.Core.Art.WaterFlow>(); swf.velocity = new Vector2(4f, 0f); swf.tileMeters = 2f;
+                    s.sweep = sweepGo;
                     return go;
                 }
                 case "waypoint":
