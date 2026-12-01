@@ -54,7 +54,7 @@ namespace WildSummit.EditorTools.Art
             // signal markers 1-5 (D-61): distinct colour + shape + pole bands (never colour alone)
             { "Mk1", Hex("#F28C28") }, { "Mk2", Hex("#F5D034") }, { "Mk3", Hex("#27C3B0") }, { "Mk4", Hex("#A06CE0") }, { "Mk5", Hex("#E5484D") },
             { "Mk1Glow", Hex("#FFA040") }, { "Mk2Glow", Hex("#FFE45C") }, { "Mk3Glow", Hex("#4FF0DA") }, { "Mk4Glow", Hex("#C49BFF") }, { "Mk5Glow", Hex("#FF6B70") },
-            { "WaterStream", Hex("#3FB9CC") },
+            { "WaterStream", Hex("#3FB9CC") }, { "WaterFall", Hex("#B6EBF5") },
             // route guide line + selection ring (D-62)
             // route colours: light pastel (owner: lighter guide line)
             { "RouteWalk", Hex("#FFF0A0") }, { "RouteClimb", Hex("#B4F2FF") }, { "RouteJump", Hex("#FFC89A") }, { "FocusRing", Hex("#FFD24A") },
@@ -309,6 +309,25 @@ namespace WildSummit.EditorTools.Art
             m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             m.SetOverrideTag("RenderType", "Transparent");
             m.renderQueue = (int)RenderQueue.Transparent;
+            if (create) AssetDatabase.CreateAsset(m, path); else EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>Bright, double-sided falling-water material (same streak texture, scrolled fast by WaterFlow).</summary>
+        public static Material WaterFallMaterial()
+        {
+            var flow = WaterFlowMaterial();
+            string path = $"{MatFolder}/Kit_WaterFall.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            bool create = m == null;
+            if (create) m = new Material(flow);
+            m.shader = flow.shader;
+            m.SetTexture("_BaseMap", flow.GetTexture("_BaseMap"));
+            m.SetColor("_BaseColor", Palette["WaterFall"]);
+            m.SetFloat("_Cull", (float)CullMode.Off);
+            m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(0.18f, 0.24f, 0.26f));
+            m.SetFloat("_Smoothness", 0.9f);
+            m.enableInstancing = true;
             if (create) AssetDatabase.CreateAsset(m, path); else EditorUtility.SetDirty(m);
             return m;
         }

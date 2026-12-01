@@ -281,8 +281,38 @@ namespace WildSummit.Game
         public void ShowResults(string time, string falls, string token, bool newBest, string nextLevel, string note)
         {
             _nextLevel = nextLevel;
+            var outro = _level != null ? _level.PendingOutro : null;
+            if (outro != null && !_introPlaying)
+            {
+                // panoramic reward first (D-63), then the results screen
+                StartCoroutine(PlayOutroThenResults(outro, () =>
+                {
+                    _root.State.Set(GameState.LevelComplete);
+                    _ov.ShowResults(time, falls, token, newBest, nextLevel != null, note);
+                }));
+                return;
+            }
             _root.State.Set(GameState.LevelComplete);
             _ov.ShowResults(time, falls, token, newBest, nextLevel != null, note);
+        }
+
+        private IEnumerator PlayOutroThenResults(WildSummit.Game.Level.LevelIntro outro, Action showResults)
+        {
+            _introPlaying = true; _skipIntro = false;
+            _root.State.Set(GameState.Cutscene);
+            _root.Input.Suspended = true;
+            _hud.SetVisible(false);
+            string levelId = _level.LevelId;
+            string title = _root.L(string.IsNullOrEmpty(outro.titleKey) ? $"level.{levelId}.name" : outro.titleKey);
+            string subtitle = !string.IsNullOrEmpty(outro.subtitleKey) ? _root.L(outro.subtitleKey) : null;
+            var overlay = IntroOverlay.Build(title, subtitle, _root.L("ui.intro.skip"));
+            yield return _rig.PlayIntro(outro, () => _skipIntro, 0.4f, 0.9f);
+            if (overlay) overlay.Close();
+            _hud.SetVisible(true);
+            _root.Input.ResetAll();
+            _root.Input.Suspended = false;
+            _introPlaying = false;
+            showResults();
         }
 
         /// <summary>Non-graphic fade using unscaled time so it works while paused.</summary>

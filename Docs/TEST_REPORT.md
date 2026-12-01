@@ -200,6 +200,19 @@ Route-bot fixes made while building (bot-only, not gameplay): climb helpers acce
 
 **Emulator (debug APK 78.4 MB):** autoplay L1→L3 **PASS** twice, 0 exceptions, 0 Unity errors (WS001 1:05, WS002 1:22, WS003 0:22). Screenshots show the path line in third person (original and lighter versions).
 
+## Level 3 expansion (WS003 v2, D-63, 2026-12-01)
+**Automated (MCP runner):** EditMode **59/59** (job c4c6c17d). PlayMode **37 passed, 2 skipped** (job 51c1dd88; the skips are the explicit QA captures). Content validator: 0 issues.
+
+| Test | Checks |
+|---|---|
+| `WS003_MossSteps_DryRouteToken_SteppedLine_Completes` | Safe steps down (no health loss), bandage, dry wall, CP1, moss drain on ledge 1, gap jump, **dry route token**, stepped line on wall 3 (three climbs with rests), CP2, exit |
+| `WS003_FailAfterCP1_Retry_SteppedAndBareLines_Complete` | Fail after ledge 1 → retry at CP1 restores inventory/objectives and counts one fall; then the **stepped line** on wall 2 and the **bare 10 m direct line** on wall 3 (no fall from full stamina) |
+| `WS003_Outro_PanoramaPlaysBeforeResults_AndSkips` | At the exit the panorama plays first (results not yet shown); skipping shows the results |
+
+Found and fixed while building: the third-ledge reach volume started 3 m past the bare line's top edge (the objective would not count there), so it was extended; the "safe" 1.6 m steps cost 2.3 health in one run (edge drop margin), so all steps were changed to 1.2 m (WS003) and 1.3–1.4 m (WS002).
+
+**Emulator (debug APK 78.4 MB):** autoplay L1→L3 **PASS**, 0 exceptions, 0 Unity errors: WS001 1:06, WS002 1:22, **WS003 1:02** (was 0:22). Screenshots: climb arrows, CP1 saved, gap prompt, dry face, waterfall, wall 3, and the letterboxed panorama over the valley before the results.
+
 ## Not yet run
 - **Human playthroughs (M1-36, 5× L1→L3) on a physical phone: BLOCKED (no physical device, KI-001).** Emulator tests above are done.
 - Batch-mode reruns of the M1 suites: the interactive Editor stayed open for MCP work (one Editor per project), so M1 suites ran through the Editor's test runner. The batch command (`tools/run_unity_tests.sh`) was verified in M0.

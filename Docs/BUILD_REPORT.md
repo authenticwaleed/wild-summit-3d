@@ -2,6 +2,9 @@
 
 Status: IN PROGRESS · Last updated 2026-11-30 (M1)
 
+## Level 3 expansion build (2026-12-01)
+Debug APK: Succeeded, 0 errors / 0 warnings, **78.4 MB**. Installed on the emulator; autoplay PASS (0 exceptions).
+
 ## Route guide + selection ring build (2026-12-01)
 Debug APK: Succeeded, 0 errors / 0 warnings, **78.4 MB**. Installed on the emulator; autoplay PASS (0 exceptions).
 

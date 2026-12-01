@@ -168,8 +168,8 @@ namespace WildSummit.Game
             yield return MoveTo(10f, 10f, 121f);
             yield return Expect(() => _gc.Level.Objectives.IsComplete("WS002.OBJ.marker_4"), "marker 4");
             yield return MoveTo(15.5f, 10f, 125f);
-            yield return MoveTo(15.5f, 8.4f, 127f);
-            yield return MoveTo(15.5f, 6.8f, 129f);
+            yield return MoveTo(15.5f, 8.7f, 127f);
+            yield return MoveTo(15.5f, 7.4f, 129f);
             yield return MoveTo(15.5f, 6.0f, 131.5f);
             yield return MoveTo(-0.8f, 6.0f, 131.2f);
             yield return Interact(new Vector3(-2f, 6.82f, 132f));
@@ -184,19 +184,42 @@ namespace WildSummit.Game
 
         private IEnumerable<IEnumerator> RouteWS003()
         {
-            yield return MoveTo(3f, 0f, 5.2f);
-            yield return Interact(new Vector3(3f, 0.25f, 6f));
-            yield return MoveTo(0f, 0f, 13.2f);
-            yield return Climb(new Vector3(0f, 1.6f, 15f), 3.9f);
+            // WS003 v2 (D-63): overlook steps, bandage, dry wall, CP1, moss 1, gap, dry token route, waterfall ledge, stepped moss 3, lookout
+            yield return MoveTo(0f, 6f, 3.5f);
+            yield return MoveTo(0f, 4.8f, 5.6f);
+            yield return MoveTo(0f, 3.6f, 8.1f);
+            yield return MoveTo(0f, 2.4f, 10.6f);
+            yield return MoveTo(0f, 1.2f, 13.1f);
+            yield return MoveTo(0f, 0f, 15f);
+            yield return MoveTo(3f, 0f, 17.2f);
+            yield return Interact(new Vector3(3f, 0.25f, 18f));
+            yield return MoveTo(0f, 0f, 25.2f);
+            yield return Climb(new Vector3(0f, 1.5f, 26f), 2.9f);
+            yield return MoveTo(0f, 3f, 29.6f);
+            yield return Expect(() => _gc.Level.LastSnapshot.checkpointId == "CP1", "CP1 reached");
+            yield return MoveTo(0f, 3f, 30.3f);
+            yield return Climb(new Vector3(0f, 4.5f, 31f), 6.9f);
             yield return Rest();
-            yield return MoveTo(8f, 4f, 21.2f);
-            yield return Climb(new Vector3(8f, 5.6f, 23f), 8.9f);
-            yield return MoveTo(0f, 9f, 27f);
-            yield return MoveTo(0f, 9f, 29.2f);
+            yield return MoveTo(0f, 7f, 44.4f, 0.25f);
+            yield return JumpTo(new Vector3(0f, 7f, 47.3f));
+            yield return MoveTo(9f, 7f, 51.3f);
+            yield return Climb(new Vector3(9f, 8.5f, 52f), 13.9f);
+            yield return Expect(() => _gc.Level.TokenFound, "dry alternate route (token)");
+            yield return MoveTo(0f, 14f, 57f);
+            yield return MoveTo(0f, 14f, 75.3f);
+            yield return Mantle(new Vector3(0f, 14.6f, 76f), 15.1f);
             yield return Rest();
-            yield return Climb(new Vector3(0f, 10.6f, 31f), 13.9f);
-            yield return MoveTo(0f, 14f, 35.6f);
-            yield return MoveTo(0f, 14f, 37.3f);
+            yield return MoveTo(0f, 15.2f, 79.3f);
+            yield return Climb(new Vector3(0f, 16.7f, 80f), 18.6f);
+            yield return Rest();
+            yield return MoveTo(0f, 18.7f, 80.9f);
+            yield return Climb(new Vector3(0f, 20.2f, 81.5f), 22.1f);
+            yield return Rest();
+            yield return MoveTo(0f, 22.2f, 82.4f);
+            yield return Climb(new Vector3(0f, 23.7f, 83f), 25.1f);
+            yield return Expect(() => _gc.Level.Objectives.AllComplete, "three wet ledges");
+            yield return MoveTo(0f, 25.2f, 100f);
+            yield return MoveTo(0f, 25.2f, 146.6f);
         }
 
         // ------------------------------------------------------------------ runner

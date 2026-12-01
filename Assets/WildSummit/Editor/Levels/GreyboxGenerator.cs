@@ -16,7 +16,7 @@ using WildSummit.Game.Level;
 namespace WildSummit.EditorTools.Levels
 {
     /// <summary>Greybox layout format (Guide §8): one JSON per level in Data/Authored/Layouts.</summary>
-    [Serializable] public sealed class LayoutEnvironment { public string theme = "jungle"; public string sky = "#9CC7E8"; public string ambient = "#9FB0C2"; public string fog = ""; public float fogDensity; public float[] sunEuler = { 42, -35, 0 }; }
+    [Serializable] public sealed class LayoutEnvironment { public bool vista; public string theme = "jungle"; public string sky = "#9CC7E8"; public string ambient = "#9FB0C2"; public string fog = ""; public float fogDensity; public float[] sunEuler = { 42, -35, 0 }; }
     /// <summary>Authored set dressing (art pass): a kit prefab placed at pos/yaw/scale, optionally with its collider.</summary>
     [Serializable] public sealed class LayoutProp { public string id; public string prefab; public float[] pos; public float yaw; public float scale = 1f; public bool collider; }
     [Serializable] public sealed class LayoutObjective { public string id; public string kind = "Reach"; public string target; public string item; public string text; }
@@ -50,6 +50,7 @@ namespace WildSummit.EditorTools.Levels
         public LayoutCapture[] captures = new LayoutCapture[0];
         public LayoutProp[] props = new LayoutProp[0];
         public LayoutIntro intro;
+        public LayoutIntro outro;
         public LayoutAmbient ambient;
         public LayoutRoutePoint[] route;
     }
@@ -117,7 +118,7 @@ namespace WildSummit.EditorTools.Levels
                 var go = Build(e, root, surfaces, db);
                 count++;
                 if (e.type == "block") { blocks.Add((e, V(e.pos), V(e.size, Vector3.one))); blockObjects.Add(go); }
-                else if (e.type != "prompt" && e.type != "reset" && e.type != "reach" && e.type != "waypoint" && e.type != "water")
+                else if (e.type != "prompt" && e.type != "reset" && e.type != "reach" && e.type != "waypoint" && e.type != "water" && e.type != "waterfall")
                     avoid.Add(new LevelDresser.Avoid { Pos = V(e.pos), Radius = e.type == "exit" ? 2.6f : e.type == "checkpoint" ? 1.8f : 1.5f });
             }
             // art pass (visual only; colliders/triggers above are untouched)
@@ -262,6 +263,27 @@ namespace WildSummit.EditorTools.Levels
                     var go = Empty(e.id, root, pos, 0f);
                     var w = go.AddComponent<GuideWaypoint>(); w.order = e.order; w.objectiveStepId = e.objective;
                     if (e.size != null && e.size.Length == 3 && e.size[0] > 0f) w.radius = e.size[0];
+                    return go;
+                }
+                case "waterfall":
+                {
+                    // falling water curtain (D-63): pos = top centre, size.x = width, size.y = drop height; yaw turns the face
+                    var go = Empty(e.id, root, pos, e.yaw);
+                    var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    q.name = "Curtain";
+                    UnityEngine.Object.DestroyImmediate(q.GetComponent<Collider>());
+                    q.transform.SetParent(go.transform, false);
+                    q.transform.localPosition = new Vector3(0f, -size.y * 0.5f, 0f);
+                    q.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);   // texture U runs vertically: streaks fall
+                    q.transform.localScale = new Vector3(size.y, size.x, 1f);
+                    var qr = q.GetComponent<MeshRenderer>();
+                    qr.sharedMaterial = WildSummit.EditorTools.Art.ProceduralKit.WaterFallMaterial();
+                    qr.shadowCastingMode = ShadowCastingMode.Off;
+                    var wf = q.AddComponent<WildSummit.Core.Art.WaterFlow>();
+                    wf.velocity = new Vector2(-(Mathf.Abs(e.flow) > 0.01f ? e.flow : 3.2f), 0f); wf.tileMeters = 2.5f;
+                    bool sideways = Mathf.Abs(Mathf.Abs(Mathf.DeltaAngle(0f, e.yaw)) - 90f) < 1f;
+                    Vector3 basePos = pos + Vector3.down * size.y + Vector3.up * 0.05f;
+                    LevelDresser.Quad(go.transform, "Splash", basePos, sideways ? new Vector2(1.8f, size.x + 1.4f) : new Vector2(size.x + 1.4f, 1.8f), "Foam");
                     return go;
                 }
                 case "water":
@@ -417,16 +439,23 @@ namespace WildSummit.EditorTools.Levels
 
         private static void BuildIntro(LevelLayout layout, Transform root)
         {
-            var keys = layout.intro?.keys;
+            BuildCamPath(layout.intro, root, "LevelIntro", false);
+            BuildCamPath(layout.outro, root, "LevelOutro", true);
+        }
+
+        private static void BuildCamPath(LayoutIntro data, Transform root, string name, bool outro)
+        {
+            var keys = data?.keys;
             if (keys == null || keys.Length < 2) return;
-            var go = new GameObject("LevelIntro");
+            var go = new GameObject(name);
             go.transform.SetParent(root, false);
             var intro = go.AddComponent<LevelIntro>();
             intro.positions = keys.Select(k => V(k.pos)).ToArray();
             intro.lookAts = keys.Select(k => V(k.look)).ToArray();
             intro.times = keys.Select(k => k.time).ToArray();
-            intro.titleKey = layout.intro.title;
-            intro.subtitleKey = layout.intro.subtitle;
+            intro.titleKey = data.title;
+            intro.subtitleKey = data.subtitle;
+            intro.isOutro = outro;
         }
 
         private static string ItemModel(string itemId)

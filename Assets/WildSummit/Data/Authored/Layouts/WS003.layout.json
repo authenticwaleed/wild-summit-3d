@@ -1,17 +1,18 @@
 {
   "levelId": "WS003",
-  "layoutVersion": 1,
+  "layoutVersion": 2,
   "environment": {
     "sky": "#86B9D2",
     "ambient": "#6F9580",
     "fog": "#B6D2C6",
-    "fogDensity": 0.007,
+    "fogDensity": 0.0028,
     "sunEuler": [
       52,
       30,
       0
     ],
-    "theme": "jungle"
+    "theme": "jungle",
+    "vista": true
   },
   "objectives": [
     {
@@ -40,100 +41,201 @@
       "pos": [
         0,
         -0.5,
-        20
+        68
       ],
       "size": [
-        20,
+        60,
         1,
-        62
-      ],
-      "color": "#5E7F48"
+        164
+      ]
     },
     {
       "id": "cliff_west",
       "type": "block",
       "pos": [
-        -10.5,
-        8,
-        20
+        -30.5,
+        18,
+        68
       ],
       "size": [
         1,
-        16,
-        62
-      ],
-      "color": "#5A5650"
+        36,
+        164
+      ]
     },
     {
       "id": "cliff_east",
       "type": "block",
       "pos": [
-        10.5,
-        8,
-        20
+        30.5,
+        18,
+        68
       ],
       "size": [
         1,
-        16,
-        62
-      ],
-      "color": "#5A5650"
+        36,
+        164
+      ]
     },
     {
       "id": "wall_south",
       "type": "block",
       "pos": [
         0,
-        8,
-        -11.5
+        18,
+        -14.5
       ],
       "size": [
-        22,
-        16,
+        62,
+        36,
         1
-      ],
-      "color": "#5A5650"
+      ]
     },
     {
-      "id": "wall_north",
+      "id": "north_boundary",
       "type": "block",
       "pos": [
         0,
-        10,
-        51.5
+        11,
+        150.5
       ],
       "size": [
+        62,
         22,
-        20,
         1
       ],
-      "color": "#5A5650"
+      "visual": "invisible"
+    },
+    {
+      "id": "gorge_west",
+      "type": "block",
+      "pos": [
+        -21,
+        15,
+        41
+      ],
+      "size": [
+        18,
+        30,
+        110
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "gorge_east",
+      "type": "block",
+      "pos": [
+        21,
+        15,
+        41
+      ],
+      "size": [
+        18,
+        30,
+        110
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "overlook",
+      "type": "block",
+      "pos": [
+        0,
+        3,
+        -5
+      ],
+      "size": [
+        24,
+        6,
+        18
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "step_1",
+      "type": "block",
+      "pos": [
+        0,
+        2.4,
+        5.25
+      ],
+      "size": [
+        24,
+        4.8,
+        2.5
+      ],
+      "visual": "dry"
+    },
+    {
+      "id": "step_2",
+      "type": "block",
+      "pos": [
+        0,
+        1.8,
+        7.75
+      ],
+      "size": [
+        24,
+        3.6,
+        2.5
+      ],
+      "visual": "dry"
+    },
+    {
+      "id": "step_3",
+      "type": "block",
+      "pos": [
+        0,
+        1.2,
+        10.25
+      ],
+      "size": [
+        24,
+        2.4,
+        2.5
+      ],
+      "visual": "dry"
+    },
+    {
+      "id": "step_4",
+      "type": "block",
+      "pos": [
+        0,
+        0.6,
+        12.75
+      ],
+      "size": [
+        24,
+        1.2,
+        2.5
+      ],
+      "visual": "dry"
     },
     {
       "id": "cp0",
       "type": "checkpoint",
-      "cp": "CP0",
       "pos": [
         0,
-        0,
+        6,
         0
       ],
+      "cp": "CP0",
+      "yaw": 0,
       "size": [
         4,
         2,
         4
-      ],
-      "yaw": 0
+      ]
     },
     {
       "id": "pk_bandage_01",
       "type": "pickup",
-      "item": "item.bandage",
       "pos": [
         3,
         0.25,
-        6
-      ]
+        18
+      ],
+      "item": "item.bandage"
     },
     {
       "id": "tut_moss",
@@ -141,43 +243,60 @@
       "pos": [
         0,
         1,
-        8
+        20.5
       ],
+      "text": "tut.moss",
       "size": [
-        18,
+        22,
         3,
         4
+      ]
+    },
+    {
+      "id": "dry_wall",
+      "type": "block",
+      "pos": [
+        0,
+        1.5,
+        28.5
       ],
-      "text": "tut.moss"
+      "size": [
+        24,
+        3,
+        5
+      ],
+      "surface": "surf.rock",
+      "climbable": true,
+      "visual": "dry"
     },
     {
       "id": "cp1",
       "type": "checkpoint",
-      "cp": "CP1",
       "pos": [
         0,
-        0,
-        10.5
+        3,
+        29.6
       ],
+      "cp": "CP1",
+      "yaw": 0,
       "size": [
-        18,
+        20,
         2,
         2
-      ],
-      "yaw": 0
+      ]
     },
     {
       "id": "moss_ledge_1",
       "type": "block",
       "pos": [
         0,
-        2,
-        18
+        3.5,
+        35.5
       ],
       "size": [
-        20,
-        4,
-        8
+        24,
+        7,
+        9
       ],
       "surface": "surf.moss",
       "climbable": true
@@ -187,58 +306,180 @@
       "type": "reach",
       "pos": [
         0,
-        5,
-        18
+        8,
+        35.5
       ],
+      "objective": "WS003.OBJ.ledge_1",
       "size": [
-        20,
+        24,
         2,
-        8
-      ],
-      "objective": "WS003.OBJ.ledge_1"
+        9
+      ]
     },
     {
-      "id": "moss_ledge_2",
+      "id": "shelf_a",
       "type": "block",
       "pos": [
-        -2,
-        4.5,
-        26
+        0,
+        3.5,
+        42.5
       ],
       "size": [
-        16,
+        24,
+        7,
+        5
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "slot_floor",
+      "type": "block",
+      "pos": [
+        0,
+        2.9,
+        45.6
+      ],
+      "size": [
+        24,
+        5.8,
+        1.2
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "shelf_b",
+      "type": "block",
+      "pos": [
+        0,
+        3.5,
+        49.1
+      ],
+      "size": [
+        24,
+        7,
+        5.8
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "slot_stream",
+      "type": "water",
+      "pos": [
+        0,
+        5.95,
+        45.6
+      ],
+      "flow": 0.6,
+      "size": [
+        24,
+        1,
+        1.2
+      ]
+    },
+    {
+      "id": "falls_slot",
+      "type": "waterfall",
+      "pos": [
+        11.9,
+        19.8,
+        45.6
+      ],
+      "yaw": 90,
+      "size": [
+        1.2,
+        14,
+        1
+      ]
+    },
+    {
+      "id": "tut_gap",
+      "type": "prompt",
+      "pos": [
+        0,
+        8,
+        43
+      ],
+      "text": "tut.gap",
+      "size": [
+        24,
+        2,
+        3
+      ]
+    },
+    {
+      "id": "tut_lines",
+      "type": "prompt",
+      "pos": [
+        0,
+        8,
+        50.2
+      ],
+      "text": "tut.lines",
+      "size": [
+        24,
+        2,
+        3.4
+      ]
+    },
+    {
+      "id": "moss_2_bare",
+      "type": "block",
+      "pos": [
+        -7.5,
+        7,
+        56
+      ],
+      "size": [
         9,
+        14,
         8
       ],
       "surface": "surf.moss",
       "climbable": true
     },
     {
-      "id": "reach_ledge_2",
-      "type": "reach",
+      "id": "moss_2_low",
+      "type": "block",
       "pos": [
-        -2,
-        10,
-        26
+        1.5,
+        5.25,
+        56
       ],
       "size": [
-        16,
-        2,
+        9,
+        10.5,
         8
       ],
-      "objective": "WS003.OBJ.ledge_2"
+      "surface": "surf.moss",
+      "climbable": true
+    },
+    {
+      "id": "moss_2_high",
+      "type": "block",
+      "pos": [
+        1.5,
+        7,
+        56.75
+      ],
+      "size": [
+        9,
+        14,
+        6.5
+      ],
+      "surface": "surf.moss",
+      "climbable": true
     },
     {
       "id": "dry_face",
       "type": "block",
       "pos": [
-        8,
-        4.5,
-        26
+        9,
+        7,
+        56
       ],
       "size": [
-        4,
-        9,
+        6,
+        14,
         8
       ],
       "surface": "surf.rock",
@@ -246,33 +487,170 @@
       "visual": "dry"
     },
     {
+      "id": "reach_ledge_2",
+      "type": "reach",
+      "pos": [
+        -3,
+        15,
+        56.5
+      ],
+      "objective": "WS003.OBJ.ledge_2",
+      "size": [
+        18,
+        2,
+        7
+      ]
+    },
+    {
       "id": "reach_dry_route",
       "type": "reach",
       "pos": [
-        8,
-        10,
-        26
-      ],
-      "size": [
-        4,
-        2,
-        8
+        9,
+        15,
+        56
       ],
       "token": "WS003.OPT",
-      "toast": "note.WS003.dry_route.body"
+      "toast": "note.WS003.dry_route.body",
+      "size": [
+        6,
+        2,
+        8
+      ]
     },
     {
-      "id": "moss_ledge_3",
+      "id": "waterfall_ledge",
       "type": "block",
       "pos": [
         0,
         7,
-        34
+        68
       ],
       "size": [
-        20,
+        24,
         14,
-        8
+        16
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "falls_big",
+      "type": "waterfall",
+      "pos": [
+        -11.9,
+        30,
+        66
+      ],
+      "yaw": -90,
+      "size": [
+        8,
+        16,
+        1
+      ]
+    },
+    {
+      "id": "falls_pool",
+      "type": "water",
+      "pos": [
+        -10.4,
+        14.03,
+        66
+      ],
+      "size": [
+        3.0,
+        1,
+        8.6
+      ]
+    },
+    {
+      "id": "rock_step",
+      "type": "block",
+      "pos": [
+        0,
+        7.6,
+        78
+      ],
+      "size": [
+        24,
+        15.2,
+        4
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "tut_last_wall",
+      "type": "prompt",
+      "pos": [
+        0,
+        16.2,
+        78.6
+      ],
+      "text": "tut.last_wall",
+      "size": [
+        24,
+        2,
+        2.8
+      ]
+    },
+    {
+      "id": "moss_3_low",
+      "type": "block",
+      "pos": [
+        -3,
+        9.35,
+        88
+      ],
+      "size": [
+        18,
+        18.7,
+        16
+      ],
+      "surface": "surf.moss",
+      "climbable": true
+    },
+    {
+      "id": "moss_3_mid",
+      "type": "block",
+      "pos": [
+        -3,
+        11.1,
+        88.75
+      ],
+      "size": [
+        18,
+        22.2,
+        14.5
+      ],
+      "surface": "surf.moss",
+      "climbable": true
+    },
+    {
+      "id": "moss_3_top",
+      "type": "block",
+      "pos": [
+        -3,
+        12.6,
+        89.5
+      ],
+      "size": [
+        18,
+        25.2,
+        13
+      ],
+      "surface": "surf.moss",
+      "climbable": true
+    },
+    {
+      "id": "moss_3_bare",
+      "type": "block",
+      "pos": [
+        9,
+        12.6,
+        88
+      ],
+      "size": [
+        6,
+        25.2,
+        16
       ],
       "surface": "surf.moss",
       "climbable": true
@@ -282,59 +660,201 @@
       "type": "reach",
       "pos": [
         0,
-        15,
-        34
+        26.2,
+        88
       ],
+      "objective": "WS003.OBJ.ledge_3",
       "size": [
-        20,
+        24,
         2,
-        8
-      ],
-      "objective": "WS003.OBJ.ledge_3"
+        16
+      ]
     },
     {
-      "id": "shelf_rail",
+      "id": "moss_shelf",
       "type": "block",
       "pos": [
         0,
-        14.5,
-        38.3
+        12.6,
+        123
       ],
       "size": [
-        20,
-        1,
-        0.4
+        60,
+        25.2,
+        54
       ],
-      "surface": "surf.wood"
+      "visual": "jungle"
     },
     {
       "id": "cp2",
       "type": "checkpoint",
-      "cp": "CP2",
       "pos": [
         0,
-        14,
-        35.5
+        25.2,
+        100
       ],
+      "cp": "CP2",
+      "yaw": 0,
       "size": [
-        18,
+        14,
         2,
         2
+      ]
+    },
+    {
+      "id": "tut_lookout",
+      "type": "prompt",
+      "pos": [
+        0,
+        26.2,
+        103.5
       ],
-      "yaw": 0
+      "text": "tut.lookout",
+      "size": [
+        20,
+        2,
+        4
+      ]
+    },
+    {
+      "id": "lookout_rail",
+      "type": "block",
+      "pos": [
+        0,
+        25.85,
+        149.4
+      ],
+      "size": [
+        60,
+        1.3,
+        0.3
+      ],
+      "visual": "rail"
     },
     {
       "id": "exit",
       "type": "exit",
       "pos": [
         0,
-        15,
-        37.3
+        26.2,
+        146.5
       ],
       "size": [
         8,
         2,
-        1.0
+        2
+      ]
+    },
+    {
+      "id": "wp_00",
+      "type": "waypoint",
+      "pos": [
+        0,
+        6,
+        0
+      ],
+      "order": 0,
+      "objective": "WS003.OBJ.ledge_1",
+      "size": [
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_01",
+      "type": "waypoint",
+      "pos": [
+        0,
+        0,
+        15
+      ],
+      "order": 1,
+      "objective": "WS003.OBJ.ledge_1",
+      "size": [
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_02",
+      "type": "waypoint",
+      "pos": [
+        0,
+        3,
+        29.6
+      ],
+      "order": 2,
+      "objective": "WS003.OBJ.ledge_1",
+      "size": [
+        3,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_03",
+      "type": "waypoint",
+      "pos": [
+        0,
+        7,
+        44
+      ],
+      "order": 3,
+      "objective": "WS003.OBJ.ledge_2",
+      "size": [
+        3,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_04",
+      "type": "waypoint",
+      "pos": [
+        1.5,
+        7,
+        51
+      ],
+      "order": 4,
+      "objective": "WS003.OBJ.ledge_2",
+      "size": [
+        3,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_05",
+      "type": "waypoint",
+      "pos": [
+        0,
+        14,
+        66
+      ],
+      "order": 5,
+      "objective": "WS003.OBJ.ledge_3",
+      "size": [
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_06",
+      "type": "waypoint",
+      "pos": [
+        0,
+        15.2,
+        79
+      ],
+      "order": 6,
+      "objective": "WS003.OBJ.ledge_3",
+      "size": [
+        3,
+        0,
+        0
       ]
     }
   ],
@@ -342,102 +862,688 @@
     {
       "name": "overview",
       "pos": [
-        9,
-        18,
-        -6
+        38,
+        58,
+        -30
       ],
       "lookAt": [
         0,
-        7,
-        26
+        10,
+        70
       ]
     },
     {
-      "name": "moss_ledges",
+      "name": "gorge_floor",
       "pos": [
-        0,
         6,
-        6
+        7.5,
+        2
       ],
       "lookAt": [
         0,
-        7,
-        26
+        3,
+        30
       ]
+    },
+    {
+      "name": "ledge_2_lines",
+      "pos": [
+        3,
+        10,
+        40
+      ],
+      "lookAt": [
+        0,
+        9,
+        54
+      ]
+    },
+    {
+      "name": "waterfall",
+      "pos": [
+        6,
+        17,
+        58
+      ],
+      "lookAt": [
+        -10,
+        20,
+        68
+      ]
+    },
+    {
+      "name": "ledge_3",
+      "pos": [
+        4,
+        18,
+        68
+      ],
+      "lookAt": [
+        0,
+        20,
+        82
+      ]
+    },
+    {
+      "name": "panorama",
+      "pos": [
+        0,
+        28,
+        144
+      ],
+      "lookAt": [
+        0,
+        14,
+        260
+      ]
+    }
+  ],
+  "route": [
+    {
+      "p": [
+        0,
+        6,
+        1
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        0,
+        6,
+        3.5
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        0,
+        4.8,
+        5.5
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        0,
+        3.6,
+        8
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        0,
+        2.4,
+        10.5
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        0,
+        1.2,
+        13
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        0,
+        0,
+        15
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        0,
+        0,
+        26
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        0,
+        3,
+        26
+      ],
+      "k": "climb"
+    },
+    {
+      "p": [
+        0,
+        3,
+        31
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        0,
+        7,
+        31
+      ],
+      "k": "climb"
+    },
+    {
+      "p": [
+        0,
+        7,
+        44.4
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        0,
+        7,
+        46.8
+      ],
+      "k": "jump"
+    },
+    {
+      "p": [
+        1.5,
+        7,
+        52
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        1.5,
+        10.5,
+        52
+      ],
+      "k": "climb"
+    },
+    {
+      "p": [
+        1.5,
+        10.5,
+        53.5
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        1.5,
+        14,
+        53.5
+      ],
+      "k": "climb"
+    },
+    {
+      "p": [
+        0,
+        14,
+        62
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        0,
+        14,
+        76
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        0,
+        15.2,
+        76
+      ],
+      "k": "climb"
+    },
+    {
+      "p": [
+        0,
+        15.2,
+        80
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        0,
+        18.7,
+        80
+      ],
+      "k": "climb"
+    },
+    {
+      "p": [
+        0,
+        18.7,
+        81.5
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        0,
+        22.2,
+        81.5
+      ],
+      "k": "climb"
+    },
+    {
+      "p": [
+        0,
+        22.2,
+        83
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        0,
+        25.2,
+        83
+      ],
+      "k": "climb"
+    },
+    {
+      "p": [
+        0,
+        25.2,
+        100
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        0,
+        25.2,
+        146
+      ],
+      "k": "walk"
     }
   ],
   "props": [
     {
-      "id": "start_crate",
-      "prefab": "Crate",
-      "pos": [
-        6.8,
-        0,
-        -3
-      ],
-      "yaw": 20,
-      "scale": 0.6,
-      "collider": true
-    },
-    {
-      "id": "start_log",
-      "prefab": "Log",
-      "pos": [
-        -6.5,
-        0,
-        3.5
-      ],
-      "yaw": 70,
-      "scale": 1,
-      "collider": true
-    },
-    {
-      "id": "moss_boulder",
-      "prefab": "Rock_Moss",
-      "pos": [
-        -7.5,
-        0,
-        9
-      ],
-      "yaw": 0,
-      "scale": 1.5,
-      "collider": true
-    },
-    {
-      "id": "ledge_tree",
-      "prefab": "JungleTree_B",
-      "pos": [
-        -7.5,
-        4,
-        17
-      ],
-      "yaw": 0,
-      "scale": 0.9,
-      "collider": true
-    },
-    {
-      "id": "top_tree",
+      "id": "overlook_tree",
       "prefab": "JungleTree_A",
       "pos": [
-        -7,
-        14,
-        36
+        -9.5,
+        6,
+        -9
+      ],
+      "yaw": 30,
+      "scale": 1.0,
+      "collider": true
+    },
+    {
+      "id": "overlook_bush",
+      "prefab": "Bush_B",
+      "pos": [
+        9,
+        6,
+        -10
       ],
       "yaw": 0,
-      "scale": 0.9,
+      "scale": 1.6,
       "collider": false
     },
     {
-      "id": "top_plant",
+      "id": "overlook_flower",
+      "prefab": "Flower_Yellow",
+      "pos": [
+        5,
+        6,
+        1
+      ],
+      "yaw": 0,
+      "scale": 1.4,
+      "collider": false
+    },
+    {
+      "id": "floor_tree_1",
+      "prefab": "JungleTree_Tall",
+      "pos": [
+        -10,
+        0,
+        17
+      ],
+      "yaw": 10,
+      "scale": 1.1,
+      "collider": true
+    },
+    {
+      "id": "floor_tree_2",
+      "prefab": "JungleTree_B",
+      "pos": [
+        10.5,
+        0,
+        22
+      ],
+      "yaw": 140,
+      "scale": 1.0,
+      "collider": true
+    },
+    {
+      "id": "floor_fern_1",
+      "prefab": "Fern_A",
+      "pos": [
+        -6,
+        0,
+        15.5
+      ],
+      "yaw": 0,
+      "scale": 1.4,
+      "collider": false
+    },
+    {
+      "id": "floor_fern_2",
       "prefab": "BigLeafPlant",
       "pos": [
         7,
-        14,
-        36
+        0,
+        16
+      ],
+      "yaw": 0,
+      "scale": 1.4,
+      "collider": false
+    },
+    {
+      "id": "floor_flower_1",
+      "prefab": "Flower_Red",
+      "pos": [
+        -4,
+        0,
+        22
+      ],
+      "yaw": 0,
+      "scale": 1.5,
+      "collider": false
+    },
+    {
+      "id": "floor_flower_2",
+      "prefab": "Flower_Yellow",
+      "pos": [
+        5.5,
+        0,
+        23.5
+      ],
+      "yaw": 0,
+      "scale": 1.5,
+      "collider": false
+    },
+    {
+      "id": "floor_rock",
+      "prefab": "Rock_Moss",
+      "pos": [
+        -9,
+        0,
+        24
+      ],
+      "yaw": 20,
+      "scale": 1.4,
+      "collider": true
+    },
+    {
+      "id": "shelf_fern_1",
+      "prefab": "Fern_A",
+      "pos": [
+        -9,
+        7,
+        41.5
+      ],
+      "yaw": 0,
+      "scale": 1.2,
+      "collider": false
+    },
+    {
+      "id": "shelf_flower",
+      "prefab": "Flower_Red",
+      "pos": [
+        9,
+        7,
+        50.5
       ],
       "yaw": 0,
       "scale": 1.3,
       "collider": false
+    },
+    {
+      "id": "ledge_fern",
+      "prefab": "BigLeafPlant",
+      "pos": [
+        8,
+        14,
+        72
+      ],
+      "yaw": 0,
+      "scale": 1.3,
+      "collider": false
+    },
+    {
+      "id": "ledge_rock",
+      "prefab": "Rock_Moss",
+      "pos": [
+        6,
+        14,
+        64
+      ],
+      "yaw": 40,
+      "scale": 1.2,
+      "collider": true
+    },
+    {
+      "id": "shelf_tree_1",
+      "prefab": "JungleTree_Tall",
+      "pos": [
+        -20,
+        25.2,
+        110
+      ],
+      "yaw": 0,
+      "scale": 1.2,
+      "collider": true
+    },
+    {
+      "id": "shelf_tree_2",
+      "prefab": "JungleTree_A",
+      "pos": [
+        19,
+        25.2,
+        116
+      ],
+      "yaw": 80,
+      "scale": 1.1,
+      "collider": true
+    },
+    {
+      "id": "shelf_tree_3",
+      "prefab": "JungleTree_B",
+      "pos": [
+        -16,
+        25.2,
+        132
+      ],
+      "yaw": 200,
+      "scale": 1.0,
+      "collider": true
+    },
+    {
+      "id": "shelf_tree_4",
+      "prefab": "JungleTree_Tall",
+      "pos": [
+        21,
+        25.2,
+        138
+      ],
+      "yaw": 300,
+      "scale": 1.1,
+      "collider": true
+    },
+    {
+      "id": "shelf_flower_1",
+      "prefab": "Flower_Yellow",
+      "pos": [
+        -6,
+        25.2,
+        120
+      ],
+      "yaw": 0,
+      "scale": 1.5,
+      "collider": false
+    },
+    {
+      "id": "shelf_flower_2",
+      "prefab": "Flower_Red",
+      "pos": [
+        7,
+        25.2,
+        128
+      ],
+      "yaw": 0,
+      "scale": 1.5,
+      "collider": false
+    },
+    {
+      "id": "shelf_flower_3",
+      "prefab": "Flower_Yellow",
+      "pos": [
+        -3,
+        25.2,
+        140
+      ],
+      "yaw": 0,
+      "scale": 1.5,
+      "collider": false
+    },
+    {
+      "id": "lookout_flag",
+      "prefab": "Flag",
+      "pos": [
+        6,
+        25.2,
+        148.6
+      ],
+      "yaw": 0,
+      "scale": 1.8,
+      "collider": false
+    },
+    {
+      "id": "lookout_post_l",
+      "prefab": "Post",
+      "pos": [
+        -4.2,
+        25.2,
+        148.9
+      ],
+      "yaw": 0,
+      "scale": 1.4,
+      "collider": false
+    },
+    {
+      "id": "lookout_post_r",
+      "prefab": "Post",
+      "pos": [
+        4.2,
+        25.2,
+        148.9
+      ],
+      "yaw": 0,
+      "scale": 1.4,
+      "collider": false
     }
-  ]
+  ],
+  "ambient": {
+    "butterflies": [
+      -4,
+      0,
+      22,
+      5.5,
+      0,
+      23.5,
+      9,
+      7,
+      50.5,
+      8,
+      14,
+      72,
+      -6,
+      25.2,
+      120,
+      7,
+      25.2,
+      128,
+      -3,
+      25.2,
+      140
+    ],
+    "birds": [
+      0,
+      42,
+      60,
+      12,
+      0,
+      46,
+      210,
+      40
+    ]
+  },
+  "outro": {
+    "subtitle": "level.WS003.outro",
+    "keys": [
+      {
+        "pos": [
+          0.6,
+          27.6,
+          141.5
+        ],
+        "look": [
+          0,
+          26.5,
+          152
+        ],
+        "time": 0
+      },
+      {
+        "pos": [
+          -3,
+          30,
+          147
+        ],
+        "look": [
+          -30,
+          16,
+          230
+        ],
+        "time": 2.0
+      },
+      {
+        "pos": [
+          4,
+          33,
+          149
+        ],
+        "look": [
+          35,
+          14,
+          260
+        ],
+        "time": 4.2
+      },
+      {
+        "pos": [
+          0,
+          36,
+          151
+        ],
+        "look": [
+          0,
+          18,
+          330
+        ],
+        "time": 6.0
+      }
+    ]
+  }
 }

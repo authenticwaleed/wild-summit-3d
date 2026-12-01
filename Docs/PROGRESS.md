@@ -21,6 +21,12 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## M1 step 16 — Level 3 lengthened (layout v2): moss gorge + panorama (2026-12-01)
+- **Done (D-63):** waterfall gorge with three moss walls (4 / 7 / 10 m); bare vs stepped lines plus the dry token route; animated waterfalls; a valley vista and a panoramic outro before the results.
+- **All three levels are now lengthened** (bot 1:06 / 1:22 / 1:02 vs 0:23 / 0:34 / 0:22). Human timing is pending a phone playtest (KI-012).
+- **Verified:** EditMode 59/59; PlayMode 37/37 (+2 explicit captures); validator 0 issues; emulator autoplay PASS; outro seen on device.
+- **Next (M1 sign-off):** owner phone playtests; small fixes (KI-014 Back press, KI-024 slots/framing, KI-007 permission); art polish; production Rowan when the GLB arrives; tuning from playtest notes.
+
 ## M1 step 15 — route guide line + selection ring (2026-12-01)
 - **Done (D-62, owner request):** a glowing arrow path shows where to walk (yellow), jump (orange arcs) and climb (cyan up the rock). A gold ring plus a floating pointer marks the item you are about to pick up.
 - **Verified:** EditMode 59/59; PlayMode 36/36 (+2 explicit captures); captures in `Docs/QA/Captures/levels/` (route_*, focus_ring*).

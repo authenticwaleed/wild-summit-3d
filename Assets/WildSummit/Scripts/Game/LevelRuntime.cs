@@ -45,7 +45,7 @@ namespace WildSummit.Game
         private readonly List<ExitTrigger> _exits = new List<ExitTrigger>();
         private readonly List<GuideWaypoint> _waypoints = new List<GuideWaypoint>();
         private int _waypointReached = -1;
-        private LevelIntro _intro;
+        private LevelIntro _intro, _outro;
         private RouteLine _route;
         private WildSummit.Core.Art.FocusRing _ring;
         private int _surfaceMask = ~0;
@@ -71,6 +71,8 @@ namespace WildSummit.Game
         public CheckpointSnapshot LastSnapshot => _snapshot;
         /// <summary>Intro fly-over to play now: present, enabled and the level started fresh (not a checkpoint continue).</summary>
         public LevelIntro PendingIntro => _intro != null && _intro.Valid && LevelIntro.Enabled && _mode != LevelEntryMode.Continue ? _intro : null;
+        /// <summary>End-of-level panorama to play before the results screen (D-63), if any.</summary>
+        public LevelIntro PendingOutro => _outro != null && _outro.Valid && LevelIntro.Enabled ? _outro : null;
         /// <summary>Highest guide waypoint order reached (-1 = none); for tests/diagnostics.</summary>
         public int WaypointReached => _waypointReached;
         /// <summary>Route guide line (D-62), if the level has one.</summary>
@@ -152,7 +154,11 @@ namespace WildSummit.Game
                 foreach (var e in go.GetComponentsInChildren<ExitTrigger>(true)) { _exits.Add(e); e.Entered += OnExit; }
                 _markers.AddRange(go.GetComponentsInChildren<SignalMarker>(true));
                 _waypoints.AddRange(go.GetComponentsInChildren<GuideWaypoint>(true));
-                if (_intro == null) _intro = go.GetComponentInChildren<LevelIntro>(true);
+                foreach (var li in go.GetComponentsInChildren<LevelIntro>(true))
+                {
+                    if (li.isOutro) { if (_outro == null) _outro = li; }
+                    else if (_intro == null) _intro = li;
+                }
                 if (_route == null) _route = go.GetComponentInChildren<RouteLine>(true);
                 if (_ring == null) _ring = go.GetComponentInChildren<WildSummit.Core.Art.FocusRing>(true);
             }
