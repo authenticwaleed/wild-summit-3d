@@ -47,6 +47,8 @@ namespace WildSummit.Game
         private int _waypointReached = -1;
         private LevelIntro _intro, _outro;
         private RouteLine _route;
+        private readonly List<CollapsingBridge> _bridges = new List<CollapsingBridge>();
+        private readonly List<SurgeHazard> _surges = new List<SurgeHazard>();
         private WildSummit.Core.Art.FocusRing _ring;
         private int _surfaceMask = ~0;
         private readonly HashSet<string> _collected = new HashSet<string>();
@@ -81,6 +83,9 @@ namespace WildSummit.Game
         public WildSummit.Core.Art.FocusRing FocusRing => _ring;
         /// <summary>The interactable currently in focus (prompt shown), or null.</summary>
         public Interactable Focus => _focus;
+        /// <summary>Death traps in this level (D-64); for tests/diagnostics.</summary>
+        public IReadOnlyList<CollapsingBridge> Bridges => _bridges;
+        public IReadOnlyList<SurgeHazard> Surges => _surges;
         public event Action<string> CheckpointSaved;
         public event Action Completed;
         public event Action<string> FailedWithCause;
@@ -160,6 +165,8 @@ namespace WildSummit.Game
                     else if (_intro == null) _intro = li;
                 }
                 if (_route == null) _route = go.GetComponentInChildren<RouteLine>(true);
+                foreach (var b in go.GetComponentsInChildren<CollapsingBridge>(true)) { _bridges.Add(b); b.WarningStarted += OnBridgeWarning; }
+                foreach (var s in go.GetComponentsInChildren<SurgeHazard>(true)) { _surges.Add(s); s.WarningStarted += OnSurgeWarning; }
                 if (_ring == null) _ring = go.GetComponentInChildren<WildSummit.Core.Art.FocusRing>(true);
             }
             _markers.Sort((a, b) => a.order.CompareTo(b.order));
@@ -176,6 +183,8 @@ namespace WildSummit.Game
             foreach (var t in _prompts) if (t) t.Changed -= OnPrompt;
             foreach (var v in _resets) if (v) v.Entered -= OnReset;
             foreach (var e in _exits) if (e) e.Entered -= OnExit;
+            foreach (var b in _bridges) if (b) b.WarningStarted -= OnBridgeWarning;
+            foreach (var s in _surges) if (s) s.WarningStarted -= OnSurgeWarning;
         }
 
         private CheckpointMarker Checkpoint(string id) => id != null && _checkpoints.TryGetValue(id, out var c) ? c : null;
@@ -188,6 +197,8 @@ namespace WildSummit.Game
             _waypointReached = -1;      // re-derived from the waypoint at this checkpoint on the next guide update
             TrackWaypoints();
             _route?.ResetProgress(cp.transform.position);
+            foreach (var b in _bridges) if (b) b.ResetState();   // traps are deterministic: restored on every respawn
+            foreach (var s in _surges) if (s) s.ResetState();
         }
 
         /// <summary>Marks route waypoints within reach as passed (guidance only moves forward until a respawn).</summary>
@@ -284,6 +295,19 @@ namespace WildSummit.Game
                 _activePrompt = p;
             }
             else if (_activePrompt == p) _activePrompt = null;
+        }
+
+        private void OnBridgeWarning(CollapsingBridge b)
+        {
+            _hud.ShowToast(L("trap.bridge_warning"), 2f);
+            _root.Audio?.PlayTrapCreak();
+        }
+
+        private void OnSurgeWarning(SurgeHazard s)
+        {
+            if (Vector3.Distance(s.Zone.center, _motor.transform.position) > 30f) return;   // only warn when it matters
+            _hud.ShowToast(L("trap.surge_warning"), 2.2f);
+            _root.Audio?.PlayTrapRumble();
         }
 
         private bool StillInside(TutorialPrompt p)
@@ -471,6 +495,14 @@ namespace WildSummit.Game
                 else _ring.Hide();
             }
             _route?.Tick(_motor.transform.position, _root.Settings.guideMarkers && !_finished);
+            // death traps (D-64): ticked on the game clock so pause freezes them
+            foreach (var b in _bridges) if (b) b.Tick(dt);
+            foreach (var s in _surges)
+            {
+                if (!s) continue;
+                s.Tick(dt);
+                if (active && s.IsSweeping(_motor.transform.position)) Fail(s.causeKey);
+            }
 
             // trigger exits are not reported while the motor has its controller disabled (mantle/teleport): re-check the zone
             if (_activePrompt != null && !StillInside(_activePrompt)) _activePrompt = null;

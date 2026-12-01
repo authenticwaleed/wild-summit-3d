@@ -562,6 +562,51 @@
       ]
     },
     {
+      "id": "falls_surge",
+      "type": "surge",
+      "pos": [
+        -8.5,
+        15.5,
+        66
+      ],
+      "link": "falls_big",
+      "size": [
+        7,
+        3,
+        6
+      ]
+    },
+    {
+      "id": "boulder_pile",
+      "type": "block",
+      "pos": [
+        3.5,
+        16,
+        66
+      ],
+      "size": [
+        17,
+        4,
+        6
+      ],
+      "visual": "rock"
+    },
+    {
+      "id": "tut_surge",
+      "type": "prompt",
+      "pos": [
+        -3,
+        15,
+        60.3
+      ],
+      "text": "tut.surge",
+      "size": [
+        18,
+        2,
+        2.6
+      ]
+    },
+    {
       "id": "rock_step",
       "type": "block",
       "pos": [
@@ -829,14 +874,14 @@
       "id": "wp_05",
       "type": "waypoint",
       "pos": [
-        0,
+        -8.5,
         14,
-        66
+        61.5
       ],
       "order": 5,
       "objective": "WS003.OBJ.ledge_3",
       "size": [
-        4,
+        3,
         0,
         0
       ]
@@ -845,11 +890,27 @@
       "id": "wp_06",
       "type": "waypoint",
       "pos": [
+        -4,
+        14,
+        71.5
+      ],
+      "order": 6,
+      "objective": "WS003.OBJ.ledge_3",
+      "size": [
+        3,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "wp_07",
+      "type": "waypoint",
+      "pos": [
         0,
         15.2,
         79
       ],
-      "order": 6,
+      "order": 7,
       "objective": "WS003.OBJ.ledge_3",
       "size": [
         3,
@@ -1077,9 +1138,25 @@
     },
     {
       "p": [
+        -8.5,
+        14,
+        61.5
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
+        -8.5,
+        14,
+        70
+      ],
+      "k": "walk"
+    },
+    {
+      "p": [
         0,
         14,
-        62
+        73
       ],
       "k": "walk"
     },

@@ -5,7 +5,8 @@ Every sound is synthesised from scratch here, so the project owns it outright (n
 
 Usage:  python3 -I tools/audio/synth_audio.py <output_dir>
 Writes 22.05 kHz 16-bit mono WAVs: island theme loop, ocean + jungle ambience loops, jump, land,
-3 grab variants, 4×3 footstep variants (sand/grass/rock), pickup, checkpoint, level-complete jingle, UI click.
+3 grab variants, 4×3 footstep variants (sand/grass/rock), pickup, checkpoint, level-complete jingle, UI click,
+trap creak + surge rumble (D-64).
 """
 import math, random, struct, sys, wave, os
 from array import array
@@ -276,6 +277,33 @@ def sfx_complete():
     return out
 
 
+def sfx_creak():
+    """Old wooden planks giving way (trap warning, D-64): a pitch-wobbling buzzy groan with grit, about 1.4 s."""
+    n = int(1.4 * SR); out = array('f', [0.0]) * n
+    rng = random.Random(77); ph = 0.0; grit = noise(n, 78)
+    for i in range(n):
+        t = i / SR
+        hz = 95 + 35 * math.sin(TAU * 1.7 * t) + 18 * math.sin(TAU * 5.3 * t + 1.0)   # wobbling groan
+        ph += hz / SR
+        saw = 2.0 * (ph % 1.0) - 1.0
+        stick = 1.0 if (int(t * 23) % 3 == 0) else 0.35                                   # stick-slip pulses
+        env = min(1.0, t / 0.08) * (0.55 + 0.45 * math.sin(math.pi * min(1.0, t / 1.4)))
+        out[i] = (0.55 * saw * stick + 0.25 * grit[i]) * env
+    return lowpass(out, 0.35)
+
+
+def sfx_rumble():
+    """Deep surge rumble (waterfall hazard warning, D-64): low filtered noise + 40 Hz swell, about 2.2 s."""
+    n = int(2.2 * SR); b = lowpass(lowpass(noise(n, 91), 0.05), 0.08)
+    tone = array('f', [0.0]) * n
+    add_voice(tone, 0.0, 2.2, 41, 0.6, table([(1, 1), (2, 0.35), (3, 0.1)]), attack=0.6, decay=None, release=0.4, wrap=False)
+    out = mix(b, tone, 0, 0.8)
+    for i in range(n):
+        t = i / SR
+        out[i] *= min(1.0, t / 0.9) * (1.0 - max(0.0, (t - 1.9) / 0.3))
+    return out
+
+
 def sfx_click():
     out = array('f', [0.0]) * int(0.06 * SR)
     add_voice(out, 0.0, 0.03, 1400, 0.6, table([(1, 1)]), attack=0.0005, decay=120, release=0.005, wrap=False)
@@ -296,6 +324,7 @@ def main():
         for k in range(4): W(f'sfx_step_{s}_{k + 1}.wav', sfx_step(s, 100 * (k + 1) + len(s)), 0.7)
     W('sfx_pickup.wav', sfx_pickup()); W('sfx_checkpoint.wav', sfx_checkpoint()); W('sfx_complete.wav', sfx_complete())
     W('sfx_ui_click.wav', sfx_click(), 0.6)
+    W('sfx_trap_creak.wav', sfx_creak(), 0.8); W('sfx_trap_rumble.wav', sfx_rumble(), 0.85)
     print("[WS-AUDIO] done")
 
 

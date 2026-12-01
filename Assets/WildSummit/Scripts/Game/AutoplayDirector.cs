@@ -161,10 +161,8 @@ namespace WildSummit.Game
             yield return Rest();
             yield return MoveTo(-10f, 5.6f, 108.3f);
             yield return Climb(new Vector3(-10f, 7.1f, 109f), 8.1f);
-            yield return MoveTo(-1.5f, 8.2f, 112f, 0.2f);
-            yield return JumpTo(new Vector3(2.0f, 8.2f, 112f));
-            yield return MoveTo(10f, 8.2f, 116.3f);
-            yield return Climb(new Vector3(10f, 9.7f, 116.8f), 9.9f);
+            yield return MoveTo(-16f, 8.2f, 116.0f);                 // safe route past the rotten-bridge trap (D-64)
+            yield return Climb(new Vector3(-16f, 9.7f, 116.7f), 9.9f);
             yield return MoveTo(10f, 10f, 121f);
             yield return Expect(() => _gc.Level.Objectives.IsComplete("WS002.OBJ.marker_4"), "marker 4");
             yield return MoveTo(15.5f, 10f, 125f);
@@ -206,6 +204,10 @@ namespace WildSummit.Game
             yield return Climb(new Vector3(9f, 8.5f, 52f), 13.9f);
             yield return Expect(() => _gc.Level.TokenFound, "dry alternate route (token)");
             yield return MoveTo(0f, 14f, 57f);
+            yield return MoveTo(-8.5f, 14f, 61.6f);                  // wait for a calm, then cross the surge zone (D-64)
+            yield return WaitSurgeCalm();
+            yield return MoveTo(-8.5f, 14f, 70.2f);
+            yield return Expect(() => !_gc.Level.Failed, "crossed the waterfall in the calm");
             yield return MoveTo(0f, 14f, 75.3f);
             yield return Mantle(new Vector3(0f, 14.6f, 76f), 15.1f);
             yield return Rest();
@@ -311,6 +313,7 @@ namespace WildSummit.Game
             _bot.Grab = true; yield return null; _bot.Grab = false;
             float end = Time.time + 6f;
             while (Time.time < end && !(Motor.State == MotorState.Grounded && Motor.transform.position.y >= minY)) yield return null;
+            yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();
             if (Motor.transform.position.y < minY) Fail($"mantle to {minY} failed (state {Motor.State})");
         }
 
@@ -328,6 +331,7 @@ namespace WildSummit.Game
             }
             _bot.Move = Vector2.zero; _bot.Grab = false;
             yield return null;
+            yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();   // let reach/token triggers arrive
             if (Motor.transform.position.y < minY) Fail($"climb to {minY} failed (state {Motor.State})");
         }
 
@@ -374,7 +378,17 @@ namespace WildSummit.Game
             }
             _bot.Move = Vector2.zero; _bot.Grab = false;
             yield return null;
+            yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();
             if (Motor.transform.position.y < minY) Fail($"traverse climb-out to {minY} failed at {Motor.transform.position}");
+        }
+
+        private IEnumerator WaitSurgeCalm()
+        {
+            var surge = _gc.Level.Surges.Count > 0 ? _gc.Level.Surges[0] : null;
+            if (surge == null) yield break;
+            float end = Time.time + 25f;
+            while (Time.time < end && !(surge.Phase == WildSummit.Hazards.HazardPhase.Idle && surge.TimeUntilActive > 3.4f)) yield return null;
+            if (Time.time >= end) Fail("no calm window at the waterfall");
         }
 
         private IEnumerator Rest() { float end = Time.time + 15f; while (Time.time < end && Motor.Vitals.Stamina < 95f) yield return null; }

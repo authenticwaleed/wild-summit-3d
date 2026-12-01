@@ -136,6 +136,8 @@ namespace WildSummit.Game
         public void PlayPickup() => Play(_set != null ? _set.pickup : null, 0.7f, 0.02f);
         public void PlayCheckpoint() => Play(_set != null ? _set.checkpoint : null, 0.7f, 0f);
         public void PlayComplete() => Play(_set != null ? _set.complete : null, 0.85f, 0f);
+        public void PlayTrapCreak() => Play(_set != null ? _set.trapCreak : null, 0.9f, 0.03f);
+        public void PlayTrapRumble() => Play(_set != null ? _set.trapRumble : null, 0.9f, 0f);
         private void OnUiClick() => Play(_set != null ? _set.uiClick : null, 0.5f, 0.03f);
         private void OnJumped() => Play(_set.jump, 0.55f, 0.06f);
         private void OnGrabbed() => PlayRandom(_set.grab, 0.75f);

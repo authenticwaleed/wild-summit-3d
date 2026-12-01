@@ -226,6 +226,20 @@ Found and fixed while building: the third-ledge reach volume started 3 m past th
 
 **KI-007 trace:** see KNOWN_ISSUES (engine "Auto" rule matched debug-link and configuration types; no network calls).
 
+## Death traps (D-64, 2026-12-01)
+**Automated (MCP runner):** EditMode **59/59** (job 7df48a40). PlayMode **41 passed, 2 skipped** (job 6bc8c489; the skips are the explicit QA captures). Content validator: 0 issues.
+
+| Test | Checks |
+|---|---|
+| `WS002_RottenBridge_WarnsTwoSeconds_Collapses_RespawnRestoresIt` | Stepping on starts the warning; collapse ≥ 1.9 s later (2.0 s by design); falling into the ravine = fail screen; retry → bridge intact with collider on |
+| `WS002_RottenBridge_SprintAcross_BeatsTheCollapse` | Sprinting across reaches terrace 4b, no fail; the bridge still gives way behind |
+| `WS003_WaterfallSurge_WarnsThenSweepsAnyoneInTheZone` | Warning always precedes active; standing in the zone while active = fail; retry resets the cycle |
+| WS002/WS003 route bots (updated) | WS002 takes the safe west climb; WS003 waits for a calm window, then crosses (both runs) |
+
+Found while testing (test harness only): the bridge warning starts as the capsule touches the bridge's edge, so the test now walks fully onto the planks; the Android autoplay's climb/mantle helpers now also wait two physics steps before checking triggers (the first device run failed its dry-route token check one step too early; the editor helpers already had this).
+
+**Emulator (debug APK):** autoplay L1→L3 **PASS**, 0 exceptions, 0 Unity errors: WS001 1:06, WS002 1:25 (safe climb), WS003 1:07 (waited for the calm: "crossed the waterfall in the calm"). Screenshots show the surge warning toast, the wait-for-calm prompt and the crossing.
+
 ## Not yet run
 - **Human playthroughs (M1-36, 5× L1→L3) on a physical phone: BLOCKED (no physical device, KI-001).** Emulator tests above are done.
 - Batch-mode reruns of the M1 suites: the interactive Editor stayed open for MCP work (one Editor per project), so M1 suites ran through the Editor's test runner. The batch command (`tools/run_unity_tests.sh`) was verified in M0.

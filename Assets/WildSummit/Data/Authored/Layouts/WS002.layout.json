@@ -787,12 +787,12 @@
       "id": "terrace_4a",
       "type": "block",
       "pos": [
-        -10.5,
+        -12.5,
         4.1,
         113
       ],
       "size": [
-        19,
+        15,
         8.2,
         8
       ],
@@ -803,31 +803,78 @@
       "id": "terrace_4b",
       "type": "block",
       "pos": [
-        10.1,
+        11.5,
         4.1,
         113
       ],
       "size": [
-        19.8,
+        17,
         8.2,
         8
       ],
       "visual": "rock"
     },
     {
-      "id": "hop_slot_floor",
+      "id": "ravine_reset",
+      "type": "reset",
+      "pos": [
+        -1,
+        2.5,
+        113
+      ],
+      "cause": "fail.crevasse",
+      "size": [
+        8,
+        5,
+        8
+      ]
+    },
+    {
+      "id": "rotten_bridge",
       "type": "block",
       "pos": [
-        -0.4,
-        2.8,
+        -1,
+        8.05,
         113
       ],
       "size": [
-        1.2,
-        5.6,
-        8
+        8,
+        0.3,
+        1.6
       ],
-      "visual": "rock"
+      "visual": "prop:Log",
+      "trap": "collapse"
+    },
+    {
+      "id": "t3_ravine_rail",
+      "type": "block",
+      "pos": [
+        -1,
+        6.25,
+        108.85
+      ],
+      "size": [
+        8,
+        1.3,
+        0.3
+      ],
+      "visual": "rail"
+    },
+    {
+      "id": "t5_face_west",
+      "type": "block",
+      "pos": [
+        -16,
+        9.1,
+        116.9
+      ],
+      "size": [
+        6,
+        1.8,
+        0.4
+      ],
+      "surface": "surf.rock",
+      "climbable": true
     },
     {
       "id": "terrace_5",
@@ -861,16 +908,16 @@
       "climbable": true
     },
     {
-      "id": "tut_hop",
+      "id": "tut_bridge",
       "type": "prompt",
       "pos": [
-        -6,
+        -8,
         9.2,
         113
       ],
-      "text": "tut.hop",
+      "text": "tut.bridge",
       "size": [
-        10,
+        6,
         2,
         8
       ]
@@ -1263,9 +1310,9 @@
       "id": "wp_12",
       "type": "waypoint",
       "pos": [
-        3,
+        -16,
         8.2,
-        112.5
+        115.6
       ],
       "order": 12,
       "objective": "WS002.OBJ.marker_4",
@@ -1625,23 +1672,7 @@
     },
     {
       "p": [
-        -1.3,
-        8.2,
-        112
-      ],
-      "k": "walk"
-    },
-    {
-      "p": [
-        1.6,
-        8.2,
-        112
-      ],
-      "k": "jump"
-    },
-    {
-      "p": [
-        10,
+        -16,
         8.2,
         116.7
       ],
@@ -1649,7 +1680,7 @@
     },
     {
       "p": [
-        10,
+        -16,
         10,
         116.7
       ],

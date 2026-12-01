@@ -9,6 +9,7 @@ using UnityEngine.TestTools;
 using WildSummit.Core;
 using WildSummit.Core.Input;
 using WildSummit.Game;
+using WildSummit.Game.Level;
 using WildSummit.Player;
 
 namespace WildSummit.Tests.PlayMode
@@ -842,7 +843,7 @@ namespace WildSummit.Tests.PlayMode
 
         // ------------------------------------------------------------------ L2
         [UnityTest]
-        public IEnumerator WS002_FernTrail_FollowsFiveMarkers_SafeDescent_Completes()
+        public IEnumerator WS002_FernTrail_FollowsFiveMarkers_SafeRoutes_Completes()
         {
             yield return StartLevel("WS002");
             Assert.IsTrue(Motor.Vitals.EnergyEnabled, "energy on from L2 (D-05)");
@@ -898,10 +899,10 @@ namespace WildSummit.Tests.PlayMode
             yield return Rest();
             yield return MoveTo(-10f, 5.6f, 108.3f);
             yield return Climb(new Vector3(-10f, 7.1f, 109f), 8.1f);
-            yield return MoveTo(-1.5f, 8.2f, 112f, tolerance: 0.2f);   // take off near the edge of the 1.2 m gap (x -1..0.2)
-            yield return JumpTo(new Vector3(2.0f, 8.2f, 112f));
-            yield return MoveTo(10f, 8.2f, 116.3f);
-            yield return Climb(new Vector3(10f, 9.7f, 116.8f), 9.9f);
+            // death trap (D-64): skip the rotten bridge, take the safe climb at the west end
+            Assert.AreEqual(CollapsingBridge.State.Intact, _gc.Level.Bridges[0].Current);
+            yield return MoveTo(-16f, 8.2f, 116.0f);
+            yield return Climb(new Vector3(-16f, 9.7f, 116.7f), 9.9f);
             yield return MoveTo(10f, 10f, 121f);
             Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS002.OBJ.marker_4"));
 
@@ -955,6 +956,18 @@ namespace WildSummit.Tests.PlayMode
 
         // ------------------------------------------------------------------ L3
         // ------------------------------------------------------------------ L3 (layout v2, D-63)
+        /// <summary>WS003 death trap (D-64): wait at the edge of the surge zone for a calm long enough, then cross it.</summary>
+        private IEnumerator CrossWaterfallSurge()
+        {
+            yield return MoveTo(-8.5f, 14f, 61.6f);
+            var surge = _gc.Level.Surges[0];
+            float end = Time.time + 25f;
+            while (Time.time < end && !(surge.Phase == WildSummit.Hazards.HazardPhase.Idle && surge.TimeUntilActive > 3.4f)) yield return null;
+            Assert.IsTrue(surge.Phase == WildSummit.Hazards.HazardPhase.Idle && surge.TimeUntilActive > 3.4f, "found a calm window");
+            yield return MoveTo(-8.5f, 14f, 70.2f);
+            Assert.IsFalse(_gc.Level.Failed, "crossed in the calm, not swept");
+        }
+
         /// <summary>WS003 v2 opening: overlook steps down (safe), bandage, dry practice wall, stop on CP1.</summary>
         private IEnumerator WS003_ToCP1()
         {
@@ -995,6 +1008,7 @@ namespace WildSummit.Tests.PlayMode
             Assert.IsTrue(_gc.Level.TokenFound, "dry alternate route found");
             yield return MoveTo(0f, 14f, 57f);
             Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS003.OBJ.ledge_2"));
+            yield return CrossWaterfallSurge();
             yield return MoveTo(0f, 14f, 75.3f);
             yield return Mantle(new Vector3(0f, 14.6f, 76f), 15.1f);
             yield return Rest();
@@ -1048,6 +1062,7 @@ namespace WildSummit.Tests.PlayMode
             yield return MoveTo(1.5f, 10.5f, 52.9f);
             yield return Climb(new Vector3(1.5f, 12f, 53.5f), 13.9f);
             Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS003.OBJ.ledge_2"));
+            yield return CrossWaterfallSurge();
             yield return MoveTo(0f, 14f, 75.3f);
             yield return Mantle(new Vector3(0f, 14.6f, 76f), 15.1f);
             yield return Rest(99f);
@@ -1059,6 +1074,80 @@ namespace WildSummit.Tests.PlayMode
             yield return MoveTo(0f, 25.2f, 146.6f);
             yield return WaitFinished();
             Assert.IsFalse(_gc.Level.TokenFound, "dry route not taken");
+        }
+
+        // ------------------------------------------------------------------ death traps (owner, D-64)
+        [UnityTest]
+        public IEnumerator WS002_RottenBridge_WarnsTwoSeconds_Collapses_RespawnRestoresIt()
+        {
+            yield return StartLevel("WS002");
+            EnsureRunning();
+            var bridge = _gc.Level.Bridges[0];
+            Motor.Teleport(new Vector3(-6.5f, 8.25f, 113f), 90f);   // on terrace 4a, facing the bridge
+            for (int i = 0; i < 6; i++) yield return null;
+            _bot.Move = Vector2.up;
+            float end = Time.time + 4f;
+            while (Time.time < end && bridge.Current == CollapsingBridge.State.Intact) yield return null;
+            float t0 = Time.time;                                      // warning started
+            float walkOn = Time.time + 0.6f;                           // the warning starts at the bridge's edge: walk well onto the planks
+            while (Time.time < walkOn) yield return null;
+            _bot.Move = Vector2.zero;                                  // stop on the planks
+            Assert.Greater(Motor.transform.position.x, -4.2f, "standing on the bridge, not on the terrace edge");
+            Assert.AreEqual(CollapsingBridge.State.Warning, bridge.Current, "stepping on starts the warning");
+            end = Time.time + 5f;
+            while (Time.time < end && bridge.Current == CollapsingBridge.State.Warning) yield return null;
+            Assert.AreEqual(CollapsingBridge.State.Collapsed, bridge.Current);
+            Assert.GreaterOrEqual(Time.time - t0, 1.9f, "at least 2 s of warning before the collapse (master §19)");
+            end = Time.time + 5f;
+            while (Time.time < end && !_gc.Level.Failed) yield return null;
+            Assert.IsTrue(_gc.Level.Failed, "falling into the ravine is a death (fade back to the checkpoint)");
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.IsTrue(_gc.Overlays.FailOpen);
+            _gc.Level.RetryFromCheckpoint(true);
+            _root.Input.Suspended = false;
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.AreEqual(CollapsingBridge.State.Intact, bridge.Current, "bridge restored on respawn");
+            Assert.IsTrue(bridge.GetComponent<BoxCollider>().enabled);
+        }
+
+        [UnityTest]
+        public IEnumerator WS002_RottenBridge_SprintAcross_BeatsTheCollapse()
+        {
+            yield return StartLevel("WS002");
+            EnsureRunning();
+            var bridge = _gc.Level.Bridges[0];
+            Motor.Teleport(new Vector3(-8f, 8.25f, 113f), 90f);
+            for (int i = 0; i < 6; i++) yield return null;
+            _bot.Sprint = true;
+            yield return MoveTo(5.5f, 8.2f, 113f, timeout: 6f);
+            _bot.Sprint = false;
+            Assert.IsFalse(_gc.Level.Failed, "a sprint gets across before the planks give way");
+            Assert.Greater(Motor.transform.position.x, 3.5f, "on terrace 4b");
+            Assert.AreNotEqual(CollapsingBridge.State.Intact, bridge.Current, "the bridge still gives way behind you");
+        }
+
+        [UnityTest]
+        public IEnumerator WS003_WaterfallSurge_WarnsThenSweepsAnyoneInTheZone()
+        {
+            yield return StartLevel("WS003");
+            EnsureRunning();
+            var surge = _gc.Level.Surges[0];
+            Motor.Teleport(new Vector3(-8.5f, 14.05f, 66f), 0f);      // standing in front of the waterfall
+            float end = Time.time + 15f;
+            bool sawWarning = false;
+            while (Time.time < end && !_gc.Level.Failed)
+            {
+                if (surge.Phase == WildSummit.Hazards.HazardPhase.Warning) sawWarning = true;
+                Assert.IsFalse(surge.Phase == WildSummit.Hazards.HazardPhase.Active && !sawWarning, "never active without a warning first");
+                yield return null;
+            }
+            Assert.IsTrue(sawWarning, "warning phase before the surge");
+            Assert.IsTrue(_gc.Level.Failed, "the surge sweeps anyone in its zone");
+            yield return new WaitForSecondsRealtime(1.2f);
+            _gc.Level.RetryFromCheckpoint(true);
+            _root.Input.Suspended = false;
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.AreEqual(WildSummit.Hazards.HazardPhase.Idle, surge.Phase, "surge cycle reset on respawn");
         }
 
         /// <summary>Owner request (D-63): panoramic camera pan at the lookout before the results screen.</summary>
