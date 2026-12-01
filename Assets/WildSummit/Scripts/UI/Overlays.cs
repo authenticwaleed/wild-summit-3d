@@ -417,7 +417,18 @@ namespace WildSummit.UI
         private GameObject _daily;
         private TextMeshProUGUI _dDate, _dLevel, _dTwist, _dDesc, _dStreak, _dStatus;
         private Button _dPlay;
-        public Action OnDailyOpen, OnDailyPlay, OnPrivacyPolicy;
+        public Action OnDailyOpen, OnDailyPlay, OnPrivacyPolicy, OnRate;
+        private RectTransform _content;
+        /// <summary>Bottom space kept free for the banner, in canvas units (for tests).</summary>
+        public float BottomReserve => _content != null ? _content.offsetMin.y : 0f;
+
+        /// <summary>The menu's bottom strip grows to the real banner height (never below the designed 110).</summary>
+        private void ApplyBottomReserve(float bannerPixels)
+        {
+            if (_content == null) return;
+            float units = UiKit.BannerInsetUnits(Canvas);
+            _content.offsetMin = new Vector2(_content.offsetMin.x, Mathf.Max(110f, units + 12f));
+        }
         private Button _privacyPolicy;
         public bool DailyOpen => _daily != null && _daily.activeSelf;
         public DailyCardData LastDaily { get; private set; }
@@ -441,6 +452,11 @@ namespace WildSummit.UI
             }
             var safe = UiKit.Stretch(UiKit.Rect(v.Canvas.transform, "SafeArea")); safe.gameObject.AddComponent<SafeAreaFitter>();
             var content = UiKit.Stretch(UiKit.Rect(safe, "Content"), 0, 0, 0, 110);   // bottom 110 px reserved (ad banner area, D-41)
+            v._content = content;
+            v.ApplyBottomReserve(UiKit.BannerInsetPixels);
+            System.Action<float> onInset = null;
+            onInset = px => { if (v._content == null) { UiKit.BannerInsetChanged -= onInset; return; } v.ApplyBottomReserve(px); };
+            UiKit.BannerInsetChanged += onInset;
 
             // Rowan (owner render) on the right
             if (th != null && th.rowanFull != null)
@@ -516,10 +532,11 @@ namespace WildSummit.UI
             UiKit.Layout(UiKit.Button(dc, "Back", L("ui.back"), () => v._daily.SetActive(false), new Vector2(500, 90), 36, null, ButtonStyle.Secondary, th?.glyphBack), 90);
             v._daily.SetActive(false);
 
-            card = UiKit.Modal(v.Canvas.transform, "Credits", new Vector2(1000, 620), out v._credits);
+            card = UiKit.Modal(v.Canvas.transform, "Credits", new Vector2(1000, 800), out v._credits);
             var cc = UiKit.Stretch(UiKit.Rect(card, "Col")); UiKit.VerticalLayout(cc, 16, 40);
             UiKit.Layout(UiKit.Title(cc, "Title", L("ui.menu.credits"), 52, UiPalette.Gold), 76);
             UiKit.Layout(UiKit.Text(cc, "Body", L("ui.credits.body"), 38, UiPalette.Cream), 300);
+            UiKit.Layout(UiKit.Button(cc, "Rate", L("ui.menu.rate"), () => v.OnRate?.Invoke(), new Vector2(500, 84), 34, null, ButtonStyle.Primary, th?.glyphStar), 84);
             v._privacyPolicy = UiKit.Button(cc, "PrivacyPolicy", L("ui.menu.privacy_policy"), () => v.OnPrivacyPolicy?.Invoke(), new Vector2(500, 84), 34, null, ButtonStyle.Secondary);
             UiKit.Layout(v._privacyPolicy, 84);
             v._privacyPolicy.gameObject.SetActive(false);

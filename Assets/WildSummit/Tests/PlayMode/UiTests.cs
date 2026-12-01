@@ -22,7 +22,7 @@ namespace WildSummit.Tests.PlayMode
         }
 
         [TearDown]
-        public void TearDown() => UiKit.Theme = _prevTheme;
+        public void TearDown() { UiKit.Theme = _prevTheme; UiKit.ApplyBannerInset(0f); }
 
         [UnityTest]
         public IEnumerator LevelPicker_BuiltWhileHidden_CreatesHeadersAndTiles()
@@ -92,6 +92,65 @@ namespace WildSummit.Tests.PlayMode
             view.CloseModals();
             Assert.IsFalse(view.DailyOpen, "Back closes the card");
             Object.Destroy(view.Canvas.gameObject);
+        }
+
+        /// <summary>ENG-6: our own rating link in Credits; the one-time ask comes only after three finished levels.</summary>
+        [UnityTest]
+        public IEnumerator Credits_HasRateButton_AskOnlyAfterThreeLevels_Once()
+        {
+            var view = MainMenuView.Build(k => k);
+            yield return null;
+            Assert.IsNotNull(view.Canvas.transform.Find("Credits/Card/Col/Rate"), "Rate button on the credits card");
+            Assert.IsFalse(WildSummit.Game.MainMenuController.ShouldAskForRating(2, false), "not before three levels");
+            Assert.IsTrue(WildSummit.Game.MainMenuController.ShouldAskForRating(3, false), "after three levels");
+            Assert.IsFalse(WildSummit.Game.MainMenuController.ShouldAskForRating(5, true), "only once");
+            StringAssert.Contains("details?id=", WildSummit.Game.MainMenuController.StoreUrl);
+            Object.Destroy(view.Canvas.gameObject);
+        }
+
+        /// <summary>
+        /// Owner report (D-72): the banner must never cover UI. With a simulated 160 px banner every modal card and every
+        /// main-menu button stays above the banner line; with the banner gone the cards return to the centre.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Banner_NeverCoversCardsOrMenuButtons()
+        {
+            var view = MainMenuView.Build(k => k);
+            var ov = Overlays.Build(k => k);
+            yield return null;
+            const float banner = 160f;
+            UiKit.ApplyBannerInset(banner);
+            view.Canvas.transform.Find("LevelSelect").gameObject.SetActive(true);
+            view.ShowDaily(new DailyCardData { Date = "d", Level = "l", Twist = "t", Description = "x", Streak = "s", PlayLabel = "Play", CanPlay = true });
+            ov.ShowResults("Time 1:00", "Falls 0", "Discovery found", true, true, "note");
+            ov.Settings.Open(new WildSummit.Core.Data.SettingsData());
+            yield return null;
+            var corners = new Vector3[4];
+            foreach (var card in new[] { view.Canvas.transform.Find("LevelSelect/Card"), view.Canvas.transform.Find("Daily/Card"), ov.Canvas.transform.Find("Results/Card"), ov.Settings != null ? FindCard(ov) : null })
+            {
+                if (card == null) continue;
+                ((RectTransform)card).GetWorldCorners(corners);
+                Assert.GreaterOrEqual(corners[0].y, banner - 1f, card.parent.name + " card bottom stays above the banner");
+                Assert.LessOrEqual(corners[1].y, Screen.height + 1f, card.parent.name + " card top stays on screen");
+            }
+            foreach (var name in new[] { "Continue", "New", "Daily", "Levels", "Settings", "Credits" })
+            {
+                var b = view.Canvas.transform.Find("SafeArea/Content/Buttons/" + name) as RectTransform;
+                if (b == null || !b.gameObject.activeInHierarchy) continue;
+                b.GetWorldCorners(corners);
+                Assert.GreaterOrEqual(corners[0].y, banner - 1f, name + " button above the banner");
+            }
+            Assert.GreaterOrEqual(view.BottomReserve, 110f, "menu keeps at least the designed strip");
+            UiKit.ApplyBannerInset(0f);
+            yield return null;
+            Assert.AreEqual(0f, ((RectTransform)ov.Canvas.transform.Find("Results/Card")).anchoredPosition.y, 0.01f, "no banner: cards centred again");
+            Object.Destroy(view.Canvas.gameObject); Object.Destroy(ov.Canvas.gameObject);
+        }
+
+        private static Transform FindCard(Overlays ov)
+        {
+            foreach (var t in ov.Canvas.GetComponentsInChildren<Transform>(true)) if (t.name == "Card" && t.parent.name == "Settings") return t;
+            return null;
         }
 
         [UnityTest]

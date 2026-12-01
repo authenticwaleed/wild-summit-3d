@@ -24,7 +24,10 @@ namespace WildSummit.Core.Definitions
         public int interstitialEveryLevels = 3;     // after every 3 eligible completed levels
         public float cooldownSeconds = 120f;        // between any two full-screen ads
         public int maxPerTenMinutes = 3;
-        public float afterLaunchGraceSeconds = 90f; // never right after the app starts
+        public float afterLaunchGraceSeconds = 30f; // never right after the app starts
+        [Header("Next level (owner request D-73)")]
+        public bool interstitialOnNextLevel = true; // a skippable full-screen ad on every Next level tap
+        public float nextLevelMinGapSeconds = 60f;  // but never two full-screen ads within a minute
         [Header("Privacy")]
         public string privacyPolicyUrl = "";   // public URL of the hosted policy (owner); empty = Settings hides the link
         [Header("Rewarded (guide §5)")]

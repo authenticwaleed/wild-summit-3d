@@ -827,6 +827,14 @@
     {
       "key": "ui.menu.privacy_policy",
       "value": "Privacy policy"
+    },
+    {
+      "key": "ui.menu.rate",
+      "value": "Rate Wild Summit"
+    },
+    {
+      "key": "ui.rate.prompt",
+      "value": "Enjoying Wild Summit 3D? A quick rating on Google Play helps us build the next chapters. Open the store page now?"
     }
   ]
 }

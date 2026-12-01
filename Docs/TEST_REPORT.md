@@ -226,6 +226,22 @@ Found and fixed while building: the third-ledge reach volume started 3 m past th
 
 **KI-007 trace:** see KNOWN_ISSUES (engine "Auto" rule matched debug-link and configuration types; no network calls).
 
+## Ads polish: banner layout, Next-level ad, rating (D-73, 2026-12-01)
+**Automated:** EditMode **76/76** (job d74ea037; new `NextLevel_EveryTap_ButNotAfterLaunch_AndAMinuteApart`). PlayMode full suite **58 passed, 2 skipped, 0 failed** (job ab62451b). New tests:
+
+| Test | Checks |
+|---|---|
+| `Banner_NeverCoversCardsOrMenuButtons` | With a simulated 160 px banner: Level select, Daily, Results and Settings card bottoms are above the banner and card tops are on screen; every main-menu button is above the banner; without a banner the cards are centred |
+| `Ads_NextLevel_ShowsInterstitialThenLoadsNextLevel_MinuteApart` | Next level → interstitial → next level loads; a second Next within a minute loads with no ad |
+| `Credits_HasRateButton_AskOnlyAfterThreeLevels_Once` | Rate button present; ask only after 3 finished levels, once; store URL format |
+
+Test fixes during the run: the Next-level test now unlocks WS004/WS005 first (real play unlocks them by finishing levels).
+
+**Emulator (owner screenshot follow-up):**
+- **Banner width:** the plugin's `GetDeviceSafeWidth` returned 914 dp (the full 2400 px) although Android's safe area is x=128, width 2272 px on this cutout screen, so the banner ran 128 px off the right edge. After switching to `Screen.safeArea`, the logged banner geometry is **2270×162 px**; the OPEN button is fully visible.
+- **Screens with the banner:** main menu, level map, Daily card, Settings and results all keep their buttons above the banner.
+- **Next level:** Google's test interstitial (countdown bar, then ✕) shows; after closing, "next level loaded=WS005"; 0 exceptions.
+
 ## Ads and release build (D-71/D-72, 2026-12-01)
 **Automated:** EditMode **75/75** (job 1807c90d; 5 new `AdsTests`: pacing, launch grace, 3 per 10 min, no interstitial after a rewarded ad, disabled config, `.env` parsing, repo holds only test ids). PlayMode full suite **55 passed, 2 skipped, 0 failed** (job 8b84f656), including `Ads_FailCard_RewardedRevive_FullHealth_AdAssisted_BannersOnlyOffGameplay` and `Ads_Daily_NoReviveOffer`. After the banner-refresh fix: the 4 ad-related tests re-run **4/4** (job e6180fb4).
 

@@ -70,6 +70,7 @@ namespace WildSummit.Game
             _bot = new ScriptedInputSource();
             _root.Input.Add(_bot);
             _root.Keyboard.MouseEnabled = false;
+            _root.Settings.ratePromptShown = true;   // keep the one-time rating ask out of robot runs and showcase shots
             yield return new WaitForSecondsRealtime(1f);
             if (s_mode == "traps") { yield return TrapDemo(); yield break; }
             if (s_mode == "ads") { yield return AdsSmoke(); yield break; }
@@ -283,8 +284,49 @@ namespace WildSummit.Game
             end = Time.realtimeSinceStartup + 30f;
             while (FindAnyObjectByType<MainMenuController>() == null && Time.realtimeSinceStartup < end) yield return null;
             yield return new WaitForSecondsRealtime(6f);
-            Debug.Log($"{Tag} ADSHOT menu2 bannerWanted={ads?.BannerWanted}");
+            Debug.Log($"{Tag} ADSHOT menu2 bannerWanted={ads?.BannerWanted} bannerPx={ads?.BannerHeightPixels:0}");
             yield return new WaitForSecondsRealtime(3f);
+            // every menu screen that shows the banner, for a no-overlap check (owner report D-72)
+            var menu = FindAnyObjectByType<MainMenuController>();
+            if (menu != null)
+            {
+                menu.ShowLevelSelect(); yield return new WaitForSecondsRealtime(1.5f); Debug.Log($"{Tag} ADSHOT levels"); yield return new WaitForSecondsRealtime(2.5f);
+                menu.CloseAll(); menu.OpenDaily(); yield return new WaitForSecondsRealtime(1.5f); Debug.Log($"{Tag} ADSHOT daily"); yield return new WaitForSecondsRealtime(2.5f);
+                menu.CloseAll(); menu.ShowSettings(); yield return new WaitForSecondsRealtime(1.5f); Debug.Log($"{Tag} ADSHOT settings"); yield return new WaitForSecondsRealtime(2.5f);
+                menu.CloseAll();
+            }
+            // results card with the banner (shown directly; development builds only)
+            _root.StartLevel("WS004", LevelEntryMode.Replay);
+            end = Time.realtimeSinceStartup + 30f;
+            GameplayController gc = null;
+            while ((gc == null || gc.Level == null) && Time.realtimeSinceStartup < end) { gc = FindAnyObjectByType<GameplayController>(); yield return null; }
+            yield return new WaitForSecondsRealtime(3f);
+            if (gc != null)
+            {
+                gc.ShowResults("Time: 0:55", "Falls: 0", "Discovery found", true, null, "You've finished every level in this version.",
+                               new WildSummit.Core.LevelStars { Finished = true, NoSetbacks = true, Discovery = true }, false);
+                yield return new WaitForSecondsRealtime(3f);
+                Debug.Log($"{Tag} ADSHOT results bannerWanted={ads?.BannerWanted} bannerPx={ads?.BannerHeightPixels:0}");
+                yield return new WaitForSecondsRealtime(2.5f);
+                gc.Overlays.HideResults();
+                // owner request D-73: Next level -> skippable interstitial -> next level loads
+                _root.Progression.Unlock("WS005");
+                ads?.ResetPacing(600f);
+                gc.ShowResults("Time: 0:55", "Falls: 0", "Discovery found", true, "WS005", null,
+                               new WildSummit.Core.LevelStars { Finished = true, NoSetbacks = true, Discovery = true }, false);
+                yield return new WaitForSecondsRealtime(2f);
+                Debug.Log($"{Tag} ADS tapping Next level (interstitialReady={ads != null && ads.InterstitialReady})");
+                gc.Overlays.OnNext?.Invoke();
+                end = Time.realtimeSinceStartup + 60f;
+                GameplayController next = null;
+                while (Time.realtimeSinceStartup < end) { next = FindAnyObjectByType<GameplayController>(); if (next != null && next.Level != null && next.Level.LevelId == "WS005") break; yield return null; }
+                Debug.Log($"{Tag} ADS next level loaded={(next != null && next.Level != null ? next.Level.LevelId : "none")}");
+                yield return new WaitForSecondsRealtime(2f);
+            }
+            _root.ReturnToMenu();
+            end = Time.realtimeSinceStartup + 30f;
+            while (FindAnyObjectByType<MainMenuController>() == null && Time.realtimeSinceStartup < end) yield return null;
+            yield return new WaitForSecondsRealtime(4f);
             bool closed = false;
             Debug.Log($"{Tag} ADS interstitialReady={ads != null && ads.InterstitialReady}");
             ads?.DebugShowInterstitial(() => closed = true);

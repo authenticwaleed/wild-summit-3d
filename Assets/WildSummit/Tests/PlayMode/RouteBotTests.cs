@@ -1220,6 +1220,43 @@ namespace WildSummit.Tests.PlayMode
             Assert.AreEqual(1, ((WildSummit.Game.Ads.MockAdProvider)_root.Ads.Provider).RewardedShown);
         }
 
+        /// <summary>Owner request (D-73): tapping Next level shows a skippable interstitial, then the next level loads; a minute apart.</summary>
+        [UnityTest]
+        public IEnumerator Ads_NextLevel_ShowsInterstitialThenLoadsNextLevel_MinuteApart()
+        {
+            yield return StartLevel("WS004");
+            EnsureRunning();
+            var mock = (WildSummit.Game.Ads.MockAdProvider)_root.Ads.Provider;
+            _root.Ads.ResetPacing(600f);
+            _root.Progression.Unlock("WS004"); _root.Progression.Unlock("WS005");   // real play unlocks them by finishing levels; the test jumps straight to results
+            int before = mock.InterstitialsShown;
+            _gc.ShowResults("t", "f", "d", false, "WS005", null, new LevelStars { Finished = true }, false);
+            Assert.IsTrue(_root.Ads.BannerWanted, "results show the banner");
+            _gc.Overlays.OnNext?.Invoke();
+            Assert.AreEqual(before + 1, mock.InterstitialsShown, "interstitial on Next level");
+            Assert.IsFalse(_root.Ads.BannerWanted, "banner hidden for the next level");
+            float end = Time.realtimeSinceStartup + 30f;
+            while (Time.realtimeSinceStartup < end)
+            {
+                _gc = UnityEngine.Object.FindAnyObjectByType<GameplayController>();
+                if (_gc != null && _gc.Level != null && _gc.Level.LevelId == "WS005") break;
+                yield return null;
+            }
+            Assert.AreEqual("WS005", _gc.Level.LevelId, "next level loads after the ad");
+            yield return new WaitForSeconds(0.3f);
+            _gc.ShowResults("t", "f", "d", false, "WS004", null, new LevelStars { Finished = true }, false);
+            _gc.Overlays.OnNext?.Invoke();
+            Assert.AreEqual(before + 1, mock.InterstitialsShown, "no second ad within a minute");
+            end = Time.realtimeSinceStartup + 30f;
+            while (Time.realtimeSinceStartup < end)
+            {
+                _gc = UnityEngine.Object.FindAnyObjectByType<GameplayController>();
+                if (_gc != null && _gc.Level != null && _gc.Level.LevelId == "WS004") break;
+                yield return null;
+            }
+            Assert.AreEqual("WS004", _gc.Level.LevelId, "the level still loads without an ad");
+        }
+
         [UnityTest]
         public IEnumerator Ads_Daily_NoReviveOffer()
         {

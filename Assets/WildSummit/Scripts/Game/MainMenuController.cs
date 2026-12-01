@@ -30,6 +30,8 @@ namespace WildSummit.Game
             string policyUrl = _root.Ads != null && _root.Ads.Config != null ? _root.Ads.Config.privacyPolicyUrl : null;
             _view.SetPrivacyPolicyAvailable(!string.IsNullOrEmpty(policyUrl));
             _view.OnPrivacyPolicy = () => { if (!string.IsNullOrEmpty(policyUrl)) Application.OpenURL(policyUrl); };
+            _view.OnRate = OpenStorePage;
+            MaybeAskForRating();
 
             _view.SetContinueVisible(_root.HasProgress);
             _view.SetMuted(_root.Muted);
@@ -55,6 +57,21 @@ namespace WildSummit.Game
         }
 
         private DailyPick _daily;
+
+        /// <summary>ENG-6: our own rating link (no third-party review package, owner rule). Opens the game's Play Store page.</summary>
+        public static string StoreUrl => "https://play.google.com/store/apps/details?id=" + Application.identifier;
+        private static void OpenStorePage() => Application.OpenURL(StoreUrl);
+
+        /// <summary>Ask once, at a good moment: after three finished levels, never during play, never with a reward attached.</summary>
+        public static bool ShouldAskForRating(int completedLevels, bool alreadyShown) => !alreadyShown && completedLevels >= 3;
+
+        private void MaybeAskForRating()
+        {
+            if (!ShouldAskForRating(_root.Progression.CompletedCount, _root.Settings.ratePromptShown)) return;
+            _root.Settings.ratePromptShown = true;
+            _root.ApplySettings();
+            _ov.Confirm(_root.L("ui.rate.prompt"), OpenStorePage);
+        }
 
         /// <summary>Settings rows for ad privacy choices (UMP) and the privacy policy link (D-71).</summary>
         public static void WireAdSettings(SettingsView settings, GameRoot root)

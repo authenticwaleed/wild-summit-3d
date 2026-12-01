@@ -29,6 +29,17 @@ namespace WildSummit.Core.Ads
 
         public void InterstitialShown(float now) { EligibleSinceLast = 0; _lastFullScreen = now; _shown.Add(now); }
 
+        /// <summary>
+        /// Owner request (D-73): a skippable interstitial on every Next level tap, with guardrails: not right after launch,
+        /// at least <c>nextLevelMinGapSeconds</c> since the last full-screen ad (including a rewarded one).
+        /// </summary>
+        public bool NextLevelDue(float now)
+        {
+            if (_c == null || !_c.adsEnabled || !_c.interstitialOnNextLevel) return false;
+            if (now - _launch < _c.afterLaunchGraceSeconds) return false;
+            return now - _lastFullScreen >= _c.nextLevelMinGapSeconds;
+        }
+
         /// <summary>A rewarded ad also starts the cooldown: no interstitial right after it.</summary>
         public void RewardedShown(float now) => _lastFullScreen = now;
     }

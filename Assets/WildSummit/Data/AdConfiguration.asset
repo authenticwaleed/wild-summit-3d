@@ -20,6 +20,8 @@ MonoBehaviour:
   interstitialEveryLevels: 3
   cooldownSeconds: 120
   maxPerTenMinutes: 3
-  afterLaunchGraceSeconds: 90
+  afterLaunchGraceSeconds: 30
+  interstitialOnNextLevel: 1
+  nextLevelMinGapSeconds: 60
   privacyPolicyUrl: 
   rewardedRevive: 1

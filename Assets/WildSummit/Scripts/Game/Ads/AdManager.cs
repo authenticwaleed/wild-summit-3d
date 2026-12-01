@@ -37,6 +37,7 @@ namespace WildSummit.Game.Ads
             if (!_cfg.adsEnabled) return;
             if (_cfg.UsesTestIds && !Application.isEditor) Debug.Log("[WS-ADS] using Google TEST ad ids (no real ad keys in this build)");
             _p = ProviderFactory();
+            _p.BannerChanged += PushBannerInset;
             _p.Initialize(ok =>
             {
                 _ready = ok;
@@ -52,6 +53,7 @@ namespace WildSummit.Game.Ads
             if (!_ready) return;
             if (visible && !_p.HasBanner && _retryBanner >= RetryDelays.Length) { _retryBanner = 0; LoadBanner(); }   // on-demand reload after retries ran out
             _p.SetBannerVisible(visible);
+            PushBannerInset();
         }
 
         /// <summary>Development builds only: shows an interstitial now, ignoring the pacing rules (ad smoke test).</summary>
@@ -76,6 +78,17 @@ namespace WildSummit.Game.Ads
             _p.ShowInterstitial(() => { LoadInterstitial(); _p.SetBannerVisible(_bannerWanted); then?.Invoke(); });
         }
 
+        /// <summary>Owner request (D-73): skippable interstitial when the player taps Next level, then the next level loads.</summary>
+        public void TryShowNextLevelInterstitial(Action then)
+        {
+            float now = Time.realtimeSinceStartup;
+            if (!_ready || !_freq.NextLevelDue(now) || !_p.InterstitialReady) { then?.Invoke(); return; }   // never blocks the player
+            _freq.InterstitialShown(now);
+            _p.SetBannerVisible(false);
+            PushBannerInset();
+            _p.ShowInterstitial(() => { LoadInterstitial(); then?.Invoke(); });   // the next level starts right after the ad closes
+        }
+
         /// <summary>Only after an explicit player choice; <paramref name="done"/> gets true once the SDK granted the reward.</summary>
         public void ShowRewarded(Action<bool> done)
         {
@@ -86,6 +99,15 @@ namespace WildSummit.Game.Ads
         }
 
         public void ShowPrivacyOptions() => _p?.ShowPrivacyOptions(null);
+
+        /// <summary>Tests and dev tools: restart the pacing clock as if the app had been running this long.</summary>
+        public void ResetPacing(float secondsSinceLaunch) => _freq = new AdFrequency(_cfg, Time.realtimeSinceStartup - secondsSinceLaunch);
+
+        /// <summary>Visible banner height in screen pixels (0 when hidden or not loaded).</summary>
+        public float BannerHeightPixels => _ready && _bannerWanted && _p != null ? _p.BannerHeightPixels : 0f;
+
+        /// <summary>Tells every screen how much room the banner takes so no button or card sits under the ad.</summary>
+        private void PushBannerInset() => WildSummit.UI.UiKit.ApplyBannerInset(BannerHeightPixels);
 
         // ------------------------------------------------------------------ loading with bounded retries
         private void LoadBanner() => _p.LoadBanner(_cfg.bannerId, ok =>

@@ -54,6 +54,22 @@ namespace WildSummit.Tests.EditMode
         }
 
         [Test]
+        public void NextLevel_EveryTap_ButNotAfterLaunch_AndAMinuteApart()
+        {
+            var c = Cfg(); c.interstitialOnNextLevel = true; c.nextLevelMinGapSeconds = 60f; c.afterLaunchGraceSeconds = 30f;
+            var f = new AdFrequency(c, 0f);
+            Assert.IsFalse(f.NextLevelDue(10f), "not right after launch");
+            Assert.IsTrue(f.NextLevelDue(40f), "first Next level tap after launch grace (no level count needed)");
+            f.InterstitialShown(40f);
+            Assert.IsFalse(f.NextLevelDue(80f), "never two full-screen ads within a minute");
+            Assert.IsTrue(f.NextLevelDue(101f), "next tap a minute later");
+            f.RewardedShown(200f);
+            Assert.IsFalse(f.NextLevelDue(230f), "not right after a rewarded ad");
+            c.interstitialOnNextLevel = false;
+            Assert.IsFalse(f.NextLevelDue(5000f), "switchable off");
+        }
+
+        [Test]
         public void Disabled_ShowsNothing()
         {
             var c = Cfg(); c.adsEnabled = false;

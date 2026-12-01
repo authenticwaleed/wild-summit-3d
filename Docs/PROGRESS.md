@@ -21,6 +21,12 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## Ads polish (2026-12-01, owner requests, D-73)
+- **Next level ad:** tapping Next level shows Google's skippable interstitial (countdown, then ✕), then the next level loads. At most one full-screen ad per minute; none in the first 30 s; never blocks.
+- **Banner never covers UI:** sized to Android's safe area (the plugin's own "safe width" returned the full width on a cutout phone, so the banner ran 128 px off the right edge). Every modal card and the main-menu strip move above the real banner height.
+- **Rate Wild Summit** button in Credits + one ask after the 3rd finished level (no reward, no third-party package).
+- **Verified:** EditMode 76/76; new UI test `Banner_NeverCoversCardsOrMenuButtons`; `Ads_NextLevel_…` PlayMode test. Emulator: banner on menu, level map, Daily card, Settings and results all clear of buttons; Next level → interstitial (Google test ad) → Level 5 loaded; 0 exceptions.
+
 ## Release build + ads (2026-12-01, owner: "upload this game on playstore today")
 - **Done:**
   - Google Mobile Ads 11.7.0 + UMP consent (D-72), placements and pacing per the monetization guide, optional rewarded revive.

@@ -109,7 +109,13 @@ namespace WildSummit.Game
             _ov.OnQuit = () => _ov.Confirm(_root.L("ui.confirm.quit_level"), QuitToMenu);
             _ov.OnFailRetry = () => { _level?.RetryFromCheckpoint(true); _root.Input.Suspended = false; _root.State.Set(GameState.Playing); };
             _ov.OnFailQuit = QuitToMenu;
-            _ov.OnNext = () => { _ov.HideResults(); LeaveResults(() => { if (_nextLevel != null) _root.PlayFromSelect(_nextLevel); }); };
+            _ov.OnNext = () =>
+            {
+                _ov.HideResults();
+                _root.Ads?.SetBannerVisible(false);
+                void Go() { if (_nextLevel != null) _root.PlayFromSelect(_nextLevel); }
+                if (_root.Ads != null) _root.Ads.TryShowNextLevelInterstitial(Go); else Go();   // D-73: skippable ad before the next level
+            };
             _ov.OnResultsMenu = () => { _ov.HideResults(); LeaveResults(QuitToMenu); };
             _ov.OnFailRevive = () => _root.Ads?.ShowRewarded(earned =>
             {
