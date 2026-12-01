@@ -41,6 +41,7 @@ namespace WildSummit.EditorTools.Levels
         public float altTopFromZ;      // sand ground: local z beyond which the top turns to grass (0 = none)
         public float flow;             // water: flow speed m/s along +x (yaw 0) or +z (yaw 90); 0 = still shimmer
         public string trap;            // block: "collapse" = rotten bridge death trap (D-64)
+        public float damage;           // rockfall: damage per hit (0 = component default, 35)
         public string link;            // surge: id of the waterfall element it drives (D-64)
     }
     [Serializable] public sealed class LevelLayout
@@ -120,7 +121,7 @@ namespace WildSummit.EditorTools.Levels
                 var go = Build(e, root, surfaces, db);
                 count++;
                 if (e.type == "block") { blocks.Add((e, V(e.pos), V(e.size, Vector3.one))); blockObjects.Add(go); }
-                else if (e.type != "prompt" && e.type != "reset" && e.type != "reach" && e.type != "waypoint" && e.type != "water" && e.type != "waterfall" && e.type != "surge")
+                else if (e.type != "prompt" && e.type != "reset" && e.type != "reach" && e.type != "waypoint" && e.type != "water" && e.type != "waterfall" && e.type != "surge" && e.type != "rockfall")
                     avoid.Add(new LevelDresser.Avoid { Pos = V(e.pos), Radius = e.type == "exit" ? 2.6f : e.type == "checkpoint" ? 1.8f : 1.5f });
             }
             // art pass (visual only; colliders/triggers above are untouched)
@@ -281,13 +282,47 @@ namespace WildSummit.EditorTools.Levels
                     // sheet of water sweeping across the path while active
                     var sweepGo = new GameObject("Sweep");
                     sweepGo.transform.SetParent(go.transform, false);
-                    Vector3 sp = new Vector3(pos.x, pos.y - size.y * 0.5f + 0.35f, pos.z);
+                    Vector3 sp = new Vector3(pos.x, pos.y - size.y * 0.5f + 0.6f, pos.z);   // knee-high so it reads on screen
                     LevelDresser.Quad(sweepGo.transform, "Sheet", sp, new Vector2(size.x, size.z), "WaterShallow");
                     var sheet = sweepGo.transform.Find("Sheet");
                     sheet.GetComponent<MeshRenderer>().sharedMaterial = WildSummit.EditorTools.Art.ProceduralKit.WaterFallMaterial();
                     GameObjectUtility.SetStaticEditorFlags(sheet.gameObject, 0);
                     var swf = sheet.gameObject.AddComponent<WildSummit.Core.Art.WaterFlow>(); swf.velocity = new Vector2(4f, 0f); swf.tileMeters = 2f;
                     s.sweep = sweepGo;
+                    return go;
+                }
+                case "rockfall":
+                {
+                    // rockfall stretch (D-60/D-66): landing-zone trigger + ground shadow, falling rocks, pebble trickle, impact dust
+                    var go = Trigger(e.id, root, pos, size);
+                    var r = go.AddComponent<RockfallHazard>();
+                    int seed = LevelDresser.StableSeed(e.id);
+                    r.seed = (ulong)(uint)seed;
+                    if (e.damage > 0f) r.damage = e.damage;
+                    float floorY = pos.y - size.y * 0.5f;
+                    LevelDresser.Quad(go.transform, "Shadow", new Vector3(pos.x, floorY + 0.08f, pos.z), new Vector2(size.x, size.z), "WaterShallow");
+                    var sh = go.transform.Find("Shadow");
+                    var shr = sh.GetComponent<MeshRenderer>();
+                    shr.sharedMaterial = WildSummit.EditorTools.Art.ProceduralKit.RockShadowMaterial();
+                    shr.shadowCastingMode = ShadowCastingMode.Off; shr.receiveShadows = false; shr.enabled = false;
+                    GameObjectUtility.SetStaticEditorFlags(sh.gameObject, 0);
+                    r.shadow = shr;
+                    var rocksRoot = new GameObject("Rocks").transform;
+                    rocksRoot.SetParent(go.transform, false);
+                    var rng = new System.Random(seed);
+                    string[] kinds = { "Boulder_A", "Rock_A", "Rock_C", "Rock_B" };
+                    var rockList = new List<Transform>();
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float fx = (float)(rng.NextDouble() - 0.5) * size.x * 0.6f;
+                        float fz = ((i + 0.5f) / 4f - 0.5f) * size.z * 0.85f + (float)(rng.NextDouble() - 0.5) * 0.6f;
+                        var rock = LevelDresser.Spawn(kinds[i], rocksRoot, new Vector3(pos.x + fx, floorY, pos.z + fz),
+                            Quaternion.Euler(0f, rng.Next(360), 0f), Vector3.one * (1.3f + 0.4f * (float)rng.NextDouble()), false, true, false);
+                        if (rock != null) { rock.SetActive(false); rockList.Add(rock.transform); }
+                    }
+                    r.rocks = rockList.ToArray();
+                    r.pebbles = RockfallParticles(go.transform, "Pebbles", new Vector3(pos.x, floorY + 9f, pos.z), new Vector3(size.x * 0.8f, size.z * 0.9f, 0.2f), false);
+                    r.dust = RockfallParticles(go.transform, "Dust", new Vector3(pos.x, floorY + 0.3f, pos.z), new Vector3(size.x * 0.8f, size.z * 0.8f, 0.2f), true);
                     return go;
                 }
                 case "waypoint":
@@ -358,6 +393,61 @@ namespace WildSummit.EditorTools.Levels
             fr.ring = ring != null ? ring.transform : null;
             fr.pointer = ptr != null ? ptr.transform : null;
             go.SetActive(false);
+        }
+
+        /// <summary>
+        /// Rockfall particles (D-60): pebble trickle (looping, falls under gravity) or an impact dust burst.
+        /// The system is rotated so its local +Z points up; <paramref name="box"/> is (world x, world z, thickness).
+        /// </summary>
+        private static ParticleSystem RockfallParticles(Transform parent, string name, Vector3 worldPos, Vector3 box, bool dust)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.SetPositionAndRotation(worldPos, Quaternion.Euler(-90f, 0f, 0f));
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var em = ps.emission;
+            var shape = ps.shape;
+            shape.enabled = true; shape.shapeType = ParticleSystemShapeType.Box; shape.scale = box;
+            if (dust)
+            {
+                main.loop = false; main.duration = 0.6f;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.9f, 1.6f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(0.5f, 1.8f);
+                main.startSize = new ParticleSystem.MinMaxCurve(1.0f, 2.2f);
+                main.startColor = new Color(0.66f, 0.58f, 0.47f, 0.8f);
+                main.gravityModifier = -0.04f;
+                main.maxParticles = 40;
+                em.rateOverTime = 0f;
+                em.SetBursts(new[] { new ParticleSystem.Burst(0f, 22) });
+                shape.randomDirectionAmount = 0.5f;
+                var col = ps.colorOverLifetime; col.enabled = true;
+                var g = new Gradient();
+                g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                          new[] { new GradientAlphaKey(0.9f, 0f), new GradientAlphaKey(0f, 1f) });
+                col.color = g;
+                var sol = ps.sizeOverLifetime; sol.enabled = true;
+                sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0.6f, 1f, 1.5f));
+            }
+            else
+            {
+                main.loop = true; main.duration = 1f;
+                main.startLifetime = 1.4f;                       // 9 m fall under gravity reaches the path
+                main.startSpeed = 0f;
+                main.startSize = new ParticleSystem.MinMaxCurve(0.1f, 0.24f);
+                main.startColor = new Color(0.3f, 0.27f, 0.23f, 1f);
+                main.gravityModifier = 1f;
+                main.maxParticles = 90;
+                em.rateOverTime = 34f;
+            }
+            var pr = go.GetComponent<ParticleSystemRenderer>();
+            pr.sharedMaterial = WildSummit.EditorTools.Art.ProceduralKit.DustMaterial();
+            pr.renderMode = ParticleSystemRenderMode.Billboard;
+            pr.shadowCastingMode = ShadowCastingMode.Off; pr.receiveShadows = false;
+            return ps;
         }
 
         private static void BuildRoute(LevelLayout layout, Transform root)

@@ -21,6 +21,14 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## M1 step 19 — Level 4 River Bend (2026-12-01)
+- **Done (D-66, owner go-ahead; rockfall hits 35 health):** moss shelf → rocky descent → food → cliff path with a 3-zone rockfall stretch and 2 alcoves → beach (CP1) → 7 stepping stones + gravel bar across the river bend (two sprint jumps; falling in = swept away) → supply-crate islet (optional) → river landing (CP2) → exit. No route guide line (D-65).
+- **New systems:** `RockfallHazard` (seeded cycle, shadow, pebble trickle, falling rocks, dust, crash sound, 35 damage once per cycle, named fatal cause); generator `rockfall` element; soft-spot texture, shadow and dust materials; `sfx_trap_rockfall`.
+- **Fixed (KI-027):** leaving a level during its outro pan (found by the Android autoplay going WS003 → WS004) destroyed the pan camera and left the cutscene state stuck, so the next level started with input suspended. The pan camera now lives in the rig's scene, cleanup always runs, and stale results never show. Regression test added.
+- **Also:** WS003 surge visuals toned down (the widened curtain filled the screen on device); trap demo mode now includes the rockfall.
+- **Verified:** EditMode 59/59; PlayMode full suite 46/46 on the final code (+2 explicit captures, job 262f47f6); validator 0; emulator autoplay L1→L4 PASS (1:06 / 1:26 / 1:07 / 0:55), 0 exceptions; trap demo PASS.
+- **Next:** owner phone test of Level 4 and the traps, then Level 5 Broken Crossing.
+
 ## M1 step 18 — death traps in Levels 2 and 3 (2026-12-01)
 - **Done (D-64, owner request):** WS002 rotten bridge over an 8 m ravine (2 s creak warning, sprint or take the safe climb); WS003 surging waterfall (rumble + widening warning, wait for the calm). Fail = fade to CP1; traps reset on respawn; new creak/rumble sounds.
 - **Recorded (D-65):** no route guide line from Level 4 (harder).

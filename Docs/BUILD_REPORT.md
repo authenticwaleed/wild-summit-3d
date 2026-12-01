@@ -2,6 +2,9 @@
 
 Status: IN PROGRESS · Last updated 2026-11-30 (M1)
 
+## Level 4 build (2026-12-01)
+Debug APK: Succeeded, 0 errors / 0 warnings (78.4 MB). Build scenes now include `WS004_RiverBend`. Emulator autoplay L1→L4 PASS; trap demo PASS.
+
 ## Death traps build (2026-12-01)
 Debug APK: Succeeded, 0 errors / 0 warnings. File 99.2 MB, but the zip holds only 64.0 MB of entries (556 files): about 35 MB is unused space left by incremental Gradle packaging. That explains why the debug APK alternates between about 78 and 99 MB across builds; release builds are clean AABs (to confirm at the release check). Autoplay PASS on the emulator.
 

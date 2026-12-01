@@ -226,6 +226,19 @@ Found and fixed while building: the third-ledge reach volume started 3 m past th
 
 **KI-007 trace:** see KNOWN_ISSUES (engine "Auto" rule matched debug-link and configuration types; no network calls).
 
+## Level 4 River Bend (D-66, 2026-12-01)
+**Automated (MCP runner):** EditMode **59/59** (job 68288391). PlayMode full suite **45 passed, 2 skipped** (job 7440e193; the skips are the explicit QA captures), then the new regression test plus the intro/outro tests after the KI-027 fix: **3/3** (jobs 2edbc9c1, 267b5166); final full suite on the committed code: **46 passed, 2 skipped, 0 failed** (job 262f47f6). Content validator: 0 issues.
+
+| Test | Checks |
+|---|---|
+| `WS004_RiverBend_RockfallInCover_StonesAndCrate_Completes` | No route line (D-65); 3 rockfall stretches; safe descent; alcove-to-alcove in calm windows with no hit; CP1; 7 stones + sprint jumps; crate token; objective; CP2; finish at 100 health |
+| `WS004_FallInRiver_SweptAway_RetryAtCP1_StonesComplete` | Walking into the river fails with `fail.river`; fail screen; retry respawns at CP1; stones route completes |
+| `WS004_Rockfall_WarnsWithShadowAndPebbles_Hits35_AlcoveIsCover` | Warning ≥ 2 s with shadow (alpha > 0.3), pebbles and falling rocks; one hit = −35 health and no fail; in the alcove both stretches drop again with no damage |
+| `WS004_Rockfall_FatalHit_FailsWithRockfallCause_RespawnResetsRocks` | At 30 health a hit fails with `fail.rockfall`; retry resets the cycle and clears the rocks |
+| `WS003_LeaveDuringOutro_NextLevelStartsCleanAndPlayable` | Regression KI-027: leaving WS003 mid-outro leaves no cutscene state; input live; no stale results; Rowan moves in WS004 |
+
+Found while testing: the first Android run failed with "WS004 intro never ended" plus a NullReferenceException in `PlayerCameraRig.PlayIntro` (KI-027, fixed above). After the fix: **emulator autoplay L1→L4 PASS**, 0 exceptions, 0 Unity errors: WS001 1:06, WS002 1:26, WS003 1:07, WS004 0:55 (rockfall crossed in cover, crate found). Trap demo (`--es ws_autoplay traps`) PASS: bridge collapse, sprint across, surge sweep, crossing in the calm, rock hit −35, safe in the alcove. Video: `Builds/Videos/trap_demo.mp4` (local, not committed).
+
 ## Death traps (D-64, 2026-12-01)
 **Automated (MCP runner):** EditMode **59/59** (job 7df48a40). PlayMode **41 passed, 2 skipped** (job 6bc8c489; the skips are the explicit QA captures). Content validator: 0 issues.
 

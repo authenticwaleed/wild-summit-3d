@@ -11,7 +11,7 @@ using WildSummit.Player;
 namespace WildSummit.Game
 {
     /// <summary>
-    /// DEVELOPMENT BUILDS ONLY (excluded from release by the #if): plays New Expedition → WS001 → WS002 → WS003 by input,
+    /// DEVELOPMENT BUILDS ONLY (excluded from release by the #if): plays New Expedition → WS001 → WS002 → WS003 → WS004 by input,
     /// mirroring the PlayMode route bots, so an emulator can verify the real Android build end to end (D-47).
     /// Trigger on Android: adb shell am start -n com.yourstudio.wildsummit/com.unity3d.player.UnityPlayerGameActivity --es ws_autoplay 1
     /// Trigger in the editor: command-line argument -wsAutoplay. Uses a separate save folder. Logs "[WS-AUTOPLAY] …".
@@ -24,6 +24,7 @@ namespace WildSummit.Game
         private ScriptedInputSource _bot;
         private bool _failed;
         private readonly List<string> _summary = new List<string>();
+        private static string s_mode = "";   // "traps" = owner preview of the death traps (D-64)
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Bootstrap()
@@ -45,10 +46,14 @@ namespace WildSummit.Game
                 using (var up = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
                 using (var act = up.GetStatic<AndroidJavaObject>("currentActivity"))
                 using (var intent = act.Call<AndroidJavaObject>("getIntent"))
-                    return !string.IsNullOrEmpty(intent.Call<string>("getStringExtra", "ws_autoplay"));
+                {
+                    s_mode = intent.Call<string>("getStringExtra", "ws_autoplay") ?? "";
+                    return s_mode.Length > 0;
+                }
             }
             catch (Exception e) { Debug.LogWarning($"{Tag} intent check failed: {e.Message}"); return false; }
 #else
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-wsTrapDemo") >= 0) { s_mode = "traps"; return true; }
             return Array.IndexOf(Environment.GetCommandLineArgs(), "-wsAutoplay") >= 0;
 #endif
         }
@@ -66,6 +71,7 @@ namespace WildSummit.Game
             _root.Input.Add(_bot);
             _root.Keyboard.MouseEnabled = false;
             yield return new WaitForSecondsRealtime(1f);
+            if (s_mode == "traps") { yield return TrapDemo(); yield break; }
             Debug.Log($"{Tag} main menu reached after {Time.realtimeSinceStartup - t0:0.0}s; starting New Expedition");
             _root.NewExpedition();
 
@@ -74,6 +80,8 @@ namespace WildSummit.Game
             if (!_failed) yield return Level("WS002", RouteWS002());
             if (!_failed) yield return Next("WS003");
             if (!_failed) yield return Level("WS003", RouteWS003());
+            if (!_failed) yield return Next("WS004");
+            if (!_failed) yield return Level("WS004", RouteWS004());
             Debug.Log(_failed ? $"{Tag} RESULT FAIL" : $"{Tag} RESULT PASS | {string.Join(" | ", _summary)}");
         }
 
@@ -224,6 +232,194 @@ namespace WildSummit.Game
             yield return MoveTo(0f, 25.2f, 146.6f);
         }
 
+        // ------------------------------------------------------------------ trap demo: adb ... --es ws_autoplay traps
+        /// <summary>Owner preview (D-64): each death trap the wrong way (fail screen, retry), then the right way.</summary>
+        private IEnumerator TrapDemo()
+        {
+            Debug.Log($"{Tag} TRAP DEMO start");
+            yield return DemoLoad("WS002");
+            if (_failed) yield break;
+            var bridge = _gc.Level.Bridges[0];
+            // 1) walk onto the rotten bridge and stop: it creaks and shakes for 2 s, then gives way
+            Motor.Teleport(new Vector3(-9.5f, 8.25f, 113f), 90f);
+            yield return new WaitForSecondsRealtime(3f);
+            _bot.Move = Vector2.up;
+            float end = Time.time + 6f;
+            while (Time.time < end && bridge.Current == WildSummit.Game.Level.CollapsingBridge.State.Intact) yield return null;
+            yield return new WaitForSeconds(0.6f);
+            _bot.Move = Vector2.zero;
+            Debug.Log($"{Tag} demo: stopped on the bridge ({bridge.Current})");
+            end = Time.time + 8f;
+            while (Time.time < end && !_gc.Level.Failed) yield return null;
+            yield return Expect(() => _gc.Level.Failed, "demo: bridge collapsed, fell into the ravine");
+            yield return new WaitForSecondsRealtime(4f);                     // fail screen with the cause
+            yield return DemoRetry();
+            // 2) sprint across: you make it, the planks still fall behind you
+            Motor.Teleport(new Vector3(-9.5f, 8.25f, 113f), 90f);
+            yield return new WaitForSecondsRealtime(2.5f);
+            _bot.Sprint = true;
+            yield return MoveTo(5.5f, 8.2f, 113f, 0.45f, 8f);
+            _bot.Sprint = false;
+            yield return Expect(() => !_gc.Level.Failed, "demo: sprinted across before the collapse");
+            yield return Face(new Vector3(-1f, 6.5f, 113f));                   // look back at the gap
+            _bot.Look = Vector2.zero;
+            yield return new WaitForSecondsRealtime(3.5f);
+
+            yield return DemoLoad("WS003");
+            if (_failed) yield break;
+            var surge = _gc.Level.Surges[0];
+            // 3) step in front of the waterfall and stay: rumble + warning, then the surge sweeps Rowan away
+            Motor.Teleport(new Vector3(-8.5f, 14.05f, 60.5f), 0f);
+            yield return new WaitForSecondsRealtime(2f);
+            end = Time.time + 20f;
+            while (Time.time < end && surge.Phase != WildSummit.Hazards.HazardPhase.Idle) yield return null;
+            yield return MoveTo(-8.5f, 14f, 65.5f);
+            yield return Face(new Vector3(-12f, 15.5f, 69f));
+            _bot.Look = Vector2.zero;
+            end = Time.time + 15f;
+            while (Time.time < end && !_gc.Level.Failed) yield return null;
+            yield return Expect(() => _gc.Level.Failed, "demo: swept away by the surge");
+            yield return new WaitForSecondsRealtime(4f);
+            yield return DemoRetry();
+            // 4) the right way: watch one surge from the edge, wait for the calm, cross
+            Motor.Teleport(new Vector3(-8.5f, 14.05f, 61.0f), 0f);
+            yield return Face(new Vector3(-11f, 15.5f, 66f));
+            _bot.Look = Vector2.zero;
+            end = Time.time + 20f;
+            while (Time.time < end && surge.Phase != WildSummit.Hazards.HazardPhase.Active) yield return null;
+            Debug.Log($"{Tag} demo: watching a surge from the edge");
+            yield return WaitSurgeCalm();
+            yield return MoveTo(-8.5f, 14f, 70.2f);
+            yield return Expect(() => !_gc.Level.Failed, "demo: crossed in the calm");
+            yield return new WaitForSecondsRealtime(3f);
+
+            yield return DemoLoad("WS004");
+            if (_failed) yield break;
+            WildSummit.Game.Level.RockfallHazard ra = null, rb = null;
+            foreach (var x in _gc.Level.Rockfalls) { if (x.name == "rockfall_a") ra = x; if (x.name == "rockfall_b") rb = x; }
+            // 5) stand on the path under the loose rocks: pebbles, shadow, rumble... then a 35-health hit
+            Motor.Teleport(new Vector3(-2f, 0.05f, 24f), 0f);
+            yield return new WaitForSecondsRealtime(1.5f);
+            end = Time.time + 20f;
+            while (Time.time < end && ra.Phase != WildSummit.Hazards.HazardPhase.Idle) yield return null;
+            yield return MoveTo(-2f, 0f, 29f);
+            float hp = Motor.Vitals.Health;
+            end = Time.time + 20f;
+            while (Time.time < end && Motor.Vitals.Health >= hp) yield return null;
+            yield return Expect(() => Mathf.Abs(hp - Motor.Vitals.Health - 35f) < 0.1f, "demo: rock hit = -35 health");
+            yield return new WaitForSecondsRealtime(1.5f);
+            // 6) the right way: shelter in the alcove and watch the next stretch drop its rocks
+            yield return MoveTo(-2.5f, 0f, 33.2f);
+            yield return MoveTo(-5.6f, 0f, 33.5f, 0.3f);
+            yield return Face(new Vector3(-1f, 0.5f, 38f));
+            _bot.Look = Vector2.zero;
+            float hp2 = Motor.Vitals.Health;
+            end = Time.time + 20f;
+            while (Time.time < end && rb.Phase != WildSummit.Hazards.HazardPhase.Active) yield return null;
+            yield return new WaitForSecondsRealtime(2.5f);
+            yield return Expect(() => Motor.Vitals.Health >= hp2, "demo: safe in the alcove");
+            Debug.Log(_failed ? $"{Tag} RESULT FAIL (trap demo)" : $"{Tag} RESULT PASS (trap demo)");
+        }
+
+        private IEnumerator DemoLoad(string id)
+        {
+            _gc?.Overlays.HideResults();
+            _root.StartLevel(id, LevelEntryMode.Campaign);
+            float t0 = Time.realtimeSinceStartup;
+            while (true)
+            {
+                _gc = FindAnyObjectByType<GameplayController>();
+                if (_gc != null && _gc.Level != null && _gc.Level.LevelId == id) break;
+                if (Time.realtimeSinceStartup - t0 > 60f) { Fail($"{id} did not load"); yield break; }
+                yield return null;
+            }
+            while (_gc.IntroPlaying && Time.realtimeSinceStartup - t0 < 30f) yield return null;
+            yield return new WaitForSecondsRealtime(1f);
+        }
+
+        /// <summary>Same path as the fail screen's Retry button.</summary>
+        private IEnumerator DemoRetry()
+        {
+            _gc.Overlays.OnFailRetry?.Invoke();
+            yield return new WaitForSecondsRealtime(1.5f);
+        }
+
+        private IEnumerable<IEnumerator> RouteWS004()
+        {
+            // WS004 v1 (D-60/D-65/D-66): descent, food, rockfall stretch alcove to alcove, CP1, stepping stones + crate islet, landing
+            yield return MoveTo(-10f, 6f, 3.2f);
+            yield return MoveTo(-10f, 4.8f, 6f);
+            yield return MoveTo(-10f, 3.4f, 10f);
+            yield return MoveTo(-3f, 2f, 10f);
+            yield return MoveTo(-3f, 0.8f, 13.5f);
+            yield return MoveTo(-2f, 0f, 17.2f);
+            yield return Interact(new Vector3(-2f, 0.25f, 18f));
+            yield return MoveTo(-2f, 0f, 24f);
+            yield return WaitRockCalm("rockfall_a");
+            yield return Do(() => _bot.Sprint = true);
+            yield return MoveTo(-2.5f, 0f, 33.2f);
+            yield return MoveTo(-5.6f, 0f, 33.5f, 0.3f);
+            yield return Do(() => _bot.Sprint = false);
+            yield return WaitRockCalm("rockfall_b");
+            yield return Do(() => _bot.Sprint = true);
+            yield return MoveTo(-2.5f, 0f, 33.9f);
+            yield return MoveTo(-2.5f, 0f, 42.2f);
+            yield return MoveTo(-5.6f, 0f, 42.5f, 0.3f);
+            yield return Do(() => _bot.Sprint = false);
+            yield return WaitRockCalm("rockfall_c");
+            yield return Do(() => _bot.Sprint = true);
+            yield return MoveTo(-2.5f, 0f, 42.9f);
+            yield return MoveTo(-2.5f, 0f, 52.5f);
+            yield return Do(() => _bot.Sprint = false);
+            yield return Expect(() => Motor.Vitals.Health >= 99.9f, "rockfall stretch crossed in cover, no hit");
+            yield return MoveTo(-5f, 0f, 63.8f);
+            yield return Expect(() => _gc.Level.LastSnapshot.checkpointId == "CP1", "CP1 reached");
+            yield return MoveTo(-2f, 0f, 73.5f, 0.2f);
+            yield return JumpTo(new Vector3(-2f, -0.2f, 75.9f));
+            yield return MoveTo(-2f, -0.2f, 76.7f, 0.2f);
+            yield return JumpTo(new Vector3(-2f, -0.2f, 79.4f));
+            yield return MoveTo(-1.66f, -0.2f, 80.2f, 0.2f);
+            yield return JumpTo(new Vector3(-0.5f, -0.2f, 82.9f));
+            yield return MoveTo(-0.5f, -0.2f, 83.6f, 0.2f);
+            yield return JumpTo(new Vector3(-0.5f, -0.1f, 86.4f));
+            yield return MoveTo(-1.7f, -0.1f, 86.6f, 0.2f);
+            yield return Do(() => _bot.Sprint = true);
+            yield return JumpTo(new Vector3(-5.8f, -0.1f, 86.2f));
+            yield return Do(() => _bot.Sprint = false);
+            yield return Interact(new Vector3(-5.8f, 0.72f, 87.3f));
+            yield return Expect(() => _gc.Level.TokenFound, "supply crate (optional discovery)");
+            yield return Do(() => _gc.Overlays.CloseNote());
+            yield return MoveTo(-4.6f, -0.1f, 86.4f, 0.2f);
+            yield return Do(() => _bot.Sprint = true);
+            yield return JumpTo(new Vector3(-0.5f, -0.1f, 86.6f));
+            yield return MoveTo(1.0f, -0.1f, 88.1f, 0.2f);
+            yield return JumpTo(new Vector3(1.0f, -0.2f, 91.8f));
+            yield return Do(() => _bot.Sprint = false);
+            yield return MoveTo(1.21f, -0.2f, 92.5f, 0.2f);
+            yield return JumpTo(new Vector3(2.0f, -0.2f, 95.2f));
+            yield return MoveTo(1.82f, -0.2f, 95.8f, 0.2f);
+            yield return JumpTo(new Vector3(1.0f, -0.2f, 98.6f));
+            yield return MoveTo(0.86f, -0.2f, 99.2f, 0.2f);
+            yield return Do(() => _bot.Sprint = true);
+            yield return JumpTo(new Vector3(0f, -0.2f, 102.8f));
+            yield return Do(() => _bot.Sprint = false);
+            yield return MoveTo(0f, -0.2f, 103.4f, 0.2f);
+            yield return JumpTo(new Vector3(0f, 0f, 106.5f));
+            yield return Expect(() => _gc.Level.Objectives.IsComplete("WS004.OBJ.cross"), "crossed the stepping stones");
+            yield return MoveTo(0f, 0f, 111f);
+            yield return MoveTo(5f, 0f, 123.3f);
+        }
+
+        private IEnumerator WaitRockCalm(string id)
+        {
+            WildSummit.Game.Level.RockfallHazard r = null;
+            foreach (var x in _gc.Level.Rockfalls) if (x.name == id) r = x;
+            if (r == null) { Fail("no rockfall " + id); yield break; }
+            float end = Time.time + 40f;
+            while (Time.time < end && !(r.Phase == WildSummit.Hazards.HazardPhase.Idle && r.TimeUntilActive > 4.2f)) yield return null;
+            if (Time.time >= end) Fail("no calm window at " + id);
+        }
+
         // ------------------------------------------------------------------ runner
         private IEnumerator Level(string id, IEnumerable<IEnumerator> route)
         {
@@ -263,6 +459,9 @@ namespace WildSummit.Game
 
         private IEnumerator Next(string id)
         {
+            float end = Time.realtimeSinceStartup + 25f;      // like a player: wait for the outro pan to finish and the results to show
+            while (!_gc.Overlays.ResultsOpen && Time.realtimeSinceStartup < end) yield return null;
+            if (!_gc.Overlays.ResultsOpen) { Fail("results screen never appeared"); yield break; }
             yield return new WaitForSecondsRealtime(1.5f);   // leave the results screen visible briefly
             _gc.Overlays.HideResults();
             _root.PlayFromSelect(id);

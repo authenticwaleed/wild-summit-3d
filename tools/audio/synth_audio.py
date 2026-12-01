@@ -304,6 +304,20 @@ def sfx_rumble():
     return out
 
 
+def sfx_rockfall():
+    """Rocks crashing onto the path (rockfall hazard, D-60): three heavy thuds over a gravel crunch, about 1.4 s."""
+    n = int(1.4 * SR); out = array('f', [0.0]) * n
+    crunch = lowpass(noise(n, 57), 0.3)
+    hits = (0.0, 0.17, 0.42)
+    for i in range(n):
+        t = i / SR
+        env = sum(math.exp(-(t - h) * 8.0) for h in hits if t >= h)
+        out[i] = crunch[i] * min(1.0, env) * 0.7
+    for h, hz in zip(hits, (54, 47, 60)):
+        add_voice(out, h, 0.4, hz, 0.9, table([(1, 1), (2, 0.45), (3, 0.2)]), attack=0.002, decay=10, release=0.05, wrap=False)
+    return out
+
+
 def sfx_click():
     out = array('f', [0.0]) * int(0.06 * SR)
     add_voice(out, 0.0, 0.03, 1400, 0.6, table([(1, 1)]), attack=0.0005, decay=120, release=0.005, wrap=False)
@@ -324,7 +338,7 @@ def main():
         for k in range(4): W(f'sfx_step_{s}_{k + 1}.wav', sfx_step(s, 100 * (k + 1) + len(s)), 0.7)
     W('sfx_pickup.wav', sfx_pickup()); W('sfx_checkpoint.wav', sfx_checkpoint()); W('sfx_complete.wav', sfx_complete())
     W('sfx_ui_click.wav', sfx_click(), 0.6)
-    W('sfx_trap_creak.wav', sfx_creak(), 0.8); W('sfx_trap_rumble.wav', sfx_rumble(), 0.85)
+    W('sfx_trap_creak.wav', sfx_creak(), 0.8); W('sfx_trap_rumble.wav', sfx_rumble(), 0.85); W('sfx_trap_rockfall.wav', sfx_rockfall(), 0.9)
     print("[WS-AUDIO] done")
 
 

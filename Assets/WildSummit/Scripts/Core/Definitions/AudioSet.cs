@@ -29,6 +29,7 @@ namespace WildSummit.Core.Definitions
         [Header("Trap warnings (D-64)")]
         public AudioClip trapCreak;
         public AudioClip trapRumble;
+        public AudioClip trapRockfall;   // rocks crashing onto the path (D-60)
         public AudioClip uiClick;
     }
 }
