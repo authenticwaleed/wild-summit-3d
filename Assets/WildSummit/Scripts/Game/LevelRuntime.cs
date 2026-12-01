@@ -51,7 +51,10 @@ namespace WildSummit.Game
         private readonly List<SurgeHazard> _surges = new List<SurgeHazard>();
         private readonly List<RockfallHazard> _rockfalls = new List<RockfallHazard>();
         private string _deathCause;
-        private int _hits;            // hazard hits this run (count against the no-setbacks star, D-67)   // set while a hazard applies damage, so a fatal hit names its cause
+        private int _hits;            // hazard hits this run (count against the no-setbacks star, D-67)
+        private bool _isDaily;        // D-69 Daily Climb run
+        private DailyPick _daily;
+        private int _dailyShownSecond = -1;   // set while a hazard applies damage, so a fatal hit names its cause
         private WildSummit.Core.Art.FocusRing _ring;
         private int _surfaceMask = ~0;
         private readonly HashSet<string> _collected = new HashSet<string>();
@@ -75,7 +78,7 @@ namespace WildSummit.Game
         public ObjectiveTracker Objectives => _obj;
         public CheckpointSnapshot LastSnapshot => _snapshot;
         /// <summary>Intro fly-over to play now: present, enabled and the level started fresh (not a checkpoint continue).</summary>
-        public LevelIntro PendingIntro => _intro != null && _intro.Valid && LevelIntro.Enabled && _mode != LevelEntryMode.Continue ? _intro : null;
+        public LevelIntro PendingIntro => _intro != null && _intro.Valid && LevelIntro.Enabled && _mode != LevelEntryMode.Continue && !_isDaily ? _intro : null;
         /// <summary>End-of-level panorama to play before the results screen (D-63), if any.</summary>
         public LevelIntro PendingOutro => _outro != null && _outro.Valid && LevelIntro.Enabled ? _outro : null;
         /// <summary>Highest guide waypoint order reached (-1 = none); for tests/diagnostics.</summary>
@@ -91,6 +94,14 @@ namespace WildSummit.Game
         public IReadOnlyList<SurgeHazard> Surges => _surges;
         public IReadOnlyList<RockfallHazard> Rockfalls => _rockfalls;
         public int Hits => _hits;
+        public bool IsDaily => _isDaily;
+        public DailyPick Daily => _daily;
+        /// <summary>Whether the last finished Daily Climb met its twist (D-69).</summary>
+        public bool LastDailySucceeded { get; private set; }
+        public DailyOutcome LastDailyOutcome { get; private set; }
+        /// <summary>Guide arrow / map marker allowed: the setting, minus the Explorer daily twist.</summary>
+        public bool GuideAllowed => _root.Settings.guideMarkers && !(_isDaily && _daily.Twist == DailyTwist.Explorer);
+        private bool DailyNoSetbacks => _isDaily && _daily.Twist == DailyTwist.NoSetbacks;
         /// <summary>Stars earned by the run that just finished (D-67).</summary>
         public LevelStars LastStars { get; private set; }
         public event Action<string> CheckpointSaved;
@@ -111,6 +122,8 @@ namespace WildSummit.Game
         {
             _m = _root.Manifest(session.LevelId) ?? throw new InvalidOperationException("No manifest for " + session.LevelId);
             _mode = session.Mode;
+            _isDaily = session.IsDaily && session.Mode == LevelEntryMode.Replay;
+            _daily = session.Daily;
             Discover();
             _obj = new ObjectiveTracker(_m.objectiveSteps.Select(s => s.id));
             _vitals.DamageEnabled = !_m.safeLevel;
@@ -148,9 +161,10 @@ namespace WildSummit.Game
             }
             RefreshSlots();
             UpdateObjectiveHud();
+            if (_isDaily) _hud.ShowToast(string.Format(L("daily.start"), L("daily.twist." + _daily.Twist), DailyDescription()), 5f);
             int player = LayerMask.NameToLayer(Ids.Layers.Player);
             _surfaceMask = ~(1 << 2); if (player >= 0) _surfaceMask &= ~(1 << player);
-            if (_route != null) { _route.ResetProgress(_motor.transform.position); _route.Tick(_motor.transform.position, _root.Settings.guideMarkers); }
+            if (_route != null) { _route.ResetProgress(_motor.transform.position); _route.Tick(_motor.transform.position, GuideAllowed); }
         }
 
         private void Discover()
@@ -265,6 +279,7 @@ namespace WildSummit.Game
         private void OnCheckpoint(CheckpointMarker cp)
         {
             if (_finished || _failed) return;
+            if (_isDaily) return;   // Daily Climb: one clean go, no checkpoints (D-69)
             if (cp.assistOnly && !_root.Settings.assistMode) return;
             if (cp.Order <= _cpOrder) return;
             if (cp.checkpointId == "CP2" && !_obj.AllComplete) return;   // CP2 only after all required objectives (master §19)
@@ -309,7 +324,7 @@ namespace WildSummit.Game
 
         private void OnBridgeWarning(CollapsingBridge b)
         {
-            _hud.ShowToast(L("trap.bridge_warning"), 2f);
+            _hud.ShowToast(L(string.IsNullOrEmpty(b.warningKey) ? "trap.bridge_warning" : b.warningKey), 2f);
             _root.Audio?.PlayTrapCreak();
             Haptics.Play(HapticKind.Warning);
         }
@@ -350,6 +365,7 @@ namespace WildSummit.Game
             _deathCause = r.causeKey;
             _vitals.Damage(r.damage);
             _deathCause = null;
+            if (DailyNoSetbacks && !_failed) Fail("daily.fail.setback");
         }
 
         private bool StillInside(TutorialPrompt p)
@@ -374,7 +390,12 @@ namespace WildSummit.Game
 
         private void OnDied() => Fail(_deathCause ?? (_motor.State == MotorState.Airborne ? "fail.fall_too_far" : "fail.health_depleted"));
 
-        private void OnLanded(float speed, float damage) { if (damage > 0f && !_vitals.IsDead) _falls++; }
+        private void OnLanded(float speed, float damage)
+        {
+            if (damage <= 0f || _vitals.IsDead) return;
+            _falls++;
+            if (DailyNoSetbacks) Fail("daily.fail.setback");
+        }
 
         // ------------------------------------------------------------------ fail / retry (non-graphic, master §3)
         public void Fail(string causeKey)
@@ -394,6 +415,7 @@ namespace WildSummit.Game
             if (_finished || _snapshot == null) return;
             _ov.HideFail();
             Restore(_snapshot, respawnFloor: true);
+            if (_isDaily) { _elapsed = 0f; _falls = 0; _hits = 0; _dailyShownSecond = -1; UpdateObjectiveHud(); }   // a fresh attempt
             _failed = false;
             _host.Fade(0f, 0.4f, null);
         }
@@ -503,15 +525,30 @@ namespace WildSummit.Game
                 c.health = _vitals.Health; c.energy = _vitals.Energy;
                 c.checkpoint = null; c.currentLevelId = next ?? _m.levelId;
             }
+            string dailyNote = _isDaily ? FinishDaily() : null;
             _root.PersistCampaign();
-            bool hasNext = next != null && _root.IsPlayable(next);
+            bool hasNext = !_isDaily && next != null && _root.IsPlayable(next);
             _root.Events.RaiseLevelCompleted();
             Completed?.Invoke();
             _host.ShowResults(
                 string.Format(L("ui.results.time"), FormatTime(_elapsed)),
                 string.Format(L("ui.results.falls"), _falls),
                 L(_token ? "ui.results.token_found" : "ui.results.token_missed"),
-                result.NewBestTime, hasNext ? next : null, hasNext ? null : L("ui.results.campaign_end"), LastStars, result.NewBestStars);
+                result.NewBestTime, hasNext ? next : null, dailyNote ?? (hasNext ? null : L("ui.results.campaign_end")), LastStars, result.NewBestStars);
+        }
+
+        // ------------------------------------------------------------------ Daily Climb (D-69)
+        private string DailyDescription() => string.Format(L("daily.twist." + _daily.Twist + ".desc"), FormatTime(_daily.TargetSeconds));
+
+        private string FinishDaily()
+        {
+            LastDailySucceeded = DailyChallenge.Succeeded(_daily, _elapsed, _falls, _hits, _token);
+            if (!LastDailySucceeded)
+                return _daily.Twist == DailyTwist.TimeTrial ? string.Format(L("daily.result.too_slow"), FormatTime(_daily.TargetSeconds)) : L("daily.result.no_discovery");
+            var o = DailyStreak.Record(_root.DailyRecord, _daily.Date, _root.Progression);
+            LastDailyOutcome = o;
+            if (o.AlreadyDoneToday) return string.Format(L("daily.result.again"), o.Streak);
+            return string.Format(L("daily.result.success"), o.Streak, o.BestStreak) + (o.NewBadge != null ? "  " + L("daily.result.badge") : string.Empty);
         }
 
         public static string FormatTime(float seconds)
@@ -539,7 +576,7 @@ namespace WildSummit.Game
                 if (_focus != null) _ring.Show(_focus.transform, _surfaceMask);
                 else _ring.Hide();
             }
-            _route?.Tick(_motor.transform.position, _root.Settings.guideMarkers && !_finished);
+            _route?.Tick(_motor.transform.position, GuideAllowed && !_finished);
             // death traps (D-64): ticked on the game clock so pause freezes them
             foreach (var b in _bridges) if (b) b.Tick(dt);
             foreach (var s in _surges)
@@ -554,6 +591,7 @@ namespace WildSummit.Game
                 r.Tick(dt);
                 if (active && r.TryHit(_motor.transform.position)) HitByRocks(r);
             }
+            if (_isDaily && _daily.Twist == DailyTwist.TimeTrial && (int)_elapsed != _dailyShownSecond) { _dailyShownSecond = (int)_elapsed; UpdateObjectiveHud(); }
 
             // trigger exits are not reported while the motor has its controller disabled (mantle/teleport): re-check the zone
             if (_activePrompt != null && !StillInside(_activePrompt)) _activePrompt = null;
@@ -569,9 +607,11 @@ namespace WildSummit.Game
         {
             UpdateMarkerBeams();
             string step = _obj.CurrentStep;
-            if (step == null) { _hud.SetObjective(L("hud.objective_done")); return; }
-            var def = _m.objectiveSteps.FirstOrDefault(s => s.id == step);
-            _hud.SetObjective(def != null ? L(def.textKey) : step);
+            string text;
+            if (step == null) text = L("hud.objective_done");
+            else { var def = _m.objectiveSteps.FirstOrDefault(s => s.id == step); text = def != null ? L(def.textKey) : step; }
+            if (_isDaily && _daily.Twist == DailyTwist.TimeTrial) text += $"   {FormatTime(_elapsed)} / {FormatTime(_daily.TargetSeconds)}";
+            _hud.SetObjective(text);
         }
 
         /// <summary>Only the marker that is the current target shows its light beam (D-61).</summary>
@@ -652,7 +692,7 @@ namespace WildSummit.Game
         {
             TrackWaypoints();
             var cam = _host != null ? _host.ViewCamera : null;
-            bool allowed = _root.Settings.guideMarkers && !_finished && !_failed && !_noteOpen && cam != null
+            bool allowed = GuideAllowed && !_finished && !_failed && !_noteOpen && cam != null
                            && !(_host != null && _host.IsPaused) && !_ov.AnyModalOpen;
             var target = allowed ? GuideTarget() : null;
             if (target == null) { _hud.SetGuide(false, Vector2.zero, false, null); return; }

@@ -16,6 +16,8 @@ namespace WildSummit.Game
     {
         public string LevelId;
         public LevelEntryMode Mode;
+        public bool IsDaily;        // D-69: a Daily Climb run (always an isolated replay)
+        public DailyPick Daily;
     }
 
     /// <summary>
@@ -170,12 +172,32 @@ namespace WildSummit.Game
             StartLevel(levelId, isCurrent ? LevelEntryMode.Campaign : (Progression.IsCompleted(levelId) ? LevelEntryMode.Replay : LevelEntryMode.Campaign));
         }
 
-        public void StartLevel(string levelId, LevelEntryMode mode)
+        public void StartLevel(string levelId, LevelEntryMode mode) => Launch(new LevelSession { LevelId = levelId, Mode = mode });
+
+        /// <summary>Daily Climb (D-69): today's level as an isolated replay with the day's twist.</summary>
+        public void StartDaily(DailyPick pick)
         {
-            var m = Manifest(levelId);
-            if (m == null) { Debug.LogError("[WS] No manifest for " + levelId); return; }
-            if (!IsPlayable(levelId)) { Debug.LogWarning("[WS] Level not available in this build: " + levelId); return; }
-            PendingSession = new LevelSession { LevelId = levelId, Mode = mode };
+            if (!pick.Valid) return;
+            Launch(new LevelSession { LevelId = pick.LevelId, Mode = LevelEntryMode.Replay, IsDaily = true, Daily = pick });
+        }
+
+        /// <summary>Today's Daily Climb for this player (built levels, their progress and best times).</summary>
+        public DailyPick TodaysDaily(int dateKey = 0)
+        {
+            var built = new System.Collections.Generic.List<string>();
+            for (int n = 1; n <= Ids.LevelCount; n++) if (IsPlayable(Ids.Level(n))) built.Add(Ids.Level(n));
+            return DailyChallenge.Pick(dateKey > 0 ? dateKey : DailyChallenge.Today(), built, Progression.IsCompleted,
+                                       id => Progression.IsCompleted(id) ? Progression.RecordFor(id).bestTimeNormal : -1f);
+        }
+
+        public DailyRecord DailyRecord => Save.records.daily ?? (Save.records.daily = new DailyRecord());
+
+        private void Launch(LevelSession session)
+        {
+            var m = Manifest(session.LevelId);
+            if (m == null) { Debug.LogError("[WS] No manifest for " + session.LevelId); return; }
+            if (!IsPlayable(session.LevelId)) { Debug.LogWarning("[WS] Level not available in this build: " + session.LevelId); return; }
+            PendingSession = session;
             ResetTime();
             State.Set(GameState.Loading);
             StartCoroutine(Flow.LoadLevel(m.sceneName));

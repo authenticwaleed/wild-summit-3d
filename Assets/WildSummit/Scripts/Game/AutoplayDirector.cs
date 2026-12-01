@@ -11,7 +11,7 @@ using WildSummit.Player;
 namespace WildSummit.Game
 {
     /// <summary>
-    /// DEVELOPMENT BUILDS ONLY (excluded from release by the #if): plays New Expedition → WS001 → WS002 → WS003 → WS004 by input,
+    /// DEVELOPMENT BUILDS ONLY (excluded from release by the #if): plays New Expedition → WS001 → … → WS005 by input,
     /// mirroring the PlayMode route bots, so an emulator can verify the real Android build end to end (D-47).
     /// Trigger on Android: adb shell am start -n com.yourstudio.wildsummit/com.unity3d.player.UnityPlayerGameActivity --es ws_autoplay 1
     /// Trigger in the editor: command-line argument -wsAutoplay. Uses a separate save folder. Logs "[WS-AUTOPLAY] …".
@@ -82,6 +82,8 @@ namespace WildSummit.Game
             if (!_failed) yield return Level("WS003", RouteWS003());
             if (!_failed) yield return Next("WS004");
             if (!_failed) yield return Level("WS004", RouteWS004());
+            if (!_failed) yield return Next("WS005");
+            if (!_failed) yield return Level("WS005", RouteWS005());
             Debug.Log(_failed ? $"{Tag} RESULT FAIL" : $"{Tag} RESULT PASS | {string.Join(" | ", _summary)}");
             if (!_failed) yield return Showcase();
         }
@@ -103,6 +105,10 @@ namespace WildSummit.Game
             menu.CloseAll();
             menu.ShowSettings();
             Debug.Log($"{Tag} SHOWCASE settings");
+            yield return new WaitForSecondsRealtime(3f);
+            menu.CloseAll();
+            menu.OpenDaily();
+            Debug.Log($"{Tag} SHOWCASE daily");
             yield return new WaitForSecondsRealtime(3f);
             menu.CloseAll();
             Debug.Log($"{Tag} SHOWCASE done");
@@ -431,6 +437,55 @@ namespace WildSummit.Game
             yield return Expect(() => _gc.Level.Objectives.IsComplete("WS004.OBJ.cross"), "crossed the stepping stones");
             yield return MoveTo(0f, 0f, 111f);
             yield return MoveTo(5f, 0f, 123.3f);
+        }
+
+        private IEnumerable<IEnumerator> RouteWS005()
+        {
+            // WS005 v1 (D-70): ledge path down to the anchor, climb to the service landing, missing/cracked planks, wreck, post
+            yield return MoveTo(0f, 0f, 30f);
+            yield return MoveTo(-4.5f, 0f, 38.6f);
+            yield return MoveTo(-4.5f, -1.3f, 41.3f);
+            yield return MoveTo(-7.5f, -2.6f, 41.3f);
+            yield return MoveTo(-10.5f, -3.9f, 41.3f);
+            yield return MoveTo(-13f, -5.2f, 41.3f);
+            yield return MoveTo(-15.4f, -6.5f, 41.6f);
+            yield return Interact(new Vector3(-16.2f, -6.25f, 41.6f));
+            yield return Expect(() => _gc.Level.Objectives.IsComplete("WS005.OBJ.anchor"), "anchor recovered");
+            yield return MoveTo(-17.4f, -6.5f, 41.5f, 0.25f);
+            yield return Climb(new Vector3(-18f, -5.0f, 41.5f), -3.3f);
+            yield return Rest();
+            yield return MoveTo(-19.4f, -3.2f, 41.5f, 0.25f);
+            yield return Climb(new Vector3(-20f, -1.7f, 41.5f), -0.1f);
+            yield return MoveTo(-26f, 0f, 41.5f);
+            yield return Expect(() => _gc.Level.LastSnapshot.checkpointId == "CP1", "CP1 reached");
+            yield return MoveTo(-26f, 0f, 44.6f, 0.2f);
+            yield return JumpTo(new Vector3(-26f, 0f, 46.8f));
+            yield return MoveTo(-26f, 0f, 48.55f, 0.2f);
+            yield return JumpTo(new Vector3(-26f, 0f, 50.6f));
+            yield return MoveTo(-26f, 0f, 53.9f);
+            yield return MoveTo(-26.65f, 0f, 53.9f, 0.2f);
+            yield return JumpTo(new Vector3(-29.6f, 0f, 53.4f));
+            yield return Interact(new Vector3(-30.1f, 0.82f, 54.4f));
+            yield return Expect(() => _gc.Level.TokenFound, "supply cart wreck (optional discovery)");
+            yield return Do(() => _gc.Overlays.CloseNote());
+            yield return MoveTo(-28.85f, 0f, 53.9f, 0.2f);
+            yield return JumpTo(new Vector3(-26f, 0f, 53.9f));
+            yield return MoveTo(-26f, 0f, 54.5f, 0.2f);
+            yield return Do(() => _bot.Sprint = true);
+            yield return JumpTo(new Vector3(-26f, 0f, 58.0f));
+            yield return Do(() => _bot.Sprint = false);
+            yield return MoveTo(-26f, 0f, 58.45f, 0.2f);
+            yield return JumpTo(new Vector3(-26f, 0f, 60.9f));
+            yield return MoveTo(-26f, 0f, 61.45f, 0.2f);
+            yield return Do(() => _bot.Sprint = true);
+            yield return JumpTo(new Vector3(-26f, 0f, 65.6f));
+            yield return Do(() => _bot.Sprint = false);
+            yield return Expect(() => !_gc.Level.Failed, "crossed the service bridge");
+            yield return MoveTo(-20f, 0f, 67f);
+            yield return MoveTo(-2f, 0f, 66.5f);
+            yield return Expect(() => _gc.Level.Objectives.IsComplete("WS005.OBJ.post"), "reached the bridge post");
+            yield return MoveTo(0f, 0f, 69.8f);
+            yield return MoveTo(0f, 0f, 75.3f);
         }
 
         private IEnumerator WaitRockCalm(string id)

@@ -190,7 +190,7 @@ P0 scope mapping (master §4: "first-person movement, climbing, touch controls, 
 - [ ] **M2-12** Layouts + scenes WS004–WS018 per the per-level contract (Guide §8).
   - Per-level checklist (WS004–WS018; each line reaches VERIFIED only with LEVEL_QA evidence: bots + human normal/assist):
     - [~] WS004 River Bend (layout v1 built and bot-verified, D-66; owner phone test pending): Cross stepping stones · Hazard: Water reset boundary · Supply: Food · Optional: Find supply crate · **+ owner add-on (D-60): short telegraphed rockfall preview stretch with a safe alcove** · **no route guide line (D-65)**
-    - [ ] WS005 Broken Crossing: Recover anchor and bypass collapsed bridge · Hazard: Missing planks · Supply: Anchor · Optional: Inspect wreck
+    - [~] WS005 Broken Crossing (layout v1 built and bot-verified, D-70; owner phone test pending): Recover anchor and bypass collapsed bridge · Hazard: Missing planks · Supply: Anchor · Optional: Inspect wreck
     - [ ] WS006 Waterfall Wall: Climb beside falling water · Hazard: Wet grip, stamina · Supply: Food · Optional: Dry side ledge
     - [ ] WS007 Canopy Walk: Cross elevated walkway · Hazard: Swaying bridge · Supply: Bandage · Optional: Find survey tag
     - [ ] WS008 Root Passage: Navigate roots and mantle · Hazard: Low ceiling · Supply: Food · Optional: Hidden cache
@@ -238,7 +238,7 @@ P0 scope mapping (master §4: "first-person movement, climbing, touch controls, 
 ### ENG — Player engagement track (owner growth plan, 2026-12-01; free and in-house only, no third-party code)
 - [x] **ENG-1** Earned stars per level: finished / no setbacks / discovery; saved best; results reveal; level map + chapter totals (D-67)
 - [x] **ENG-2** Phone vibration for game events with a Settings switch (D-68)
-- [ ] **ENG-3** Daily Climb: one existing level per day with a twist, seeded by the date (offline)
+- [x] **ENG-3** Daily Climb: one finished level per day with a twist, seeded by the date (offline), streak + badges (D-69)
 - [ ] **ENG-4** Expedition journal: story notes, discoveries, region progress
 - [ ] **ENG-5** Photo mode at summits with the phone's own share menu
 - [ ] **ENG-6** Own "Rate us" button with a plain Play Store link (no Google review package, owner rule)

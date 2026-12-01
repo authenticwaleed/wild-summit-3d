@@ -15,6 +15,7 @@ namespace WildSummit.Game.Level
         public enum State { Intact, Warning, Collapsed }
 
         public float warningSeconds = 2.0f;
+        public string warningKey = "trap.bridge_warning";   // HUD text shown when it starts to give way
         public float fallSeconds = 1.2f;
 
         public State Current { get; private set; } = State.Intact;

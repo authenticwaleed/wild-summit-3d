@@ -21,6 +21,16 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## Level 5 + Daily Climb (2026-12-01)
+- **WS005 Broken Crossing (D-70):** collapsed main bridge, ledge path down to the anchor (objective 1), climb to the service landing (CP1), service bridge with missing planks and 4 cracked planks that give way after 2 s over a gorge (`fail.gorge`), wreck ledge (token), bridge post (objective 2). No path line. New kit pieces: Plank, PlankCracked, Rope, Item_Anchor.
+- **Daily Climb (D-69):**
+  - Main menu card. A date-seeded finished level and one twist: time trial / no setbacks / explorer / collector.
+  - Isolated replay with no checkpoints; retries start fresh.
+  - Streak, best streak and badges (first daily, 3/7/30 days).
+- **Release groundwork (D-71):** package `com.wildsummit.game`, target API 36, version 0.5.0 (1), company "Wild Summit". Signed .aab build reading the upload key from the git-ignored `.env`, plus a `.env.example` template. Upload key created outside the repo (owner must back it up).
+- **Verified:** EditMode 70/70; PlayMode full suite 53/53 (+2 explicit); validator 0; emulator autoplay L1→L5 PASS (1:06 / 1:25 / 1:07 / 0:55 / 0:42), 0 exceptions; Daily card screenshot on device.
+- **Next (today, owner request):** Google ads SDK with keys from `.env`, app icon and store graphics, signed .aab, release documents, closed-testing upload (new personal account → 12 testers × 14 days before production).
+
 ## Engagement step 1 — earned stars and phone vibration (2026-12-01)
 - **Done (D-67):** up to three stars per level: finished / no setbacks (no fails, damaging falls or hazard hits) / discovery.
   - Best stars are saved per level; old saves derive theirs.

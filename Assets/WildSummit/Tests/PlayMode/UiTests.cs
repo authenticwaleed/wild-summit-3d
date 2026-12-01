@@ -73,6 +73,27 @@ namespace WildSummit.Tests.PlayMode
             Object.Destroy(view.Canvas.gameObject);
         }
 
+        /// <summary>D-69: the Daily Climb card shows the day's level, twist and streak; locked = no Play.</summary>
+        [UnityTest]
+        public IEnumerator DailyCard_ShowsLevelTwistStreak_LockedDisablesPlay()
+        {
+            var view = MainMenuView.Build(k => k);
+            Assert.IsNotNull(view.Canvas.transform.Find("SafeArea/Content/Buttons/Daily"), "Daily Climb button on the menu");
+            view.ShowDaily(new DailyCardData { Date = "Tuesday 1 December", Level = "4. River Bend", Twist = "Time trial", Description = "Finish in 1:05 or faster.", Streak = "Streak: 3 days", PlayLabel = "Play", CanPlay = true });
+            yield return null;
+            Assert.IsTrue(view.DailyOpen);
+            var card = view.Canvas.transform.Find("Daily/Card/Col");
+            Assert.AreEqual("4. River Bend", card.Find("Level").GetComponent<TMPro.TextMeshProUGUI>().text);
+            Assert.AreEqual("Time trial", card.Find("Twist").GetComponent<TMPro.TextMeshProUGUI>().text);
+            Assert.IsTrue(card.Find("Play").GetComponent<UnityEngine.UI.Button>().interactable);
+            view.ShowDaily(new DailyCardData { Date = "Tuesday 1 December", Twist = "Locked", Description = "Finish Level 2", Streak = "Streak: 0 days", PlayLabel = "Play", CanPlay = false });
+            yield return null;
+            Assert.IsFalse(card.Find("Play").GetComponent<UnityEngine.UI.Button>().interactable, "locked: no Play");
+            view.CloseModals();
+            Assert.IsFalse(view.DailyOpen, "Back closes the card");
+            Object.Destroy(view.Canvas.gameObject);
+        }
+
         [UnityTest]
         public IEnumerator Hud_SlotWithIcon_ShowsIconAndCount_EmptySlotHidesBoth()
         {

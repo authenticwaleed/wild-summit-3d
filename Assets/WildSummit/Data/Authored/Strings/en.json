@@ -683,6 +683,134 @@
     {
       "key": "ui.results.best_records",
       "value": "New best time and star record!"
+    },
+    {
+      "key": "ui.menu.daily",
+      "value": "Daily Climb"
+    },
+    {
+      "key": "daily.title",
+      "value": "Daily Climb"
+    },
+    {
+      "key": "daily.locked.title",
+      "value": "Locked"
+    },
+    {
+      "key": "daily.locked",
+      "value": "Finish Level 2 to unlock the Daily Climb: a new challenge every day."
+    },
+    {
+      "key": "daily.twist.TimeTrial",
+      "value": "Time trial"
+    },
+    {
+      "key": "daily.twist.TimeTrial.desc",
+      "value": "Finish in {0} or faster. No checkpoints: one clean go."
+    },
+    {
+      "key": "daily.twist.NoSetbacks",
+      "value": "No setbacks"
+    },
+    {
+      "key": "daily.twist.NoSetbacks.desc",
+      "value": "One fall or hit ends the run. No checkpoints: one clean go."
+    },
+    {
+      "key": "daily.twist.Explorer",
+      "value": "Explorer"
+    },
+    {
+      "key": "daily.twist.Explorer.desc",
+      "value": "No guide arrow: find the way yourself. No checkpoints."
+    },
+    {
+      "key": "daily.twist.Collector",
+      "value": "Collector"
+    },
+    {
+      "key": "daily.twist.Collector.desc",
+      "value": "Find the hidden discovery, then finish. No checkpoints."
+    },
+    {
+      "key": "daily.streak",
+      "value": "Streak: {0} days   ·   Best: {1}"
+    },
+    {
+      "key": "daily.play",
+      "value": "Play"
+    },
+    {
+      "key": "daily.play_again",
+      "value": "Play again (practice)"
+    },
+    {
+      "key": "daily.done",
+      "value": "Done for today! Come back tomorrow for a new climb."
+    },
+    {
+      "key": "daily.start",
+      "value": "Daily Climb · {0}: {1}"
+    },
+    {
+      "key": "daily.fail.setback",
+      "value": "Setback! The Daily Climb needs a clean run. Try again from the start."
+    },
+    {
+      "key": "daily.result.success",
+      "value": "Daily Climb complete! Streak: {0} days (best {1})"
+    },
+    {
+      "key": "daily.result.again",
+      "value": "Practice run complete. Today's climb is already done (streak {0})."
+    },
+    {
+      "key": "daily.result.badge",
+      "value": "New badge!"
+    },
+    {
+      "key": "daily.result.too_slow",
+      "value": "Daily Climb missed: finish in {0} or faster. Try again!"
+    },
+    {
+      "key": "daily.result.no_discovery",
+      "value": "Daily Climb missed: find the hidden discovery before the exit. Try again!"
+    },
+    {
+      "key": "level.WS005.name",
+      "value": "Broken Crossing"
+    },
+    {
+      "key": "level.WS005.objective",
+      "value": "Recover the anchor and cross the gorge to the bridge post"
+    },
+    {
+      "key": "obj.WS005.anchor",
+      "value": "Recover the anchor from the old post in the gorge"
+    },
+    {
+      "key": "obj.WS005.post",
+      "value": "Cross the old service bridge to the main bridge post"
+    },
+    {
+      "key": "tut.planks",
+      "value": "Missing and cracked planks ahead. Cracked planks (orange marks) give way: keep moving. Hold Run for the long jumps."
+    },
+    {
+      "key": "trap.plank_warning",
+      "value": "Cracked plank! Keep moving!"
+    },
+    {
+      "key": "fail.gorge",
+      "value": "You fell into the gorge. Jump the gaps and never stop on cracked planks."
+    },
+    {
+      "key": "note.WS005.wreck.title",
+      "value": "Supply cart wreck"
+    },
+    {
+      "key": "note.WS005.wreck.body",
+      "value": "An old ranger supply cart, smashed when the main bridge came down. One logbook page is still readable: \"Main bridge closed. Use the service bridge and step lightly on the marked planks.\""
     }
   ]
 }

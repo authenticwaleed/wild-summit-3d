@@ -15,13 +15,18 @@ MonoBehaviour:
   levelId: WS005
   definition: {fileID: 11400000, guid: 89b8dd3d699c84f26a9e7923aa179704, type: 2}
   sceneName: WS005_BrokenCrossing
-  layout: {fileID: 0}
+  layout: {fileID: 4900000, guid: 3f910bc0a92c942309cc5032a1ab02bd, type: 3}
   objectiveSteps:
-  - id: WS005.OBJ.main
+  - id: WS005.OBJ.anchor
+    kind: 1
+    targetStableId: pk_anchor
+    itemId: item.anchor
+    textKey: obj.WS005.anchor
+  - id: WS005.OBJ.post
     kind: 0
-    targetStableId: exit
+    targetStableId: reach_bridge_post
     itemId: 
-    textKey: level.WS005.objective
+    textKey: obj.WS005.post
   requiredFlags: []
   setsFlags: []
   consumesItems: []
@@ -40,7 +45,7 @@ MonoBehaviour:
   difficulty: 1
   targetMinutesMin: 5
   targetMinutesMax: 8
-  qaStatus: 0
-  stage: 0
+  qaStatus: 1
+  stage: 1
   mappingNotes: 'Seeded by importer v1. Supply ''Anchor'': guaranteed pickup. Objective
     steps are a placeholder until the level phase authors its layout.'

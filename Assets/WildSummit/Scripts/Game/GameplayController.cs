@@ -267,7 +267,7 @@ namespace WildSummit.Game
             var exit = _level.ExitPosition();
             _ov.OnMapClosed = () => { if (rt != null) { rt.Release(); Destroy(rt); } Resume(); };
             _ov.ShowMap(rt, Uv(_motor.transform.position), _motor.transform.eulerAngles.y,
-                        target.HasValue && _root.Settings.guideMarkers ? Uv(target.Value) : (Vector2?)null, cps,
+                        target.HasValue && (_level == null || _level.GuideAllowed) ? Uv(target.Value) : (Vector2?)null, cps,
                         exit.HasValue ? Uv(exit.Value) : (Vector2?)null);
         }
 

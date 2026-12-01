@@ -131,6 +131,7 @@ namespace WildSummit.EditorTools.Art
             S("Cloud_C", Cloud(822, 6), Col.None, false);
 
             BuildLevel2Additions(); n += 6;
+            BuildLevel5Additions(); n += 4;
             BuildGuideAssets(); n++;
             BuildArmsPrefab(); n++;
             AssetDatabase.SaveAssets();
@@ -143,6 +144,66 @@ namespace WildSummit.EditorTools.Art
         public const string TextureFolder = Root + "/Textures";
 
         /// <summary>Five distinct signal markers, the marker light beam mesh and the flowing-water material.</summary>
+        /// <summary>Level 5 kit (D-70): sound and cracked bridge planks, a hanging rope, the anchor item.</summary>
+        public static void BuildLevel5Additions()
+        {
+            Directory.CreateDirectory(PrefabFolder); Directory.CreateDirectory(MeshFolder); Directory.CreateDirectory(MatFolder);
+            Save("Plank", Planks(false), Col.Box, true);
+            Save("PlankCracked", Planks(true), Col.Box, true);
+            Save("Rope", RopeSegment(), Col.None, true);
+            Save("Item_Anchor", ItemAnchor(), Col.None, true);
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// Unit bridge decking (x = width, z = length; fitted to the bridge block). Cracked: darker split boards, one board
+        /// already gone and orange hazard marks along both edges, so the danger reads from shape and marks, not colour alone.
+        /// </summary>
+        private static LowPolyBuilder Planks(bool cracked)
+        {
+            var mb = new LowPolyBuilder();
+            const int n = 6; const float w = 1f, len = 1f, h = 0.12f;
+            float pitch = len / n;
+            for (int i = 0; i < n; i++)
+            {
+                float z = -len * 0.5f + pitch * (i + 0.5f);
+                if (!cracked) { LowPolyShapes.Box(mb, i % 3 == 1 ? "WoodDark" : "Wood", new Vector3(0f, h * 0.5f, z), new Vector3(w, h, pitch * 0.86f)); continue; }
+                if (i == 3) continue;   // a board already fell out
+                float split = i % 2 == 0 ? 0.12f : -0.16f;
+                float leftW = w * 0.5f + split - 0.05f, rightW = w * 0.5f - split - 0.05f;
+                LowPolyShapes.Box(mb, "WoodDark", new Vector3(-w * 0.5f + leftW * 0.5f, h * 0.45f, z), new Vector3(leftW, h * 0.9f, pitch * 0.78f));
+                LowPolyShapes.Box(mb, i % 2 == 0 ? "WoodDark" : "Stone", new Vector3(w * 0.5f - rightW * 0.5f, h * 0.4f, z), new Vector3(rightW, h * 0.8f, pitch * 0.72f));
+            }
+            string beam = cracked ? "WoodDark" : "Wood";
+            LowPolyShapes.Box(mb, beam, new Vector3(-w * 0.5f + 0.05f, h * 0.3f, 0f), new Vector3(0.1f, h * 0.6f, len));
+            LowPolyShapes.Box(mb, beam, new Vector3(w * 0.5f - 0.05f, h * 0.3f, 0f), new Vector3(0.1f, h * 0.6f, len));
+            if (cracked)
+                foreach (float side in new[] { -1f, 1f })
+                    for (int k = 0; k < 3; k++)
+                        LowPolyShapes.Box(mb, "FlagOrange", new Vector3(side * (w * 0.5f - 0.11f), h + 0.006f, -0.33f + k * 0.33f), new Vector3(0.12f, 0.012f, 0.16f));
+            return mb;
+        }
+
+        private static LowPolyBuilder RopeSegment()
+        {
+            var mb = new LowPolyBuilder();
+            LowPolyShapes.Tube(mb, "Thatch", new[] { Vector3.zero, new Vector3(0.02f, 0.5f, 0f), new Vector3(0f, 1f, 0f) }, 0.03f, 0.03f, 5, true, true);
+            return mb;
+        }
+
+        /// <summary>Climbing anchor (bolt, hanger plate, ring and an orange sling) for the L5 pickup.</summary>
+        private static LowPolyBuilder ItemAnchor()
+        {
+            var mb = new LowPolyBuilder();
+            LowPolyShapes.Tube(mb, "Metal", new[] { new Vector3(0f, 0.02f, 0f), new Vector3(0f, 0.3f, 0f) }, 0.025f, 0.018f, 6, true, true);
+            LowPolyShapes.Box(mb, "MetalDark", new Vector3(0f, 0.3f, 0f), new Vector3(0.1f, 0.03f, 0.05f));
+            var ring = new List<Vector3>();
+            for (int i = 0; i <= 12; i++) { float a = i / 12f * Mathf.PI * 2f; ring.Add(new Vector3(Mathf.Cos(a) * 0.07f, 0.39f + Mathf.Sin(a) * 0.07f, 0f)); }
+            LowPolyShapes.Tube(mb, "Metal", ring.ToArray(), 0.013f, 0.013f, 5, false, false);
+            LowPolyShapes.Tube(mb, "FlagOrange", new[] { new Vector3(-0.05f, 0.45f, 0f), new Vector3(0f, 0.56f, 0.01f), new Vector3(0.05f, 0.45f, 0f) }, 0.015f, 0.015f, 5, true, true);
+            return mb;
+        }
+
         public static void BuildLevel2Additions()
         {
             Directory.CreateDirectory(PrefabFolder); Directory.CreateDirectory(MeshFolder); Directory.CreateDirectory(MatFolder);

@@ -70,6 +70,17 @@ namespace WildSummit.Core.Data
         public List<LevelRecord> levels = new List<LevelRecord>();
         public List<string> tokens = new List<string>();
         public List<string> badges = new List<string>();
+        public DailyRecord daily = new DailyRecord();   // D-69 (absent in older saves: defaults to a fresh record)
+    }
+
+    /// <summary>Daily Climb streak (D-69). Dates are yyyymmdd in the device's local calendar.</summary>
+    [Serializable]
+    public sealed class DailyRecord
+    {
+        public int lastDate;      // last day a daily was completed (0 = never)
+        public int streak;        // consecutive days ending at lastDate
+        public int bestStreak;
+        public int completions;
     }
 
     [Serializable]
