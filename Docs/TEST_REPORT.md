@@ -182,6 +182,24 @@ Route-bot fixes made while building (bot-only, not gameplay): climb helpers acce
 
 **Emulator (API 35), debug APK 78.4 MB:** autoplay L1→L3 **PASS**, 0 exceptions, 0 Unity errors. WS001 1:06, **WS002 1:22** (was 0:34), WS003 0:22. Screenshots confirm: maze foliage, stream + log prompt, one beam at a time in each marker's colour, terraces, hop and drop prompts, overlook marker.
 
+## Route guide line + selection ring (D-62, 2026-12-01)
+**Automated (MCP runner):** EditMode **59/59** (job 8d857219). PlayMode **36 passed, 2 skipped** (job e5d0040a; the skips are the two explicit-only QA capture tests, both passing when run by name).
+
+| Test | Checks |
+|---|---|
+| `PathLine_ShowsStretchAhead_FollowsProgress_RespectsGuideSetting` | WS001 line covers the route (> 150 m); at the start only the stretch ahead is shown; after moving to CP1 progress > 80 m and the start is hidden; Guide setting off hides everything, on shows it again |
+| `FocusRing_CirclesTheItemInFocus_AndHidesWhenLookingAway` | Ring hidden with no focus; shown centred under the focused food (< 0.2 m) on the sand; hidden when looking away |
+| `QA_CaptureGuideAndFocusRing` (explicit) | Game-camera capture of the ring + pointer and the path line |
+
+**Found and fixed while building:**
+- The path line was nearly invisible. The chevron texture generator used Unity's `Mathf.SmoothStep(a, b, t)` (which blends a→b) as if it were a smoothstep edge, so every pixel came out about 20 % opaque. A proper edge function was added, and the line was made bolder (solid strip, outlined chevrons, 0.6 m wide).
+- The ring was hidden behind Rowan's body when the item was right in front of him. The ring was enlarged and a floating pointer added above the item.
+- One full run had a single failure (`WS003_MossSteps_DryRouteToken_Completes`, "all objectives complete") during a run where the Editor bridge dropped for about 2 minutes. The test passes on its own. Cause: the check could run before the physics step that delivers the reach-trigger event. The climb/mantle helpers now wait two physics steps; the full suite then passed.
+
+**Owner follow-up:** the line was made lighter (pastel, translucent, soft outline); captures re-rendered.
+
+**Emulator (debug APK 78.4 MB):** autoplay L1→L3 **PASS** twice, 0 exceptions, 0 Unity errors (WS001 1:05, WS002 1:22, WS003 0:22). Screenshots show the path line in third person (original and lighter versions).
+
 ## Not yet run
 - **Human playthroughs (M1-36, 5× L1→L3) on a physical phone: BLOCKED (no physical device, KI-001).** Emulator tests above are done.
 - Batch-mode reruns of the M1 suites: the interactive Editor stayed open for MCP work (one Editor per project), so M1 suites ran through the Editor's test runner. The batch command (`tools/run_unity_tests.sh`) was verified in M0.

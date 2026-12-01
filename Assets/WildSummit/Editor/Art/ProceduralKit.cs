@@ -55,6 +55,9 @@ namespace WildSummit.EditorTools.Art
             { "Mk1", Hex("#F28C28") }, { "Mk2", Hex("#F5D034") }, { "Mk3", Hex("#27C3B0") }, { "Mk4", Hex("#A06CE0") }, { "Mk5", Hex("#E5484D") },
             { "Mk1Glow", Hex("#FFA040") }, { "Mk2Glow", Hex("#FFE45C") }, { "Mk3Glow", Hex("#4FF0DA") }, { "Mk4Glow", Hex("#C49BFF") }, { "Mk5Glow", Hex("#FF6B70") },
             { "WaterStream", Hex("#3FB9CC") },
+            // route guide line + selection ring (D-62)
+            // route colours: light pastel (owner: lighter guide line)
+            { "RouteWalk", Hex("#FFF0A0") }, { "RouteClimb", Hex("#B4F2FF") }, { "RouteJump", Hex("#FFC89A") }, { "FocusRing", Hex("#FFD24A") },
         };
 
         private static readonly Dictionary<string, float> Emission = new Dictionary<string, float>
@@ -128,6 +131,7 @@ namespace WildSummit.EditorTools.Art
             S("Cloud_C", Cloud(822, 6), Col.None, false);
 
             BuildLevel2Additions(); n += 6;
+            BuildGuideAssets(); n++;
             BuildArmsPrefab(); n++;
             AssetDatabase.SaveAssets();
             Debug.Log($"[WS-KIT] built {n} original low-poly prefabs in {PrefabFolder}");
@@ -184,6 +188,107 @@ namespace WildSummit.EditorTools.Art
             }
             mb.Merge(LowPolyShapes.Rock(970 + i, 0.05f, glow), Matrix4x4.TRS(Vector3.up * 3.35f, Quaternion.identity, new Vector3(0.36f, 0.42f, 0.36f)));
             return mb;
+        }
+
+        // ------------------------------------------------------------------ route line + selection ring (D-62)
+        /// <summary>Chevron texture + walk/climb/jump route materials and the focus-ring prefab.</summary>
+        public static void BuildGuideAssets()
+        {
+            Directory.CreateDirectory(PrefabFolder); Directory.CreateDirectory(MeshFolder); Directory.CreateDirectory(MatFolder);
+            foreach (var k in new[] { "Walk", "Climb", "Jump" }) RouteMaterial(k);
+            var ring = new LowPolyBuilder();
+            const int seg = 40; float r0 = 0.5f, r1 = 0.66f;
+            for (int i = 0; i < seg; i++)
+            {
+                float a0 = i / (float)seg * Mathf.PI * 2f, a1 = (i + 1) / (float)seg * Mathf.PI * 2f;
+                Vector3 i0 = new Vector3(Mathf.Cos(a0) * r0, 0, Mathf.Sin(a0) * r0), i1 = new Vector3(Mathf.Cos(a1) * r0, 0, Mathf.Sin(a1) * r0);
+                Vector3 o0 = new Vector3(Mathf.Cos(a0) * r1, 0, Mathf.Sin(a0) * r1), o1 = new Vector3(Mathf.Cos(a1) * r1, 0, Mathf.Sin(a1) * r1);
+                ring.Quad("FocusRing", i0, i1, o1, o0, true);
+            }
+            Save("FocusRing", ring, Col.None, false);
+            // floating pointer above the item (visible over Rowan's shoulder when the item is in front of him)
+            var ptr = new LowPolyBuilder();
+            Vector3 tipP = Vector3.zero; float hb = 0.15f, top = 0.34f;
+            Vector3[] b = { new Vector3(-hb, top, -hb), new Vector3(hb, top, -hb), new Vector3(hb, top, hb), new Vector3(-hb, top, hb) };
+            for (int i = 0; i < 4; i++) ptr.Tri("FocusRing", tipP, b[i], b[(i + 1) % 4], true);
+            ptr.Quad("FocusRing", b[0], b[1], b[2], b[3], true);
+            Save("FocusPointer", ptr, Col.None, false);
+            var glow = TransparentUnlit("Kit_FocusRingGlow", Palette["FocusRing"], 0.92f, null);
+            foreach (var name in new[] { "FocusRing", "FocusPointer" })
+            {
+                var prefab = LoadPrefab(name);
+                prefab.GetComponent<MeshRenderer>().sharedMaterial = glow;
+                EditorUtility.SetDirty(prefab);
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Alpha-blended unlit material for route ribbons (kind: Walk, Climb, Jump) with the chevron texture.</summary>
+        public static Material RouteMaterial(string kind)
+        {
+            return TransparentUnlit("Kit_Route" + kind, Palette["Route" + kind], 0.9f, ChevronTexture());
+        }
+
+        private static Material TransparentUnlit(string name, Color c, float alpha, Texture2D tex)
+        {
+            string path = $"{MatFolder}/{name}.mat";
+            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            bool create = m == null;
+            if (create) m = new Material(shader);
+            if (m.shader != shader) m.shader = shader;
+            c.a = alpha;
+            m.SetColor("_BaseColor", c);
+            if (tex != null) m.SetTexture("_BaseMap", tex);
+            m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One); m.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f); m.SetFloat("_Cull", (float)CullMode.Off);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.renderQueue = (int)RenderQueue.Transparent;
+            if (create) AssetDatabase.CreateAsset(m, path); else EditorUtility.SetDirty(m);
+            return m;
+        }
+
+        /// <summary>Tileable chevron (pointing +U): bright core, dark rim for contrast on sand and grass, transparent elsewhere.</summary>
+        /// <summary>Classic smoothstep edge (0 below e0, 1 above e1). Note: Unity's Mathf.SmoothStep(a, b, t) interpolates a..b instead.</summary>
+        private static float Edge(float e0, float e1, float x) { float t = Mathf.Clamp01((x - e0) / (e1 - e0)); return t * t * (3f - 2f * t); }
+
+        private static Texture2D ChevronTexture()
+        {
+            Directory.CreateDirectory(TextureFolder);
+            string texPath = TextureFolder + "/RouteChevron.png";
+            if (!File.Exists(texPath))   // delete the PNG (keep its .meta) to regenerate
+            {
+                const int W = 128, H = 64;
+                var tex = new Texture2D(W, H, TextureFormat.RGBA32, false);
+                for (int y = 0; y < H; y++)
+                    for (int x = 0; x < W; x++)
+                    {
+                        float u = (x + 0.5f) / W, v = (y + 0.5f) / H;   // v: across the ribbon
+                        float across = Mathf.Abs(v - 0.5f) * 2f;          // 0 centre .. 1 edge
+                        float tip = 0.66f - across * 0.36f;                // chevron centreline position along u
+                        float d = Mathf.Abs(u - tip);                      // distance to the chevron stroke
+                        float core = 1f - Edge(0.11f, 0.14f, d);
+                        float rim = 1f - Edge(0.14f, 0.19f, d);
+                        float edgeFade = 1f - Edge(0.8f, 1f, across);
+                        float border = Edge(0.62f, 0.8f, across) * edgeFade;   // brighter strip edges
+                        // solid glowing strip (never fades out at a distance) + bold chevron with a dark outline
+                        // light version (owner request): soft translucent strip, bright chevrons with a gentle mid-tone outline
+                        float lum = core > 0.5f ? 1f : rim > 0.5f ? 0.48f : 1f;
+                        float a = (core > 0.5f ? 0.95f : rim > 0.5f ? 0.82f : Mathf.Lerp(0.3f, 0.65f, border)) * edgeFade;
+                        tex.SetPixel(x, y, new Color(lum, lum, lum, a));
+                    }
+                File.WriteAllBytes(texPath, tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+                AssetDatabase.ImportAsset(texPath);
+                var ti = (TextureImporter)AssetImporter.GetAtPath(texPath);
+                ti.wrapMode = TextureWrapMode.Repeat; ti.mipmapEnabled = true; ti.filterMode = FilterMode.Trilinear;
+                ti.alphaIsTransparency = true; ti.sRGBTexture = true; ti.anisoLevel = 4;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
         }
 
         /// <summary>Additive, unlit, transparent beam material for marker <paramref name="i"/>.</summary>

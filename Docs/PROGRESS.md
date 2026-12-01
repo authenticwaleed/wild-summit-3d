@@ -21,6 +21,11 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## M1 step 15 — route guide line + selection ring (2026-12-01)
+- **Done (D-62, owner request):** a glowing arrow path shows where to walk (yellow), jump (orange arcs) and climb (cyan up the rock). A gold ring plus a floating pointer marks the item you are about to pick up.
+- **Verified:** EditMode 59/59; PlayMode 36/36 (+2 explicit captures); captures in `Docs/QA/Captures/levels/` (route_*, focus_ring*).
+- **Next:** WS003 Moss Steps (gets its own route line).
+
 ## M1 step 14 — Level 2 lengthened (layout v2) + living jungle (2026-11-30)
 - **Done (D-61):** fern maze, stream with log/stones, crawl gap, terraces with a ledge hop, safe descent, upper jungle and overlook. Plus five distinct markers with beams, moving water, butterflies and birds, and three story notes.
 - **Owner decision recorded (D-60):** a telegraphed rockfall preview trap goes into WS004 when that phase starts.

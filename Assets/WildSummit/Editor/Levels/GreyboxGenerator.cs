@@ -25,6 +25,8 @@ namespace WildSummit.EditorTools.Levels
     [Serializable] public sealed class LayoutIntroKey { public float[] pos; public float[] look; public float time; }
     [Serializable] public sealed class LayoutIntro { public string title; public string subtitle; public LayoutIntroKey[] keys = new LayoutIntroKey[0]; }
     /// <summary>Ambient wildlife (D-61): butterflies = flattened xyz anchors; birds = flattened xyz + radius per flock.</summary>
+    /// <summary>Route guide line point (D-62): k = kind of the segment that ends here (walk | jump | climb).</summary>
+    [Serializable] public sealed class LayoutRoutePoint { public float[] p; public string k = "walk"; }
     [Serializable] public sealed class LayoutAmbient { public float[] butterflies = new float[0]; public float[] birds = new float[0]; }
     [Serializable] public sealed class LayoutElement
     {
@@ -49,6 +51,7 @@ namespace WildSummit.EditorTools.Levels
         public LayoutProp[] props = new LayoutProp[0];
         public LayoutIntro intro;
         public LayoutAmbient ambient;
+        public LayoutRoutePoint[] route;
     }
 
     /// <summary>
@@ -126,6 +129,8 @@ namespace WildSummit.EditorTools.Levels
             LevelDresser.BuildBackdrop(layout, root, levelBounds);
             LevelDresser.Scatter(layout, root, blocks, avoid);
             BuildAmbient(layout, root);
+            BuildRoute(layout, root);
+            BuildFocusRing(root);
 
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene, scenePath)) throw new IOException("Save failed: " + scenePath);
@@ -285,6 +290,112 @@ namespace WildSummit.EditorTools.Levels
                     Debug.LogWarning($"[WS-GREYBOX] unknown element type '{e.type}' ({e.id})");
                     return null;
             }
+        }
+
+        // ------------------------------------------------------------------ route guide line + focus ring (D-62)
+        private static void BuildFocusRing(Transform root)
+        {
+            var go = new GameObject("FocusRing");
+            go.transform.SetParent(root, false);
+            var fr = go.AddComponent<WildSummit.Core.Art.FocusRing>();
+            var ring = LevelDresser.Spawn("FocusRing", go.transform, Vector3.zero, Quaternion.identity, Vector3.one, false, false, isStatic: false);
+            var ptr = LevelDresser.Spawn("FocusPointer", go.transform, Vector3.up * 1.25f, Quaternion.identity, Vector3.one, false, false, isStatic: false);
+            fr.ring = ring != null ? ring.transform : null;
+            fr.pointer = ptr != null ? ptr.transform : null;
+            go.SetActive(false);
+        }
+
+        private static void BuildRoute(LevelLayout layout, Transform root)
+        {
+            var pts = layout.route;
+            if (pts == null || pts.Length < 2) return;
+            Physics.SyncTransforms();
+            int mask = ~0; int player = LayerMask.NameToLayer(Ids.Layers.Player); if (player >= 0) mask &= ~(1 << player); mask &= ~(1 << 2);
+            var samples = new List<Vector3>(); var normals = new List<Vector3>(); var kinds = new List<string>();
+            Vector3 Snap(Vector3 q)
+            {
+                if (Physics.Raycast(q + Vector3.up * 0.9f, Vector3.down, out var hit, 2.6f, mask, QueryTriggerInteraction.Ignore)) return new Vector3(q.x, hit.point.y + 0.04f, q.z);
+                return q + Vector3.up * 0.04f;
+            }
+            Vector3 first = V(pts[0].p);
+            samples.Add(Snap(first)); normals.Add(Vector3.up); kinds.Add(pts[1].k ?? "walk");
+            Vector3 wallN = Vector3.back;
+            for (int i = 1; i < pts.Length; i++)
+            {
+                Vector3 a = V(pts[i - 1].p), b = V(pts[i].p);
+                string k = string.IsNullOrEmpty(pts[i].k) ? "walk" : pts[i].k;
+                float len = Vector3.Distance(a, b);
+                if (k == "climb")
+                {
+                    if (pts[i - 1].k != "climb")
+                    {
+                        Vector3 prev = samples.Count >= 2 ? samples[samples.Count - 2] : a - Vector3.forward;
+                        Vector3 d = Vector3.ProjectOnPlane(a - prev, Vector3.up);
+                        wallN = d.sqrMagnitude > 1e-4f ? -d.normalized : Vector3.back;
+                    }
+                    int n = Mathf.Max(1, Mathf.CeilToInt(len / 0.4f));
+                    for (int s = 1; s <= n; s++) { samples.Add(Vector3.Lerp(a, b, s / (float)n) + wallN * 0.06f); normals.Add(wallN); kinds.Add(k); }
+                }
+                else if (k == "jump")
+                {
+                    float h = 0.7f + Mathf.Max(0f, b.y - a.y) * 0.6f;
+                    const int n = 12;
+                    for (int s = 1; s <= n; s++)
+                    {
+                        float t = s / (float)n;
+                        samples.Add(Vector3.Lerp(a, b, t) + Vector3.up * (4f * h * t * (1f - t) + 0.05f)); normals.Add(Vector3.up); kinds.Add(k);
+                    }
+                }
+                else
+                {
+                    int n = Mathf.Max(1, Mathf.CeilToInt(len / 0.5f));
+                    for (int s = 1; s <= n; s++) { samples.Add(Snap(Vector3.Lerp(a, b, s / (float)n))); normals.Add(Vector3.up); kinds.Add("walk"); }
+                }
+            }
+            var dist = new float[samples.Count];
+            for (int i = 1; i < samples.Count; i++) dist[i] = dist[i - 1] + Vector3.Distance(samples[i - 1], samples[i]);
+
+            var go = new GameObject("RouteLine");
+            go.transform.SetParent(root, false);
+            var line = go.AddComponent<RouteLine>();
+            var chunks = new List<GameObject>(); var c0 = new List<float>(); var c1 = new List<float>();
+            int start = 0;
+            for (int i = 1; i < samples.Count; i++)
+            {
+                bool split = i == samples.Count - 1 || kinds[i + 1] != kinds[i] || dist[i] - dist[start] >= 8f;
+                if (!split) continue;
+                chunks.Add(RibbonChunk(go.transform, $"Route_{chunks.Count:000}_{kinds[i]}", samples, normals, dist, start, i, kinds[i], line.tileMeters));
+                c0.Add(dist[start]); c1.Add(dist[i]);
+                start = i;
+            }
+            line.samples = samples.ToArray(); line.distances = dist;
+            line.chunks = chunks.ToArray(); line.chunkStart = c0.ToArray(); line.chunkEnd = c1.ToArray();
+        }
+
+        private static GameObject RibbonChunk(Transform parent, string name, List<Vector3> s, List<Vector3> n, float[] dist, int from, int to, string kind, float tile)
+        {
+            float half = kind == "climb" ? 0.23f : 0.3f;
+            var verts = new List<Vector3>(); var uvs = new List<Vector2>(); var nrm = new List<Vector3>(); var tris = new List<int>();
+            for (int i = from; i <= to; i++)
+            {
+                Vector3 prev = s[Mathf.Max(i - 1, from)], next = s[Mathf.Min(i + 1, to)];
+                Vector3 tan = (next - prev); if (tan.sqrMagnitude < 1e-6f) tan = Vector3.forward; tan.Normalize();
+                Vector3 nn = kind == "climb" ? n[Mathf.Min(i + 1, to)] : n[i];
+                Vector3 side = Vector3.Cross(nn, tan); if (side.sqrMagnitude < 1e-6f) side = Vector3.right; side = side.normalized * half;
+                verts.Add(s[i] - side); verts.Add(s[i] + side);
+                float u = dist[i] / tile; uvs.Add(new Vector2(u, 0f)); uvs.Add(new Vector2(u, 1f));
+                nrm.Add(nn); nrm.Add(nn);
+                if (i > from) { int b = verts.Count - 4; tris.AddRange(new[] { b, b + 2, b + 1, b + 1, b + 2, b + 3 }); }
+            }
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(verts); mesh.SetUVs(0, uvs); mesh.SetNormals(nrm); mesh.SetTriangles(tris, 0); mesh.RecalculateBounds();
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = WildSummit.EditorTools.Art.ProceduralKit.RouteMaterial(kind == "climb" ? "Climb" : kind == "jump" ? "Jump" : "Walk");
+            mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+            return go;
         }
 
         private static void BuildAmbient(LevelLayout layout, Transform root)

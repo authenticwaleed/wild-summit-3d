@@ -330,6 +330,58 @@ namespace WildSummit.Tests.PlayMode
             Assert.IsFalse(_gc.IntroPlaying, "no intro after a checkpoint retry");
         }
 
+        // ------------------------------------------------------------------ route guide line + selection ring (D-62)
+        [UnityTest]
+        public IEnumerator PathLine_ShowsStretchAhead_FollowsProgress_RespectsGuideSetting()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            for (int i = 0; i < 5; i++) yield return null;
+            var route = _gc.Level.Route;
+            Assert.IsNotNull(route, "WS001 has a route guide line");
+            Assert.Greater(route.TotalLength, 150f, "line covers the whole route");
+            Assert.Less(route.ProgressDistance, 3f, "progress starts at CP0");
+            int visible = route.VisibleChunkCount;
+            Assert.Greater(visible, 0, "the stretch ahead is drawn");
+            Assert.Less(visible, route.chunks.Length / 2, "only the stretch ahead is drawn, not the whole level");
+            Assert.IsTrue(route.chunks[0].activeSelf, "first chunk visible at the start");
+
+            Motor.Teleport(new Vector3(-24f, 0.95f, 68f), 0f);   // CP1 on the shelf
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.Greater(route.ProgressDistance, 80f, "progress follows the player");
+            Assert.IsFalse(route.chunks[0].activeSelf, "the stretch behind is hidden");
+
+            _root.Settings.guideMarkers = false;
+            yield return null; yield return null;
+            Assert.AreEqual(0, route.VisibleChunkCount, "Guide setting off hides the line");
+            _root.Settings.guideMarkers = true;
+            yield return null; yield return null;
+            Assert.Greater(route.VisibleChunkCount, 0, "and turning it on shows it again");
+        }
+
+        [UnityTest]
+        public IEnumerator FocusRing_CirclesTheItemInFocus_AndHidesWhenLookingAway()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            var ring = _gc.Level.FocusRing;
+            Assert.IsNotNull(ring, "level has a selection ring");
+            Assert.IsFalse(ring.gameObject.activeSelf, "hidden while nothing is in focus");
+            yield return MoveTo(2.5f, 0f, 12.2f);
+            yield return Face(new Vector3(2.5f, 0.25f, 13f));
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsNotNull(_gc.Level.Focus, "food in focus");
+            Assert.IsTrue(ring.gameObject.activeSelf, "ring shown on the focused item");
+            var food = _gc.Level.Focus.transform.position;
+            Vector3 r = ring.transform.position;
+            Assert.Less(new Vector2(r.x - food.x, r.z - food.z).magnitude, 0.2f, "ring centred under the item");
+            Assert.AreEqual(0.03f, r.y, 0.1f, "ring sits on the sand");
+            yield return Face(new Vector3(2.5f, 1.5f, 2f));   // look back toward the camp
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsNull(_gc.Level.Focus);
+            Assert.IsFalse(ring.gameObject.activeSelf, "ring hidden when looking away");
+        }
+
         // ------------------------------------------------------------------ phase 2: climbing presentation (D-58)
         [UnityTest]
         public IEnumerator Climbing_PlantsHandsAndFeetOnWall_ThenReleasesAfterMantle()
@@ -404,6 +456,23 @@ namespace WildSummit.Tests.PlayMode
             }
             _bot.Grab = false; _bot.Move = Vector2.zero;
             Debug.Log("[WS-CLIMBCAP] wrote captures to " + Path.GetFullPath(dir) + " mantleShot=" + shotMantle);
+        }
+
+        /// <summary>QA evidence only (explicit): the selection ring under the focused food and the path line, from the game camera.</summary>
+        [UnityTest, Explicit("QA capture"), Category("QACapture")]
+        public IEnumerator QA_CaptureGuideAndFocusRing()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            Time.timeScale = 1f;
+            string dir = Path.Combine(Application.dataPath, "..", "Docs", "QA", "Captures", "levels");
+            Directory.CreateDirectory(dir);
+            yield return MoveTo(2.0f, 0f, 11.6f);   // about 1.5 m from the food: in interaction reach
+            yield return Face(new Vector3(2.5f, 0.25f, 13f));
+            yield return new WaitForSeconds(0.6f);
+            Assert.IsTrue(_gc.Level.FocusRing.gameObject.activeSelf, "ring visible for the capture");
+            yield return Shot(dir, "WS001_focus_ring", Motor, Vector3.zero, useGameCamera: true);
+            yield return Shot(dir, "WS001_focus_ring_close", Motor, new Vector3(-0.6f, 1.6f, -1.2f));
         }
 
         private static IEnumerator Shot(string dir, string name, PlayerMotor motor, Vector3 offset, bool useGameCamera = false)
@@ -512,6 +581,7 @@ namespace WildSummit.Tests.PlayMode
             _bot.Grab = true; yield return null; _bot.Grab = false;
             float end = Time.time + 6f;
             while (Time.time < end && !(Motor.State == MotorState.Grounded && Motor.transform.position.y >= minY)) yield return null;
+            yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();
             Assert.GreaterOrEqual(Motor.transform.position.y, minY, $"mantle failed; state {Motor.State}");
         }
 
@@ -531,6 +601,7 @@ namespace WildSummit.Tests.PlayMode
             }
             _bot.Move = Vector2.zero; _bot.Grab = false;
             yield return null;
+            yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();   // let trigger events (reach volumes) arrive
             Assert.GreaterOrEqual(Motor.transform.position.y, minY, $"climb to {minY} failed; state {Motor.State}");
         }
 
