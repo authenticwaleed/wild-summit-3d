@@ -182,6 +182,50 @@ Route-bot fixes made while building (bot-only, not gameplay): climb helpers acce
 
 **Emulator (API 35), debug APK 78.4 MB:** autoplay L1→L3 **PASS**, 0 exceptions, 0 Unity errors. WS001 1:06, **WS002 1:22** (was 0:34), WS003 0:22. Screenshots confirm: maze foliage, stream + log prompt, one beam at a time in each marker's colour, terraces, hop and drop prompts, overlook marker.
 
+## Route guide line + selection ring (D-62, 2026-12-01)
+**Automated (MCP runner):** EditMode **59/59** (job 8d857219). PlayMode **36 passed, 2 skipped** (job e5d0040a; the skips are the two explicit-only QA capture tests, both passing when run by name).
+
+| Test | Checks |
+|---|---|
+| `PathLine_ShowsStretchAhead_FollowsProgress_RespectsGuideSetting` | WS001 line covers the route (> 150 m); at the start only the stretch ahead is shown; after moving to CP1 progress > 80 m and the start is hidden; Guide setting off hides everything, on shows it again |
+| `FocusRing_CirclesTheItemInFocus_AndHidesWhenLookingAway` | Ring hidden with no focus; shown centred under the focused food (< 0.2 m) on the sand; hidden when looking away |
+| `QA_CaptureGuideAndFocusRing` (explicit) | Game-camera capture of the ring + pointer and the path line |
+
+**Found and fixed while building:**
+- The path line was nearly invisible. The chevron texture generator used Unity's `Mathf.SmoothStep(a, b, t)` (which blends a→b) as if it were a smoothstep edge, so every pixel came out about 20 % opaque. A proper edge function was added, and the line was made bolder (solid strip, outlined chevrons, 0.6 m wide).
+- The ring was hidden behind Rowan's body when the item was right in front of him. The ring was enlarged and a floating pointer added above the item.
+- One full run had a single failure (`WS003_MossSteps_DryRouteToken_Completes`, "all objectives complete") during a run where the Editor bridge dropped for about 2 minutes. The test passes on its own. Cause: the check could run before the physics step that delivers the reach-trigger event. The climb/mantle helpers now wait two physics steps; the full suite then passed.
+
+**Owner follow-up:** the line was made lighter (pastel, translucent, soft outline); captures re-rendered.
+
+**Emulator (debug APK 78.4 MB):** autoplay L1→L3 **PASS** twice, 0 exceptions, 0 Unity errors (WS001 1:05, WS002 1:22, WS003 0:22). Screenshots show the path line in third person (original and lighter versions).
+
+## Level 3 expansion (WS003 v2, D-63, 2026-12-01)
+**Automated (MCP runner):** EditMode **59/59** (job c4c6c17d). PlayMode **37 passed, 2 skipped** (job 51c1dd88; the skips are the explicit QA captures). Content validator: 0 issues.
+
+| Test | Checks |
+|---|---|
+| `WS003_MossSteps_DryRouteToken_SteppedLine_Completes` | Safe steps down (no health loss), bandage, dry wall, CP1, moss drain on ledge 1, gap jump, **dry route token**, stepped line on wall 3 (three climbs with rests), CP2, exit |
+| `WS003_FailAfterCP1_Retry_SteppedAndBareLines_Complete` | Fail after ledge 1 → retry at CP1 restores inventory/objectives and counts one fall; then the **stepped line** on wall 2 and the **bare 10 m direct line** on wall 3 (no fall from full stamina) |
+| `WS003_Outro_PanoramaPlaysBeforeResults_AndSkips` | At the exit the panorama plays first (results not yet shown); skipping shows the results |
+
+Found and fixed while building: the third-ledge reach volume started 3 m past the bare line's top edge (the objective would not count there), so it was extended; the "safe" 1.6 m steps cost 2.3 health in one run (edge drop margin), so all steps were changed to 1.2 m (WS003) and 1.3–1.4 m (WS002).
+
+**Emulator (debug APK 78.4 MB):** autoplay L1→L3 **PASS**, 0 exceptions, 0 Unity errors: WS001 1:06, WS002 1:22, **WS003 1:02** (was 0:22). Screenshots: climb arrows, CP1 saved, gap prompt, dry face, waterfall, wall 3, and the letterboxed panorama over the valley before the results.
+
+## Small fixes (2026-12-01)
+**Automated:** PlayMode new test `AndroidBack_FirstPressOnNewKeyboardDevice_OpensPause` (adds a fresh keyboard device and queues press + release in one update: the first press must pause, the second resumes). Pause + UI tests re-run: pass. Full suites in the commit run below.
+
+**Emulator (debug APK):**
+
+| Check | Before | After |
+|---|---|---|
+| First Back press after a fresh launch (in a level) | Nothing; the 2nd press opened pause (KI-014) | **Pause opens on the 1st press**; logcat `[WS-INPUT]` shows the device's first events, then down → pause |
+| Quick slots in third person | Bottom-centre bar over Rowan's legs | 2×2 grid top-left above the stick; Rowan clear in the centre |
+| Autoplay L1→L3 | PASS | **PASS**, 0 exceptions, 0 Unity errors (1:06 / 1:23 / 1:02) |
+
+**KI-007 trace:** see KNOWN_ISSUES (engine "Auto" rule matched debug-link and configuration types; no network calls).
+
 ## Not yet run
 - **Human playthroughs (M1-36, 5× L1→L3) on a physical phone: BLOCKED (no physical device, KI-001).** Emulator tests above are done.
 - Batch-mode reruns of the M1 suites: the interactive Editor stayed open for MCP work (one Editor per project), so M1 suites ran through the Editor's test runner. The batch command (`tools/run_unity_tests.sh`) was verified in M0.

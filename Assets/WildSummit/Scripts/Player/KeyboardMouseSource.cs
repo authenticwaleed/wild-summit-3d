@@ -32,9 +32,7 @@ namespace WildSummit.Player
                 raw.JumpPressed |= kb.spaceKey.wasPressedThisFrame;
                 raw.InteractPressed |= kb.eKey.wasPressedThisFrame;
                 raw.SprintDown |= kb.leftShiftKey.isPressed;
-                // Escape fires on RELEASE (Android Back semantics). On Android the keyboard device is created by the first
-                // Back press, which swallowed that press's down edge (emulator test 2026-11-30); the up edge still arrives.
-                raw.PausePressed |= kb.escapeKey.wasReleasedThisFrame || kb.pKey.wasPressedThisFrame;
+                raw.PausePressed |= kb.pKey.wasPressedThisFrame;
                 raw.InventoryPressed |= kb.tabKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame;
                 raw.CrouchPressed |= kb.cKey.wasPressedThisFrame || kb.leftCtrlKey.wasPressedThisFrame;
                 if (kb.digit1Key.wasPressedThisFrame) raw.UseSlot = 0;
@@ -42,6 +40,9 @@ namespace WildSummit.Player
                 if (kb.digit3Key.wasPressedThisFrame) raw.UseSlot = 2;
                 if (kb.digit4Key.wasPressedThisFrame) raw.UseSlot = 3;
             }
+
+            // Back / Escape comes from the event stream so the first press after launch is not lost (KI-014)
+            raw.PausePressed |= BackButton.ConsumePressed();
 
             var mouse = Mouse.current;
             if (MouseEnabled && mouse != null && Cursor.lockState == CursorLockMode.Locked)

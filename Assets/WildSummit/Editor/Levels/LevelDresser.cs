@@ -291,6 +291,7 @@ namespace WildSummit.EditorTools.Levels
                 Spawn("Cloud_" + "ABC"[i % 3], back, p, Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), new Vector3(s, s * 0.8f, s), false, false, isStatic: false);
             }
 
+            if (layout.environment.vista) BuildVista(back, level, rng);
             if (theme != "beach") return;
 
             // ---- sea to the south (-z)
@@ -329,6 +330,31 @@ namespace WildSummit.EditorTools.Levels
                 float w = 40f + (float)rng.NextDouble() * 70f;
                 Spawn(i % 2 == 0 ? "Island_A" : "Island_B", back, p, Quaternion.Euler(0, rng.Next(360), 0), new Vector3(w, w * (0.35f + (float)rng.NextDouble() * 0.3f), w * 0.8f), false, false, isStatic: false);
             }
+        }
+
+        /// <summary>Panoramic valley beyond the level's north edge (D-63): forest floor, a winding river, forest and ridges.</summary>
+        private static void BuildVista(Transform back, Bounds level, System.Random rng)
+        {
+            float z0 = level.max.z;
+            Vector3 c = level.center;
+            Quad(back, "ValleyFloor", new Vector3(c.x, -1.2f, z0 + 430f), new Vector2(1500f, 860f), "JungleB");
+            for (int i = 0; i < 48; i++)   // overlapping short segments: a continuous meander seen from the lookout
+            {
+                float zz = z0 + 40f + i * 9f;
+                float x = c.x - 30f + Mathf.Sin(i * 0.16f) * 70f;
+                Quad(back, "River_" + i, new Vector3(x, -1.1f, zz), new Vector2(14f + i * 0.25f, 12f), "WaterDeep");
+            }
+            for (int i = 0; i < 110; i++)
+            {
+                float x = c.x + ((float)rng.NextDouble() - 0.5f) * 560f;
+                float z = z0 + 18f + (float)rng.NextDouble() * 360f;
+                double r = rng.NextDouble();
+                string prefab = r < 0.45 ? "JungleTree_Tall" : r < 0.8 ? "JungleTree_A" : "JungleTree_B";
+                float s = 1.4f + (float)rng.NextDouble() * 1.8f;
+                Spawn(prefab, back, new Vector3(x, -1.2f, z), Quaternion.Euler(0, rng.Next(360), 0), Vector3.one * s, false, false);
+            }
+            foreach (float sx in new[] { -1f, 1f })
+                Spawn("Mountain_A", back, new Vector3(c.x + sx * 170f, -6f, z0 + 190f), Quaternion.Euler(0, rng.Next(360), 0), new Vector3(160, 70, 160), false, false, isStatic: false);
         }
 
         public static void Quad(Transform parent, string name, Vector3 center, Vector2 size, string paletteKey)

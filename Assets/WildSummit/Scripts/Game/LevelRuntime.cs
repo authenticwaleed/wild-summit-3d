@@ -45,7 +45,10 @@ namespace WildSummit.Game
         private readonly List<ExitTrigger> _exits = new List<ExitTrigger>();
         private readonly List<GuideWaypoint> _waypoints = new List<GuideWaypoint>();
         private int _waypointReached = -1;
-        private LevelIntro _intro;
+        private LevelIntro _intro, _outro;
+        private RouteLine _route;
+        private WildSummit.Core.Art.FocusRing _ring;
+        private int _surfaceMask = ~0;
         private readonly HashSet<string> _collected = new HashSet<string>();
 
         private CheckpointSnapshot _snapshot;
@@ -68,8 +71,16 @@ namespace WildSummit.Game
         public CheckpointSnapshot LastSnapshot => _snapshot;
         /// <summary>Intro fly-over to play now: present, enabled and the level started fresh (not a checkpoint continue).</summary>
         public LevelIntro PendingIntro => _intro != null && _intro.Valid && LevelIntro.Enabled && _mode != LevelEntryMode.Continue ? _intro : null;
+        /// <summary>End-of-level panorama to play before the results screen (D-63), if any.</summary>
+        public LevelIntro PendingOutro => _outro != null && _outro.Valid && LevelIntro.Enabled ? _outro : null;
         /// <summary>Highest guide waypoint order reached (-1 = none); for tests/diagnostics.</summary>
         public int WaypointReached => _waypointReached;
+        /// <summary>Route guide line (D-62), if the level has one.</summary>
+        public RouteLine Route => _route;
+        /// <summary>Selection ring under the focused item (D-62).</summary>
+        public WildSummit.Core.Art.FocusRing FocusRing => _ring;
+        /// <summary>The interactable currently in focus (prompt shown), or null.</summary>
+        public Interactable Focus => _focus;
         public event Action<string> CheckpointSaved;
         public event Action Completed;
         public event Action<string> FailedWithCause;
@@ -125,6 +136,9 @@ namespace WildSummit.Game
             }
             RefreshSlots();
             UpdateObjectiveHud();
+            int player = LayerMask.NameToLayer(Ids.Layers.Player);
+            _surfaceMask = ~(1 << 2); if (player >= 0) _surfaceMask &= ~(1 << player);
+            if (_route != null) { _route.ResetProgress(_motor.transform.position); _route.Tick(_motor.transform.position, _root.Settings.guideMarkers); }
         }
 
         private void Discover()
@@ -140,7 +154,13 @@ namespace WildSummit.Game
                 foreach (var e in go.GetComponentsInChildren<ExitTrigger>(true)) { _exits.Add(e); e.Entered += OnExit; }
                 _markers.AddRange(go.GetComponentsInChildren<SignalMarker>(true));
                 _waypoints.AddRange(go.GetComponentsInChildren<GuideWaypoint>(true));
-                if (_intro == null) _intro = go.GetComponentInChildren<LevelIntro>(true);
+                foreach (var li in go.GetComponentsInChildren<LevelIntro>(true))
+                {
+                    if (li.isOutro) { if (_outro == null) _outro = li; }
+                    else if (_intro == null) _intro = li;
+                }
+                if (_route == null) _route = go.GetComponentInChildren<RouteLine>(true);
+                if (_ring == null) _ring = go.GetComponentInChildren<WildSummit.Core.Art.FocusRing>(true);
             }
             _markers.Sort((a, b) => a.order.CompareTo(b.order));
             _waypoints.Sort((a, b) => a.order.CompareTo(b.order));
@@ -167,6 +187,7 @@ namespace WildSummit.Game
             _motor.Teleport(cp.transform.position, cp.transform.eulerAngles.y);
             _waypointReached = -1;      // re-derived from the waypoint at this checkpoint on the next guide update
             TrackWaypoints();
+            _route?.ResetProgress(cp.transform.position);
         }
 
         /// <summary>Marks route waypoints within reach as passed (guidance only moves forward until a respawn).</summary>
@@ -444,6 +465,12 @@ namespace WildSummit.Game
                 if (f.UseSlot >= 0) UseSlot(f.UseSlot);
             }
             else _focus = null;
+            if (_ring != null)
+            {
+                if (_focus != null) _ring.Show(_focus.transform, _surfaceMask);
+                else _ring.Hide();
+            }
+            _route?.Tick(_motor.transform.position, _root.Settings.guideMarkers && !_finished);
 
             // trigger exits are not reported while the motor has its controller disabled (mantle/teleport): re-check the zone
             if (_activePrompt != null && !StillInside(_activePrompt)) _activePrompt = null;

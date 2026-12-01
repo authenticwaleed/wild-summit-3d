@@ -24,6 +24,7 @@ namespace WildSummit.UI
         private TextMeshProUGUI _guideLabel;
         private Image _promptBg, _toastBg;
         private readonly Image[] _slotIcons = new Image[4];
+        private RectTransform _slotsRect;
         private readonly GameObject[] _slotBadges = new GameObject[4];
         private readonly TextMeshProUGUI[] _slotCounts = new TextMeshProUGUI[4];
         private float _toastUntil;
@@ -82,13 +83,16 @@ namespace WildSummit.UI
             var view = UiKit.IconButton(v.Controls, "View", th?.glyphView, 92, () => v.OnToggleView?.Invoke(), "V");
             UiKit.Place((RectTransform)view.transform, new Vector2(1, 1), new Vector2(92, 92), new Vector2(-298, -72), new Vector2(0.5f, 0.5f));
 
-            // quick slots (bottom center): rounded tiles with item icon + count badge
+            // quick slots: 2x2 grid on the left edge above the stick (KI-024: a bottom-centre bar covered Rowan's legs
+            // in third person); mirrored to the right edge in the left-handed layout (ApplyLayout)
             var slots = UiKit.Rect(safe, "Slots");
-            UiKit.Place(slots, new Vector2(0.5f, 0f), new Vector2(4 * 132, 124), new Vector2(0, 64));
+            UiKit.Place(slots, new Vector2(0f, 0f), new Vector2(2 * 124 + 8, 2 * 124 + 8), new Vector2(36f, 440f), new Vector2(0f, 0f));
+            v._slotsRect = slots;
             for (int i = 0; i < 4; i++)
             {
-                var b = UiKit.Button(slots, "Slot" + i, "", null, new Vector2(118, 118), 24, new Color(0.02f, 0.07f, 0.13f, 0.45f));
-                UiKit.Place((RectTransform)b.transform, new Vector2(0, 0.5f), new Vector2(118, 118), new Vector2(66 + i * 132, 0), new Vector2(0.5f, 0.5f));
+                int col = i % 2, row = i / 2;
+                var b = UiKit.Button(slots, "Slot" + i, "", null, new Vector2(112, 112), 24, new Color(0.02f, 0.07f, 0.13f, 0.45f));
+                UiKit.Place((RectTransform)b.transform, new Vector2(0, 1), new Vector2(112, 112), new Vector2(60 + col * 124, -(60 + row * 124)), new Vector2(0.5f, 0.5f));
                 var slotLabel = b.GetComponentInChildren<TextMeshProUGUI>();
                 slotLabel.textWrappingMode = TextWrappingModes.NoWrap;   // "Bandage" must not break mid-word
                 slotLabel.enableAutoSizing = true; slotLabel.fontSizeMin = 14; slotLabel.fontSizeMax = 24;
@@ -274,6 +278,12 @@ namespace WildSummit.UI
                 RightCluster.localScale = new Vector3(-1, 1, 1);   // mirror positions…
             }
             if (Touch.Stick) Touch.Stick.Mirrored = leftHanded;
+            if (_slotsRect != null)   // slots sit above the stick, on whichever side the stick is
+            {
+                var a = leftHanded ? new Vector2(1f, 0f) : new Vector2(0f, 0f);
+                _slotsRect.anchorMin = _slotsRect.anchorMax = a; _slotsRect.pivot = a;
+                _slotsRect.anchoredPosition = new Vector2(leftHanded ? -36f : 36f, 440f);
+            }
             for (int i = 0; i < _scalableCount; i++)
             {
                 var rt = _scalable[i];

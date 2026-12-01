@@ -17,6 +17,8 @@ namespace WildSummit.Game.Level
         public float[] times = new float[0];
         public string titleKey;
         public string subtitleKey;
+        /// <summary>True for an end-of-level panorama (played before the results screen) instead of an intro.</summary>
+        public bool isOutro;
 
         public float Duration => times != null && times.Length > 0 ? times[times.Length - 1] : 0f;
         public bool Valid => positions != null && lookAts != null && times != null && positions.Length >= 2 && positions.Length == lookAts.Length && positions.Length == times.Length;

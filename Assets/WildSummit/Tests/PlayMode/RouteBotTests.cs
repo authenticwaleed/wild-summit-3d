@@ -330,6 +330,85 @@ namespace WildSummit.Tests.PlayMode
             Assert.IsFalse(_gc.IntroPlaying, "no intro after a checkpoint retry");
         }
 
+        /// <summary>
+        /// KI-014 regression: on a phone the keyboard device is created by the first Back press, and that press's down and
+        /// up arrive in the same update as the device. The first press must still open the pause menu.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator AndroidBack_FirstPressOnNewKeyboardDevice_OpensPause()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            Time.timeScale = 1f;
+            Assert.IsFalse(_gc.IsPaused);
+            var kb = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>("AndroidBackTestKeyboard");
+            try
+            {
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Escape));
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+                yield return null; yield return null; yield return null;
+                Assert.IsTrue(_gc.IsPaused, "first Back press on a brand-new keyboard device opens pause");
+                Assert.IsTrue(_gc.Overlays.PauseOpen);
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState(UnityEngine.InputSystem.Key.Escape));
+                UnityEngine.InputSystem.InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState());
+                yield return null; yield return null; yield return null;
+                Assert.IsFalse(_gc.IsPaused, "second press resumes (one toggle per press)");
+            }
+            finally { UnityEngine.InputSystem.InputSystem.RemoveDevice(kb); }
+        }
+
+        // ------------------------------------------------------------------ route guide line + selection ring (D-62)
+        [UnityTest]
+        public IEnumerator PathLine_ShowsStretchAhead_FollowsProgress_RespectsGuideSetting()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            for (int i = 0; i < 5; i++) yield return null;
+            var route = _gc.Level.Route;
+            Assert.IsNotNull(route, "WS001 has a route guide line");
+            Assert.Greater(route.TotalLength, 150f, "line covers the whole route");
+            Assert.Less(route.ProgressDistance, 3f, "progress starts at CP0");
+            int visible = route.VisibleChunkCount;
+            Assert.Greater(visible, 0, "the stretch ahead is drawn");
+            Assert.Less(visible, route.chunks.Length / 2, "only the stretch ahead is drawn, not the whole level");
+            Assert.IsTrue(route.chunks[0].activeSelf, "first chunk visible at the start");
+
+            Motor.Teleport(new Vector3(-24f, 0.95f, 68f), 0f);   // CP1 on the shelf
+            for (int i = 0; i < 5; i++) yield return null;
+            Assert.Greater(route.ProgressDistance, 80f, "progress follows the player");
+            Assert.IsFalse(route.chunks[0].activeSelf, "the stretch behind is hidden");
+
+            _root.Settings.guideMarkers = false;
+            yield return null; yield return null;
+            Assert.AreEqual(0, route.VisibleChunkCount, "Guide setting off hides the line");
+            _root.Settings.guideMarkers = true;
+            yield return null; yield return null;
+            Assert.Greater(route.VisibleChunkCount, 0, "and turning it on shows it again");
+        }
+
+        [UnityTest]
+        public IEnumerator FocusRing_CirclesTheItemInFocus_AndHidesWhenLookingAway()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            var ring = _gc.Level.FocusRing;
+            Assert.IsNotNull(ring, "level has a selection ring");
+            Assert.IsFalse(ring.gameObject.activeSelf, "hidden while nothing is in focus");
+            yield return MoveTo(2.5f, 0f, 12.2f);
+            yield return Face(new Vector3(2.5f, 0.25f, 13f));
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsNotNull(_gc.Level.Focus, "food in focus");
+            Assert.IsTrue(ring.gameObject.activeSelf, "ring shown on the focused item");
+            var food = _gc.Level.Focus.transform.position;
+            Vector3 r = ring.transform.position;
+            Assert.Less(new Vector2(r.x - food.x, r.z - food.z).magnitude, 0.2f, "ring centred under the item");
+            Assert.AreEqual(0.03f, r.y, 0.1f, "ring sits on the sand");
+            yield return Face(new Vector3(2.5f, 1.5f, 2f));   // look back toward the camp
+            for (int i = 0; i < 3; i++) yield return null;
+            Assert.IsNull(_gc.Level.Focus);
+            Assert.IsFalse(ring.gameObject.activeSelf, "ring hidden when looking away");
+        }
+
         // ------------------------------------------------------------------ phase 2: climbing presentation (D-58)
         [UnityTest]
         public IEnumerator Climbing_PlantsHandsAndFeetOnWall_ThenReleasesAfterMantle()
@@ -404,6 +483,23 @@ namespace WildSummit.Tests.PlayMode
             }
             _bot.Grab = false; _bot.Move = Vector2.zero;
             Debug.Log("[WS-CLIMBCAP] wrote captures to " + Path.GetFullPath(dir) + " mantleShot=" + shotMantle);
+        }
+
+        /// <summary>QA evidence only (explicit): the selection ring under the focused food and the path line, from the game camera.</summary>
+        [UnityTest, Explicit("QA capture"), Category("QACapture")]
+        public IEnumerator QA_CaptureGuideAndFocusRing()
+        {
+            yield return StartLevel("WS001");
+            EnsureRunning();
+            Time.timeScale = 1f;
+            string dir = Path.Combine(Application.dataPath, "..", "Docs", "QA", "Captures", "levels");
+            Directory.CreateDirectory(dir);
+            yield return MoveTo(2.0f, 0f, 11.6f);   // about 1.5 m from the food: in interaction reach
+            yield return Face(new Vector3(2.5f, 0.25f, 13f));
+            yield return new WaitForSeconds(0.6f);
+            Assert.IsTrue(_gc.Level.FocusRing.gameObject.activeSelf, "ring visible for the capture");
+            yield return Shot(dir, "WS001_focus_ring", Motor, Vector3.zero, useGameCamera: true);
+            yield return Shot(dir, "WS001_focus_ring_close", Motor, new Vector3(-0.6f, 1.6f, -1.2f));
         }
 
         private static IEnumerator Shot(string dir, string name, PlayerMotor motor, Vector3 offset, bool useGameCamera = false)
@@ -512,6 +608,7 @@ namespace WildSummit.Tests.PlayMode
             _bot.Grab = true; yield return null; _bot.Grab = false;
             float end = Time.time + 6f;
             while (Time.time < end && !(Motor.State == MotorState.Grounded && Motor.transform.position.y >= minY)) yield return null;
+            yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();
             Assert.GreaterOrEqual(Motor.transform.position.y, minY, $"mantle failed; state {Motor.State}");
         }
 
@@ -531,6 +628,7 @@ namespace WildSummit.Tests.PlayMode
             }
             _bot.Move = Vector2.zero; _bot.Grab = false;
             yield return null;
+            yield return new WaitForFixedUpdate(); yield return new WaitForFixedUpdate();   // let trigger events (reach volumes) arrive
             Assert.GreaterOrEqual(Motor.transform.position.y, minY, $"climb to {minY} failed; state {Motor.State}");
         }
 
@@ -809,8 +907,8 @@ namespace WildSummit.Tests.PlayMode
 
             // descent by the step ledges: no damage
             yield return MoveTo(15.5f, 10f, 125f);
-            yield return MoveTo(15.5f, 8.4f, 127f);
-            yield return MoveTo(15.5f, 6.8f, 129f);
+            yield return MoveTo(15.5f, 8.7f, 127f);
+            yield return MoveTo(15.5f, 7.4f, 129f);
             yield return MoveTo(15.5f, 6.0f, 131.5f);
             yield return new WaitForSeconds(0.3f);
             Assert.AreEqual(hp0, Motor.Vitals.Health, 0.01f, "climbing the terraces and taking the step ledges costs no health");
@@ -848,55 +946,82 @@ namespace WildSummit.Tests.PlayMode
             Motor.Teleport(new Vector3(15.5f, 10.05f, 124.6f), 0f);
             for (int i = 0; i < 10; i++) yield return null;
             hp = Motor.Vitals.Health;
-            yield return MoveTo(15.5f, 8.4f, 127f);
-            yield return MoveTo(15.5f, 6.8f, 129f);
+            yield return MoveTo(15.5f, 8.7f, 127f);
+            yield return MoveTo(15.5f, 7.4f, 129f);
             yield return MoveTo(15.5f, 6.0f, 131.5f);
             yield return new WaitForSeconds(0.4f);
-            Assert.AreEqual(hp, Motor.Vitals.Health, 0.01f, "step ledges (each drop <= 1.6 m) are safe");
+            Assert.AreEqual(hp, Motor.Vitals.Health, 0.01f, "step ledges (each drop <= 1.4 m) are safe");
         }
 
         // ------------------------------------------------------------------ L3
+        // ------------------------------------------------------------------ L3 (layout v2, D-63)
+        /// <summary>WS003 v2 opening: overlook steps down (safe), bandage, dry practice wall, stop on CP1.</summary>
+        private IEnumerator WS003_ToCP1()
+        {
+            float hp = Motor.Vitals.Health;
+            yield return MoveTo(0f, 6f, 3.5f);
+            yield return MoveTo(0f, 4.8f, 5.6f);
+            yield return MoveTo(0f, 3.6f, 8.1f);
+            yield return MoveTo(0f, 2.4f, 10.6f);
+            yield return MoveTo(0f, 1.2f, 13.1f);
+            yield return MoveTo(0f, 0f, 15f);
+            yield return new WaitForSeconds(0.2f);
+            Assert.AreEqual(hp, Motor.Vitals.Health, 0.01f, "the dry steps down are safe (1.2 m drops)");
+            yield return MoveTo(3f, 0f, 17.2f);
+            yield return Interact(new Vector3(3f, 0.25f, 18f));
+            Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Bandage));
+            yield return MoveTo(0f, 0f, 25.2f);
+            yield return Climb(new Vector3(0f, 1.5f, 26f), 2.9f);
+            yield return MoveTo(0f, 3f, 29.6f);
+            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId, "CP1 before the moss ledges");
+        }
+
         [UnityTest]
-        public IEnumerator WS003_MossSteps_DryRouteToken_Completes()
+        public IEnumerator WS003_MossSteps_DryRouteToken_SteppedLine_Completes()
         {
             yield return StartLevel("WS003");
-            yield return MoveTo(3f, 0f, 5.2f);
-            yield return Interact(new Vector3(3f, 0.25f, 6f));
-            Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Bandage));
-
-            yield return MoveTo(0f, 0f, 13.2f);
+            yield return WS003_ToCP1();
+            yield return MoveTo(0f, 3f, 30.3f);
             float s0 = Motor.Vitals.Stamina;
-            yield return Climb(new Vector3(0f, 1.6f, 15f), 3.9f);
+            yield return Climb(new Vector3(0f, 4.5f, 31f), 6.9f);
             Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS003.OBJ.ledge_1"));
-            Assert.Less(Motor.Vitals.Stamina, s0 - 15f, "moss drained stamina");
-
+            Assert.Less(Motor.Vitals.Stamina, s0 - 15f, "4 m of moss drains stamina");
             yield return Rest();
-            yield return MoveTo(8f, 4f, 21.2f);
-            yield return Climb(new Vector3(8f, 5.6f, 23f), 8.9f);
+            yield return MoveTo(0f, 7f, 44.4f, tolerance: 0.25f);
+            yield return JumpTo(new Vector3(0f, 7f, 47.3f));
+            // dry alternate route (optional token) on the right of the second wall
+            yield return MoveTo(9f, 7f, 51.3f);
+            yield return Climb(new Vector3(9f, 8.5f, 52f), 13.9f);
             Assert.IsTrue(_gc.Level.TokenFound, "dry alternate route found");
-            yield return MoveTo(0f, 9f, 27f);
+            yield return MoveTo(0f, 14f, 57f);
             Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS003.OBJ.ledge_2"));
-
-            yield return MoveTo(0f, 9f, 29.2f);
+            yield return MoveTo(0f, 14f, 75.3f);
+            yield return Mantle(new Vector3(0f, 14.6f, 76f), 15.1f);
             yield return Rest();
-            yield return Climb(new Vector3(0f, 10.6f, 31f), 13.9f);
-            Assert.IsTrue(_gc.Level.Objectives.AllComplete);
-            yield return MoveTo(0f, 14f, 35.6f);
-            yield return MoveTo(0f, 14f, 37.3f);
+            // third wall, stepped line: three short climbs with rests
+            yield return MoveTo(0f, 15.2f, 79.3f);
+            yield return Climb(new Vector3(0f, 16.7f, 80f), 18.6f);
+            yield return Rest();
+            yield return MoveTo(0f, 18.7f, 80.9f);
+            yield return Climb(new Vector3(0f, 20.2f, 81.5f), 22.1f);
+            yield return Rest();
+            yield return MoveTo(0f, 22.2f, 82.4f);
+            yield return Climb(new Vector3(0f, 23.7f, 83f), 25.1f);
+            Assert.IsTrue(_gc.Level.Objectives.AllComplete, "three wet ledges climbed");
+            yield return MoveTo(0f, 25.2f, 100f);
+            Assert.AreEqual("CP2", _gc.Level.LastSnapshot.checkpointId);
+            yield return MoveTo(0f, 25.2f, 146.6f);
             yield return WaitFinished();
             Assert.IsTrue(_root.Progression.HasToken("WS003.OPT"));
         }
 
         [UnityTest]
-        public IEnumerator WS003_FailAfterCP1_RetryRestoresCheckpoint_ThenCompletes()
+        public IEnumerator WS003_FailAfterCP1_Retry_SteppedAndBareLines_Complete()
         {
             yield return StartLevel("WS003");
-            yield return MoveTo(3f, 0f, 5.2f);
-            yield return Interact(new Vector3(3f, 0.25f, 6f));
-            yield return MoveTo(0f, 0f, 12f);
-            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId);
-            yield return MoveTo(0f, 0f, 13.2f);
-            yield return Climb(new Vector3(0f, 1.6f, 15f), 3.9f);
+            yield return WS003_ToCP1();
+            yield return MoveTo(0f, 3f, 30.3f);
+            yield return Climb(new Vector3(0f, 4.5f, 31f), 6.9f);
             Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS003.OBJ.ledge_1"));
 
             _gc.Level.Fail("fail.out_of_bounds");
@@ -906,22 +1031,64 @@ namespace WildSummit.Tests.PlayMode
             _root.Input.Suspended = false;
             yield return new WaitForSecondsRealtime(0.6f);
             Assert.IsFalse(_gc.Level.Failed);
-            Assert.Less(Motor.transform.position.z, 12f, "respawned at CP1");
+            Assert.AreEqual(29.6f, Motor.transform.position.z, 1.0f, "respawned at CP1");
             Assert.IsFalse(_gc.Level.Objectives.IsComplete("WS003.OBJ.ledge_1"), "progress after CP1 rolled back");
             Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Bandage), "inventory restored from snapshot");
             Assert.AreEqual(1, _gc.Level.Falls, "the setback counted once");
 
-            yield return MoveTo(0f, 0f, 13.2f);
-            yield return Climb(new Vector3(0f, 1.6f, 15f), 3.9f);
+            yield return MoveTo(0f, 3f, 30.3f);
+            yield return Climb(new Vector3(0f, 4.5f, 31f), 6.9f);
             yield return Rest();
-            yield return MoveTo(0f, 4f, 21.2f);
-            yield return Climb(new Vector3(0f, 5.6f, 23f), 8.9f);
+            yield return MoveTo(0f, 7f, 44.4f, tolerance: 0.25f);
+            yield return JumpTo(new Vector3(0f, 7f, 47.3f));
+            // second wall, stepped line (rest on the notch)
+            yield return MoveTo(1.5f, 7f, 51.3f);
+            yield return Climb(new Vector3(1.5f, 8.5f, 52f), 10.4f);
             yield return Rest();
-            yield return MoveTo(0f, 9f, 29.2f);
-            yield return Climb(new Vector3(0f, 10.6f, 31f), 13.9f);
-            yield return MoveTo(0f, 14f, 35.6f);
-            yield return MoveTo(0f, 14f, 37.3f);
+            yield return MoveTo(1.5f, 10.5f, 52.9f);
+            yield return Climb(new Vector3(1.5f, 12f, 53.5f), 13.9f);
+            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS003.OBJ.ledge_2"));
+            yield return MoveTo(0f, 14f, 75.3f);
+            yield return Mantle(new Vector3(0f, 14.6f, 76f), 15.1f);
+            yield return Rest(99f);
+            // third wall, bare direct line on the right: 10 m of moss in one go
+            yield return MoveTo(9f, 15.2f, 79.3f);
+            yield return Climb(new Vector3(9f, 16.7f, 80f), 25.1f);
+            Assert.IsTrue(_gc.Level.Objectives.AllComplete);
+            yield return MoveTo(0f, 25.2f, 100f);
+            yield return MoveTo(0f, 25.2f, 146.6f);
             yield return WaitFinished();
+            Assert.IsFalse(_gc.Level.TokenFound, "dry route not taken");
+        }
+
+        /// <summary>Owner request (D-63): panoramic camera pan at the lookout before the results screen.</summary>
+        [UnityTest]
+        public IEnumerator WS003_Outro_PanoramaPlaysBeforeResults_AndSkips()
+        {
+            WildSummit.Game.Level.LevelIntro.Enabled = true;
+            yield return StartLevel("WS003");
+            EnsureRunning();
+            Time.timeScale = 1f;
+            Assert.IsFalse(_gc.IntroPlaying, "WS003 has no intro");
+            foreach (var p in new[] { new Vector3(0f, 7.05f, 35.5f), new Vector3(0f, 14.05f, 57f), new Vector3(0f, 25.25f, 90f) })
+            {
+                Motor.Teleport(p, 0f);
+                for (int i = 0; i < 6; i++) yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(_gc.Level.Objectives.AllComplete, "reach volumes completed");
+            Motor.Teleport(new Vector3(0f, 25.25f, 144.8f), 0f);
+            for (int i = 0; i < 4; i++) yield return null;
+            yield return MoveTo(0f, 25.2f, 146.8f, timeout: 6f);
+            for (int i = 0; i < 4; i++) yield return null;
+            Assert.IsTrue(_gc.Level.Finished, "exit reached");
+            Assert.IsTrue(_gc.IntroPlaying, "panorama plays before the results");
+            Assert.IsFalse(_gc.Overlays.ResultsOpen, "results wait for the panorama");
+            yield return new WaitForSecondsRealtime(1.5f);
+            _gc.SkipIntro();
+            float end = Time.realtimeSinceStartup + 4f;
+            while (Time.realtimeSinceStartup < end && !_gc.Overlays.ResultsOpen) yield return null;
+            Assert.IsTrue(_gc.Overlays.ResultsOpen, "results shown after the panorama");
+            Assert.IsFalse(_gc.IntroPlaying);
         }
     }
 }

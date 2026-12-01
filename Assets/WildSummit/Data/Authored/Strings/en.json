@@ -333,6 +333,22 @@
       "value": "Jump the gap to the next ledge. Missing it means a painful drop."
     },
     {
+      "key": "tut.lines",
+      "value": "Two ways up. The bare moss wall is quicker but drains you; the stepped ledges let you rest on the way."
+    },
+    {
+      "key": "tut.gap",
+      "value": "Jump across the gap. If you slip in, just pull yourself back out."
+    },
+    {
+      "key": "tut.last_wall",
+      "value": "The last wall is the tallest. Rest on each step, or race the bare wall on the right if you dare."
+    },
+    {
+      "key": "tut.lookout",
+      "value": "Follow the shelf to the lookout at the far end."
+    },
+    {
       "key": "ui.intro.skip",
       "value": "Tap to skip"
     },
@@ -467,6 +483,10 @@
     {
       "key": "obj.WS003.ledge_3",
       "value": "Climb the third ledge to the moss shelf"
+    },
+    {
+      "key": "level.WS003.outro",
+      "value": "The moss shelf. The whole jungle lies below."
     },
     {
       "key": "note.WS001.crew_note.title",

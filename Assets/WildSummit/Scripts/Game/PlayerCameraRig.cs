@@ -124,7 +124,7 @@ namespace WildSummit.Game
         /// Flies a temporary camera along the intro keyframes, then blends back to the player camera.
         /// <paramref name="skip"/> is polled every frame; returning true ends the fly-over early (with the same blend back).
         /// </summary>
-        public IEnumerator PlayIntro(WildSummit.Game.Level.LevelIntro intro, System.Func<bool> skip, float blendBack = 1.1f)
+        public IEnumerator PlayIntro(WildSummit.Game.Level.LevelIntro intro, System.Func<bool> skip, float blendBack = 1.1f, float blendIn = 0f)
         {
             IntroPlaying = true;
             var go = new GameObject("Intro_VCam");
@@ -133,7 +133,9 @@ namespace WildSummit.Game
             cam.Lens = lens;
             intro.Evaluate(0f, out var p0, out var l0);
             go.transform.SetPositionAndRotation(p0, Quaternion.LookRotation((l0 - p0).normalized, Vector3.up));
-            _brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
+            _brain.DefaultBlend = blendIn > 0f
+                ? new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.EaseInOut, blendIn)
+                : new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
             cam.Priority = 100;
             float t = 0f, d = intro.Duration;
             while (t < d && !(skip != null && skip()))
