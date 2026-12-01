@@ -226,6 +226,33 @@ Found and fixed while building: the third-ledge reach volume started 3 m past th
 
 **KI-007 trace:** see KNOWN_ISSUES (engine "Auto" rule matched debug-link and configuration types; no network calls).
 
+## Ads and release build (D-71/D-72, 2026-12-01)
+**Automated:** EditMode **75/75** (job 1807c90d; 5 new `AdsTests`: pacing, launch grace, 3 per 10 min, no interstitial after a rewarded ad, disabled config, `.env` parsing, repo holds only test ids). PlayMode full suite **55 passed, 2 skipped, 0 failed** (job 8b84f656), including `Ads_FailCard_RewardedRevive_FullHealth_AdAssisted_BannersOnlyOffGameplay` and `Ads_Daily_NoReviveOffer`. After the banner-refresh fix: the 4 ad-related tests re-run **4/4** (job e6180fb4).
+
+**Release build:** `WildSummit-0.5.0-1.aab` Succeeded, 0 errors; `jarsigner -verify` → "jar verified" (upload key). The debug APK of the same code: `aapt` shows com.wildsummit.game, versionName 0.5.0, versionCode 1, targetSdk 36; permissions INTERNET, ACCESS_NETWORK_STATE, VIBRATE, AD_ID, ACCESS_ADSERVICES_AD_ID/ATTRIBUTION/TOPICS, WAKE_LOCK, FOREGROUND_SERVICE (WorkManager inside the ads SDK; no foreground-service type). `zipalign -c -P 16` PASS.
+
+**Emulator:** autoplay L1→L5 PASS with the ads SDK, 0 exceptions. A normal launch shows UMP (gdprApplies=0 here), SDK ready in about 1.5 s, and Google's "Test Ad" adaptive banner on the main menu, clear of the buttons. The ad smoke run hit a DNS outage in the emulator ("Unable to resolve host"): the game kept working with no errors, and banner, interstitial and rewarded loads failed gracefully and were scheduled for retry. That counts as offline evidence; a real-network interstitial view on the emulator is still to be repeated.
+
+## Level 5 and Daily Climb (D-69/D-70, 2026-12-01)
+**Automated (MCP runner):** EditMode **70/70** (job 9300f712; 5 new Daily Climb tests). PlayMode full suite **53 passed, 2 skipped, 0 failed** (job 0d02c0a7). Content validator 0.
+
+| Test | Checks |
+|---|---|
+| `Pick_SameDateSamePick_…` | Same date = same pick; levels and all 4 twists vary over a month; only finished levels; nothing finished = no daily |
+| `TimeTrial_TargetIsBestPlus15Percent…` | 62 s best → 75 s target; no best time → explorer |
+| `Succeeded_FollowsTheTwist` | Time, setbacks (hits count), collector, explorer rules |
+| `Streak_ConsecutiveDaysGrow_…` | Streak across month and year ends; same day counts once; a missed day resets; best streak; badges |
+| `Unlock_AfterFinishingLevel2` | Locked until Level 2 is finished |
+| `WS005_BrokenCrossing_AnchorClimbPlanksWreck_Completes` | Full route, anchor in the pack, safe ledges, CP1, bridge, wreck token, post, CP2, 3 stars; no route line; 4 cracked planks |
+| `WS005_CrackedPlank_GivesWayAfter2s_GorgeFall_RetryAtCP1_PlanksRestored` | Warning text, ≥ 1.9 s, gorge fail cause, CP1 respawn, plank restored |
+| `Daily_Explorer_NoArrow_NoCheckpoints_Isolated_FinishExtendsStreak` | Replay mode, arrow off, CP1 ignored, streak 1 on finish, campaign untouched |
+| `Daily_NoSetbacks_RockHit_EndsAttempt_RetryStartsFresh` | A rock hit fails with the daily cause; the retry resets the clock, falls and hits at CP0; no streak |
+| `DailyCard_ShowsLevelTwistStreak_LockedDisablesPlay` (UI) | Menu button; card texts; locked = Play disabled; Back closes |
+
+Test fix during the run: the retry assertion now checks the clock at the moment of retry (tests run at 3× time).
+
+**Emulator:** autoplay L1→L5 PASS, 0 exceptions, 0 Unity errors (WS005 0:42); showcase screenshots of the level map, Settings and the Daily Climb card ("5. Broken Crossing · No setbacks").
+
 ## Earned stars and vibration (D-67/D-68, 2026-12-01)
 **Automated (MCP runner):** EditMode **65/65** (job 67c36376, 6 new). PlayMode full suite **48 passed, 2 skipped, 0 failed** (job 126e1477; skips = explicit QA captures). Content validator: 0 issues.
 

@@ -1076,6 +1076,225 @@ namespace WildSummit.Tests.PlayMode
             Assert.IsFalse(_gc.Level.TokenFound, "dry route not taken");
         }
 
+        // ------------------------------------------------------------------ WS005 Broken Crossing (D-70) and Daily Climb (D-69)
+        [UnityTest]
+        public IEnumerator WS005_BrokenCrossing_AnchorClimbPlanksWreck_Completes()
+        {
+            yield return StartLevel("WS005");
+            EnsureRunning();
+            Assert.IsNull(_gc.Level.Route, "no route guide line (D-65)");
+            Assert.AreEqual(4, _gc.Level.Bridges.Count, "four cracked planks");
+            yield return WS005_ToCP1();
+            yield return WS005_Bridge(wreck: true);
+            yield return WaitFinished();
+            Assert.AreEqual(3, _gc.Level.LastStars.Count, "clean run with the wreck = 3 stars");
+        }
+
+        [UnityTest]
+        public IEnumerator WS005_CrackedPlank_GivesWayAfter2s_GorgeFall_RetryAtCP1_PlanksRestored()
+        {
+            yield return StartLevel("WS005");
+            EnsureRunning();
+            string cause = null;
+            _gc.Level.FailedWithCause += c => cause = c;
+            Motor.Teleport(new Vector3(-24.5f, 0.05f, 41.5f), 270f);
+            for (int i = 0; i < 6; i++) yield return null;
+            yield return MoveTo(-26f, 0f, 41.5f);
+            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId);
+            var plank = _gc.Level.Bridges[0];
+            Motor.Teleport(new Vector3(-26f, 0.05f, 48.15f), 0f);              // standing on the first cracked plank
+            float end = Time.time + 2f;
+            while (Time.time < end && plank.Current == CollapsingBridge.State.Intact) yield return null;
+            Assert.AreEqual(CollapsingBridge.State.Warning, plank.Current, "stepping on a cracked plank starts its warning");
+            Assert.AreEqual("trap.plank_warning", plank.warningKey);
+            float t0 = Time.time;
+            end = Time.time + 5f;
+            while (Time.time < end && plank.Current == CollapsingBridge.State.Warning) yield return null;
+            Assert.GreaterOrEqual(Time.time - t0, 1.9f, "2 s to get off (master §19)");
+            end = Time.time + 5f;
+            while (Time.time < end && !_gc.Level.Failed) yield return null;
+            Assert.IsTrue(_gc.Level.Failed); Assert.AreEqual("fail.gorge", cause);
+            yield return new WaitForSecondsRealtime(1.2f);
+            _gc.Overlays.OnFailRetry?.Invoke();
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.Less(Vector3.Distance(Motor.transform.position, new Vector3(-26f, 0f, 41.5f)), 2.5f, "respawned at CP1");
+            Assert.AreEqual(CollapsingBridge.State.Intact, plank.Current, "plank restored on respawn");
+        }
+
+        private IEnumerator WS005_ToCP1()
+        {
+            yield return MoveTo(0f, 0f, 30f);
+            yield return MoveTo(-4.5f, 0f, 38.6f);
+            yield return MoveTo(-4.5f, -1.3f, 41.3f);                          // 1.3 m drops: safe
+            yield return MoveTo(-7.5f, -2.6f, 41.3f);
+            yield return MoveTo(-10.5f, -3.9f, 41.3f);
+            yield return MoveTo(-13f, -5.2f, 41.3f);
+            yield return MoveTo(-15.4f, -6.5f, 41.6f);
+            yield return Interact(new Vector3(-16.2f, -6.25f, 41.6f));
+            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS005.OBJ.anchor"), "anchor recovered");
+            Assert.AreEqual(1, _gc.Level.Inventory.Count(Ids.Items.Anchor), "anchor in the pack");
+            Assert.AreEqual(100f, Motor.Vitals.Health, 0.01f, "the ledge path is safe");
+            yield return MoveTo(-17.4f, -6.5f, 41.5f, 0.25f);
+            yield return Climb(new Vector3(-18f, -5.0f, 41.5f), -3.3f);
+            yield return Rest();
+            yield return MoveTo(-19.4f, -3.2f, 41.5f, 0.25f);
+            yield return Climb(new Vector3(-20f, -1.7f, 41.5f), -0.1f);
+            yield return MoveTo(-26f, 0f, 41.5f);
+            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId);
+        }
+
+        private IEnumerator WS005_Bridge(bool wreck)
+        {
+            yield return MoveTo(-26f, 0f, 44.6f, 0.2f);
+            yield return JumpTo(new Vector3(-26f, 0f, 46.8f));
+            yield return MoveTo(-26f, 0f, 48.55f, 0.2f);                       // over cracked plank 1: keep moving
+            yield return JumpTo(new Vector3(-26f, 0f, 50.6f));
+            yield return MoveTo(-26f, 0f, 53.9f);                              // across cracked 2 and 3 to the rest spot
+            if (wreck)
+            {
+                yield return MoveTo(-26.65f, 0f, 53.9f, 0.2f);
+                yield return JumpTo(new Vector3(-29.6f, 0f, 53.4f));
+                yield return Interact(new Vector3(-30.1f, 0.82f, 54.4f));
+                Assert.IsTrue(_gc.Level.TokenFound, "supply cart wreck inspected");
+                _gc.Overlays.CloseNote();
+                yield return MoveTo(-28.85f, 0f, 53.9f, 0.2f);
+                yield return JumpTo(new Vector3(-26f, 0f, 53.9f));
+            }
+            yield return MoveTo(-26f, 0f, 54.5f, 0.2f);
+            _bot.Sprint = true; yield return JumpTo(new Vector3(-26f, 0f, 58.0f)); _bot.Sprint = false;
+            yield return MoveTo(-26f, 0f, 58.45f, 0.2f);
+            yield return JumpTo(new Vector3(-26f, 0f, 60.9f));
+            yield return MoveTo(-26f, 0f, 61.45f, 0.2f);
+            _bot.Sprint = true; yield return JumpTo(new Vector3(-26f, 0f, 65.6f)); _bot.Sprint = false;
+            Assert.IsFalse(_gc.Level.Failed, "crossed the service bridge");
+            yield return MoveTo(-20f, 0f, 67f);
+            yield return MoveTo(-2f, 0f, 66.5f);
+            Assert.IsTrue(_gc.Level.Objectives.IsComplete("WS005.OBJ.post"), "reached the bridge post");
+            yield return MoveTo(0f, 0f, 69.8f);
+            Assert.AreEqual("CP2", _gc.Level.LastSnapshot.checkpointId);
+            yield return MoveTo(0f, 0f, 75.3f);
+        }
+
+        private IEnumerator StartDailyRun(WildSummit.Progression.DailyPick pick)
+        {
+            _root.StartDaily(pick);
+            float end = Time.realtimeSinceStartup + 30f;
+            while (Time.realtimeSinceStartup < end)
+            {
+                _gc = UnityEngine.Object.FindAnyObjectByType<GameplayController>();
+                if (_gc != null && _gc.Level != null && _gc.Level.LevelId == pick.LevelId && _gc.Level.IsDaily) break;
+                yield return null;
+            }
+            Assert.IsTrue(_gc != null && _gc.Level != null && _gc.Level.IsDaily, "daily run started");
+            yield return new WaitForSeconds(0.3f);
+            Time.timeScale = TimeScale;
+        }
+
+        /// <summary>D-71/D-39: the fail card offers an optional rewarded revive (full health, run marked ad-assisted); never in a daily.</summary>
+        [UnityTest]
+        public IEnumerator Ads_FailCard_RewardedRevive_FullHealth_AdAssisted_BannersOnlyOffGameplay()
+        {
+            yield return StartLevel("WS004");
+            EnsureRunning();
+            Assert.IsNotNull(_root.Ads, "ad manager exists");
+            Assert.IsTrue(_root.Ads.Provider is WildSummit.Game.Ads.MockAdProvider, "editor uses the mock provider (no network)");
+            Assert.IsFalse(_root.Ads.BannerWanted, "no banner during gameplay");
+            Motor.Vitals.Damage(60f);
+            Motor.Teleport(new Vector3(-6f, 0.05f, 72f), 0f);
+            float end = Time.time + 8f;
+            while (Time.time < end && !_gc.Level.Failed)
+            {
+                LookAt(new Vector3(-6f, Motor.AimOrigin.y, 90f), levelPitch: true);
+                _bot.Move = Vector2.up;
+                yield return null;
+            }
+            _bot.Move = Vector2.zero;
+            Assert.IsTrue(_gc.Level.Failed);
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.IsTrue(_gc.Overlays.ReviveVisible, "rewarded revive offered on the fail card");
+            _gc.Overlays.OnFailRevive?.Invoke();
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.IsFalse(_gc.Level.Failed, "revived");
+            Assert.AreEqual(Motor.Vitals.HealthMax, Motor.Vitals.Health, 0.01f, "full health after the reward");
+            Assert.IsTrue(_gc.Level.AdAssisted, "the run is ad-assisted (no best times, D-39)");
+            Assert.AreEqual(1, ((WildSummit.Game.Ads.MockAdProvider)_root.Ads.Provider).RewardedShown);
+        }
+
+        [UnityTest]
+        public IEnumerator Ads_Daily_NoReviveOffer()
+        {
+            _root.Save.records.daily = new WildSummit.Core.Data.DailyRecord();
+            yield return StartDailyRun(new WildSummit.Progression.DailyPick { Date = 20261203, LevelId = "WS004", Twist = WildSummit.Progression.DailyTwist.Explorer });
+            EnsureRunning();
+            Motor.Teleport(new Vector3(-6f, 0.05f, 72f), 0f);
+            float end = Time.time + 8f;
+            while (Time.time < end && !_gc.Level.Failed)
+            {
+                LookAt(new Vector3(-6f, Motor.AimOrigin.y, 90f), levelPitch: true);
+                _bot.Move = Vector2.up;
+                yield return null;
+            }
+            _bot.Move = Vector2.zero;
+            Assert.IsTrue(_gc.Level.Failed);
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.IsFalse(_gc.Overlays.ReviveVisible, "no ad offers inside a Daily Climb");
+        }
+
+        /// <summary>D-69: a daily run is an isolated replay with no checkpoints; finishing it extends the streak.</summary>
+        [UnityTest]
+        public IEnumerator Daily_Explorer_NoArrow_NoCheckpoints_Isolated_FinishExtendsStreak()
+        {
+            _root.Save.records.daily = new WildSummit.Core.Data.DailyRecord();
+            string campaignLevel = _root.Save.campaign.currentLevelId;
+            int completedBefore = _root.Save.campaign.completedLevels.Count;
+            yield return StartDailyRun(new WildSummit.Progression.DailyPick { Date = 20261201, LevelId = "WS003", Twist = WildSummit.Progression.DailyTwist.Explorer });
+            EnsureRunning();
+            Time.timeScale = 1f;
+            Assert.AreEqual(LevelEntryMode.Replay, _gc.Level.Mode, "daily = replay");
+            Assert.IsFalse(_gc.Level.GuideAllowed, "explorer: no guide arrow");
+            Motor.Teleport(new Vector3(0f, 3.05f, 28.8f), 0f);
+            yield return MoveTo(0f, 3f, 29.9f, timeout: 4f);                  // through CP1's volume
+            Assert.AreEqual("CP0", _gc.Level.LastSnapshot.checkpointId, "no checkpoints in a daily");
+            foreach (var p in new[] { new Vector3(0f, 7.05f, 35.5f), new Vector3(0f, 14.05f, 57f), new Vector3(0f, 25.25f, 90f) })
+            {
+                Motor.Teleport(p, 0f);
+                for (int i = 0; i < 8; i++) yield return new WaitForFixedUpdate();
+            }
+            Motor.Teleport(new Vector3(0f, 25.25f, 144.8f), 0f);
+            for (int i = 0; i < 4; i++) yield return null;
+            yield return MoveTo(0f, 25.2f, 146.8f, timeout: 6f);
+            float end = Time.realtimeSinceStartup + 5f;
+            while (Time.realtimeSinceStartup < end && !_gc.Overlays.ResultsOpen) yield return null;
+            Assert.IsTrue(_gc.Level.LastDailySucceeded, "explorer twist met");
+            Assert.AreEqual(1, _root.DailyRecord.streak, "streak started");
+            Assert.AreEqual(20261201, _root.DailyRecord.lastDate);
+            Assert.AreEqual(campaignLevel, _root.Save.campaign.currentLevelId, "campaign untouched");
+            Assert.AreEqual(completedBefore, _root.Save.campaign.completedLevels.Count, "a daily never completes campaign levels");
+        }
+
+        /// <summary>D-69: in a no-setbacks daily one rock hit ends the attempt; the retry is a fresh run from the start.</summary>
+        [UnityTest]
+        public IEnumerator Daily_NoSetbacks_RockHit_EndsAttempt_RetryStartsFresh()
+        {
+            _root.Save.records.daily = new WildSummit.Core.Data.DailyRecord();
+            yield return StartDailyRun(new WildSummit.Progression.DailyPick { Date = 20261202, LevelId = "WS004", Twist = WildSummit.Progression.DailyTwist.NoSetbacks });
+            EnsureRunning();
+            string cause = null;
+            _gc.Level.FailedWithCause += c => cause = c;
+            Motor.Teleport(new Vector3(-2f, 0.05f, 29f), 0f);
+            float end = Time.time + 25f;
+            while (Time.time < end && !_gc.Level.Failed) yield return null;
+            Assert.IsTrue(_gc.Level.Failed, "a setback ends a no-setbacks daily");
+            Assert.AreEqual("daily.fail.setback", cause);
+            yield return new WaitForSecondsRealtime(1.2f);
+            _gc.Overlays.OnFailRetry?.Invoke();
+            Assert.Less(_gc.Level.Elapsed, 0.05f, "the clock restarts");
+            Assert.AreEqual(0, _gc.Level.Hits); Assert.AreEqual(0, _gc.Level.Falls);
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.Less(Vector3.Distance(Motor.transform.position, new Vector3(-8f, 6f, -6f)), 2.5f, "back at the start (CP0)");
+            Assert.AreEqual(0, _root.DailyRecord.streak, "no streak for a failed attempt");
+        }
+
         // ------------------------------------------------------------------ WS004 River Bend (D-60 rockfall, D-65 no guide line, D-66 35 damage)
         [UnityTest]
         public IEnumerator WS004_RiverBend_RockfallInCover_StonesAndCrate_Completes()
@@ -1412,6 +1631,7 @@ namespace WildSummit.Tests.PlayMode
             Assert.AreEqual(WildSummit.UI.StarReveal.Dim, _gc.Overlays.ResultStar(2).color, "missed discovery star stays dim");
             Assert.Greater(_gc.Overlays.ResultStar(1).transform.localScale.x, 0.95f, "earned star settled at full size");
             Assert.AreEqual(2, _root.Progression.StarsFor("WS003", "WS003.OPT"), "best stars saved for the level map");
+            Assert.IsTrue(_root.Ads.BannerWanted, "banner shows on the results screen (D-71)");
         }
 
         /// <summary>Owner request (D-63): panoramic camera pan at the lookout before the results screen.</summary>

@@ -145,6 +145,10 @@ crashlytics-build.properties
 *.jks
 *.p12
 keystore.properties
+# Ad keys and other per-owner configuration (D-71): never commit
+.env
+.env.*
+!.env.example
 # Unity batch/test output
 /[Tt]est[Rr]esults/
 /[Pp]rofiler[Cc]aptures/

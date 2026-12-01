@@ -42,6 +42,7 @@ namespace WildSummit.EditorTools.Levels
         public float flow;             // water: flow speed m/s along +x (yaw 0) or +z (yaw 90); 0 = still shimmer
         public string trap;            // block: "collapse" = rotten bridge death trap (D-64)
         public float damage;           // rockfall: damage per hit (0 = component default, 35)
+        public float pitch, roll;      // block: extra rotation (e.g. a broken bridge section hanging into a gorge)
         public string link;            // surge: id of the waterfall element it drives (D-64)
     }
     [Serializable] public sealed class LevelLayout
@@ -167,7 +168,7 @@ namespace WildSummit.EditorTools.Levels
                     var go = new GameObject(e.id);
                     go.transform.SetParent(root, false);
                     go.transform.position = pos;
-                    go.transform.rotation = Quaternion.Euler(0, e.yaw, 0);
+                    go.transform.rotation = Quaternion.Euler(e.pitch, e.yaw, e.roll);
                     go.AddComponent<BoxCollider>().size = size;
                     go.AddComponent<StableId>().id = e.id;
                     if (e.climbable)
@@ -179,6 +180,7 @@ namespace WildSummit.EditorTools.Levels
                     {
                         // rotten bridge (D-64): collapses after a >= 2 s warning once the player steps on it
                         var bridge = go.AddComponent<CollapsingBridge>();
+                        if (!string.IsNullOrEmpty(e.toast)) bridge.warningKey = e.toast;   // e.g. cracked planks (L5)
                         var trig = new GameObject("BridgeTrigger");
                         trig.transform.SetParent(go.transform, false);
                         var tc = trig.AddComponent<BoxCollider>(); tc.isTrigger = true;
@@ -588,6 +590,7 @@ namespace WildSummit.EditorTools.Levels
                 case "item.food": return "Item_Food";
                 case "item.bandage": return "Item_Bandage";
                 case "tool.receiver": return "Item_Receiver";
+                case "item.anchor": return "Item_Anchor";
                 default: return null;
             }
         }

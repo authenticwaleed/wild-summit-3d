@@ -11,7 +11,7 @@ using WildSummit.Player;
 namespace WildSummit.Game
 {
     /// <summary>
-    /// DEVELOPMENT BUILDS ONLY (excluded from release by the #if): plays New Expedition → WS001 → WS002 → WS003 → WS004 by input,
+    /// DEVELOPMENT BUILDS ONLY (excluded from release by the #if): plays New Expedition → WS001 → … → WS005 by input,
     /// mirroring the PlayMode route bots, so an emulator can verify the real Android build end to end (D-47).
     /// Trigger on Android: adb shell am start -n com.yourstudio.wildsummit/com.unity3d.player.UnityPlayerGameActivity --es ws_autoplay 1
     /// Trigger in the editor: command-line argument -wsAutoplay. Uses a separate save folder. Logs "[WS-AUTOPLAY] …".
@@ -72,6 +72,7 @@ namespace WildSummit.Game
             _root.Keyboard.MouseEnabled = false;
             yield return new WaitForSecondsRealtime(1f);
             if (s_mode == "traps") { yield return TrapDemo(); yield break; }
+            if (s_mode == "ads") { yield return AdsSmoke(); yield break; }
             Debug.Log($"{Tag} main menu reached after {Time.realtimeSinceStartup - t0:0.0}s; starting New Expedition");
             _root.NewExpedition();
 
@@ -82,6 +83,8 @@ namespace WildSummit.Game
             if (!_failed) yield return Level("WS003", RouteWS003());
             if (!_failed) yield return Next("WS004");
             if (!_failed) yield return Level("WS004", RouteWS004());
+            if (!_failed) yield return Next("WS005");
+            if (!_failed) yield return Level("WS005", RouteWS005());
             Debug.Log(_failed ? $"{Tag} RESULT FAIL" : $"{Tag} RESULT PASS | {string.Join(" | ", _summary)}");
             if (!_failed) yield return Showcase();
         }
@@ -103,6 +106,10 @@ namespace WildSummit.Game
             menu.CloseAll();
             menu.ShowSettings();
             Debug.Log($"{Tag} SHOWCASE settings");
+            yield return new WaitForSecondsRealtime(3f);
+            menu.CloseAll();
+            menu.OpenDaily();
+            Debug.Log($"{Tag} SHOWCASE daily");
             yield return new WaitForSecondsRealtime(3f);
             menu.CloseAll();
             Debug.Log($"{Tag} SHOWCASE done");
@@ -253,6 +260,42 @@ namespace WildSummit.Game
             yield return Expect(() => _gc.Level.Objectives.AllComplete, "three wet ledges");
             yield return MoveTo(0f, 25.2f, 100f);
             yield return MoveTo(0f, 25.2f, 146.6f);
+        }
+
+        // ------------------------------------------------------------------ ad smoke test: adb ... --es ws_autoplay ads (D-71)
+        /// <summary>Real test ads on a device: menu banner, hidden in a level, back on the menu, then one test interstitial.</summary>
+        private IEnumerator AdsSmoke()
+        {
+            var ads = _root.Ads;
+            float end = Time.realtimeSinceStartup + 30f;
+            while (ads != null && !ads.Ready && Time.realtimeSinceStartup < end) yield return null;
+            Debug.Log($"{Tag} ADS ready={ads != null && ads.Ready}");
+            yield return new WaitForSecondsRealtime(6f);
+            Debug.Log($"{Tag} ADSHOT menu1 bannerWanted={ads?.BannerWanted}");
+            yield return new WaitForSecondsRealtime(3f);
+            _root.StartLevel("WS001", LevelEntryMode.Replay);
+            end = Time.realtimeSinceStartup + 30f;
+            while (FindAnyObjectByType<GameplayController>() == null && Time.realtimeSinceStartup < end) yield return null;
+            yield return new WaitForSecondsRealtime(6f);
+            Debug.Log($"{Tag} ADSHOT level bannerWanted={ads?.BannerWanted}");
+            yield return new WaitForSecondsRealtime(3f);
+            _root.ReturnToMenu();
+            end = Time.realtimeSinceStartup + 30f;
+            while (FindAnyObjectByType<MainMenuController>() == null && Time.realtimeSinceStartup < end) yield return null;
+            yield return new WaitForSecondsRealtime(6f);
+            Debug.Log($"{Tag} ADSHOT menu2 bannerWanted={ads?.BannerWanted}");
+            yield return new WaitForSecondsRealtime(3f);
+            bool closed = false;
+            Debug.Log($"{Tag} ADS interstitialReady={ads != null && ads.InterstitialReady}");
+            ads?.DebugShowInterstitial(() => closed = true);
+            yield return new WaitForSecondsRealtime(4f);
+            Debug.Log($"{Tag} ADSHOT interstitial closed={closed}");
+            end = Time.realtimeSinceStartup + 40f;
+            while (!closed && Time.realtimeSinceStartup < end) yield return null;
+            Debug.Log($"{Tag} ADS interstitial closed={closed}");
+            yield return new WaitForSecondsRealtime(4f);
+            Debug.Log($"{Tag} ADSHOT menu3 bannerWanted={ads?.BannerWanted}");
+            Debug.Log(closed ? $"{Tag} RESULT PASS (ads smoke)" : $"{Tag} RESULT FAIL (ads smoke: interstitial never closed)");
         }
 
         // ------------------------------------------------------------------ trap demo: adb ... --es ws_autoplay traps
@@ -431,6 +474,55 @@ namespace WildSummit.Game
             yield return Expect(() => _gc.Level.Objectives.IsComplete("WS004.OBJ.cross"), "crossed the stepping stones");
             yield return MoveTo(0f, 0f, 111f);
             yield return MoveTo(5f, 0f, 123.3f);
+        }
+
+        private IEnumerable<IEnumerator> RouteWS005()
+        {
+            // WS005 v1 (D-70): ledge path down to the anchor, climb to the service landing, missing/cracked planks, wreck, post
+            yield return MoveTo(0f, 0f, 30f);
+            yield return MoveTo(-4.5f, 0f, 38.6f);
+            yield return MoveTo(-4.5f, -1.3f, 41.3f);
+            yield return MoveTo(-7.5f, -2.6f, 41.3f);
+            yield return MoveTo(-10.5f, -3.9f, 41.3f);
+            yield return MoveTo(-13f, -5.2f, 41.3f);
+            yield return MoveTo(-15.4f, -6.5f, 41.6f);
+            yield return Interact(new Vector3(-16.2f, -6.25f, 41.6f));
+            yield return Expect(() => _gc.Level.Objectives.IsComplete("WS005.OBJ.anchor"), "anchor recovered");
+            yield return MoveTo(-17.4f, -6.5f, 41.5f, 0.25f);
+            yield return Climb(new Vector3(-18f, -5.0f, 41.5f), -3.3f);
+            yield return Rest();
+            yield return MoveTo(-19.4f, -3.2f, 41.5f, 0.25f);
+            yield return Climb(new Vector3(-20f, -1.7f, 41.5f), -0.1f);
+            yield return MoveTo(-26f, 0f, 41.5f);
+            yield return Expect(() => _gc.Level.LastSnapshot.checkpointId == "CP1", "CP1 reached");
+            yield return MoveTo(-26f, 0f, 44.6f, 0.2f);
+            yield return JumpTo(new Vector3(-26f, 0f, 46.8f));
+            yield return MoveTo(-26f, 0f, 48.55f, 0.2f);
+            yield return JumpTo(new Vector3(-26f, 0f, 50.6f));
+            yield return MoveTo(-26f, 0f, 53.9f);
+            yield return MoveTo(-26.65f, 0f, 53.9f, 0.2f);
+            yield return JumpTo(new Vector3(-29.6f, 0f, 53.4f));
+            yield return Interact(new Vector3(-30.1f, 0.82f, 54.4f));
+            yield return Expect(() => _gc.Level.TokenFound, "supply cart wreck (optional discovery)");
+            yield return Do(() => _gc.Overlays.CloseNote());
+            yield return MoveTo(-28.85f, 0f, 53.9f, 0.2f);
+            yield return JumpTo(new Vector3(-26f, 0f, 53.9f));
+            yield return MoveTo(-26f, 0f, 54.5f, 0.2f);
+            yield return Do(() => _bot.Sprint = true);
+            yield return JumpTo(new Vector3(-26f, 0f, 58.0f));
+            yield return Do(() => _bot.Sprint = false);
+            yield return MoveTo(-26f, 0f, 58.45f, 0.2f);
+            yield return JumpTo(new Vector3(-26f, 0f, 60.9f));
+            yield return MoveTo(-26f, 0f, 61.45f, 0.2f);
+            yield return Do(() => _bot.Sprint = true);
+            yield return JumpTo(new Vector3(-26f, 0f, 65.6f));
+            yield return Do(() => _bot.Sprint = false);
+            yield return Expect(() => !_gc.Level.Failed, "crossed the service bridge");
+            yield return MoveTo(-20f, 0f, 67f);
+            yield return MoveTo(-2f, 0f, 66.5f);
+            yield return Expect(() => _gc.Level.Objectives.IsComplete("WS005.OBJ.post"), "reached the bridge post");
+            yield return MoveTo(0f, 0f, 69.8f);
+            yield return MoveTo(0f, 0f, 75.3f);
         }
 
         private IEnumerator WaitRockCalm(string id)

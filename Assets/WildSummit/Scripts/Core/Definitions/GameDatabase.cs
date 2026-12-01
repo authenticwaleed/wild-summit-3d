@@ -25,6 +25,7 @@ namespace WildSummit.Core.Definitions
         public UiTheme uiTheme;
         [Tooltip("Music + sound effects (original, synthesised). Built by Wild Summit/Audio/Build Audio Set.")]
         public AudioSet audio;
+        public AdConfiguration ads;   // D-71 (test ids in the repo; real ids from .env at release build time)
 
         [NonSerialized] private Dictionary<string, ItemDefinition> _items;
         [NonSerialized] private Dictionary<string, LevelManifest> _levels;

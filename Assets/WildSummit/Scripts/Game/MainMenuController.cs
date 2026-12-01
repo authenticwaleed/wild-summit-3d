@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using WildSummit.Core;
+using WildSummit.Progression;
 using WildSummit.UI;
 
 namespace WildSummit.Game
@@ -24,6 +25,11 @@ namespace WildSummit.Game
             _ov = Overlays.Build(_root.L, 15);
             _ov.SetFade(0f);
             _ov.Settings.OnChanged = s => _root.ApplySettings();
+            _root.Ads?.SetBannerVisible(true);   // menus show the banner in the reserved bottom strip (D-41)
+            WireAdSettings(_ov.Settings, _root);
+            string policyUrl = _root.Ads != null && _root.Ads.Config != null ? _root.Ads.Config.privacyPolicyUrl : null;
+            _view.SetPrivacyPolicyAvailable(!string.IsNullOrEmpty(policyUrl));
+            _view.OnPrivacyPolicy = () => { if (!string.IsNullOrEmpty(policyUrl)) Application.OpenURL(policyUrl); };
 
             _view.SetContinueVisible(_root.HasProgress);
             _view.SetMuted(_root.Muted);
@@ -43,7 +49,40 @@ namespace WildSummit.Game
             };
             _view.OnSettings = () => _ov.Settings.Open(_root.Settings);
             _view.OnLevelChosen = _root.PlayFromSelect;
+            _view.OnDailyOpen = OpenDaily;
+            _view.OnDailyPlay = () => { if (_daily.Valid) _root.StartDaily(_daily); };
             _view.SetLevelTiles(BuildLevelList());
+        }
+
+        private DailyPick _daily;
+
+        /// <summary>Settings rows for ad privacy choices (UMP) and the privacy policy link (D-71).</summary>
+        public static void WireAdSettings(SettingsView settings, GameRoot root)
+        {
+            settings.PrivacyOptionsAvailable = () => root.Ads != null && root.Ads.PrivacyOptionsRequired;
+            settings.OnPrivacyOptions = () => root.Ads?.ShowPrivacyOptions();
+        }
+
+        /// <summary>Daily Climb card (D-69): today's level and twist, the streak, Play (or practice when already done).</summary>
+        public void OpenDaily()
+        {
+            _daily = _root.TodaysDaily();
+            var rec = _root.DailyRecord;
+            int today = _daily.Date;
+            bool unlocked = DailyChallenge.Unlocked(_root.Progression) && _daily.Valid;
+            bool done = DailyStreak.DoneOn(rec, today);
+            var date = DailyChallenge.FromKey(today).ToString("dddd d MMMM", System.Globalization.CultureInfo.InvariantCulture);
+            _view.ShowDaily(new DailyCardData
+            {
+                Date = date,
+                Level = unlocked ? $"{Ids.LevelNumber(_daily.LevelId)}. {_root.L($"level.{_daily.LevelId}.name")}" : string.Empty,
+                Twist = unlocked ? _root.L("daily.twist." + _daily.Twist) : _root.L("daily.locked.title"),
+                Description = unlocked ? string.Format(_root.L("daily.twist." + _daily.Twist + ".desc"), LevelRuntime.FormatTime(_daily.TargetSeconds)) : _root.L("daily.locked"),
+                Streak = string.Format(_root.L("daily.streak"), DailyStreak.Current(rec, today), rec.bestStreak),
+                Status = done ? _root.L("daily.done") : string.Empty,
+                PlayLabel = done ? _root.L("daily.play_again") : _root.L("daily.play"),
+                CanPlay = unlocked,
+            });
         }
 
         /// <summary>Opens the level picker or the settings card (development autoplay showcase screenshots).</summary>
