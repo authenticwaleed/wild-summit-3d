@@ -72,7 +72,7 @@ namespace WildSummit.Game
             _root.Keyboard.MouseEnabled = false;
             _root.Settings.ratePromptShown = true;   // keep the one-time rating ask out of robot runs and showcase shots
             LevelCoach.Enabled = s_mode == "guide";              // the cards pause the game: only the guide preview shows them
-            LevelRuntime.ArrowsEnabled = s_mode != "stats";      // render counters measure the level itself
+            LevelRuntime.ArrowsEnabled = s_mode != "stats" && s_mode != "storeshots";   // render counters / store shots show the level itself
             LevelRuntime.StuckPromptOverride = 100000f;          // robots wait out hazards: no "stuck?" card
             yield return new WaitForSecondsRealtime(1f);
             if (s_mode == "traps") { yield return TrapDemo(); yield break; }
@@ -81,7 +81,9 @@ namespace WildSummit.Game
             if (s_mode == "guide") { yield return GuidePreview(); yield break; }
             if (s_mode == "failcard") { yield return FailCardCheck(); yield break; }
             if (s_mode == "beams") { yield return GearBeamsCheck(); yield break; }
+            if (s_mode == "storeshots") { yield return StoreShots(); yield break; }
             Debug.Log($"{Tag} main menu reached after {Time.realtimeSinceStartup - t0:0.0}s; starting New Expedition");
+            if (s_mode == "shots") StartCoroutine(ShotWatcher());   // store screenshots during the real robot playthrough
             _root.NewExpedition();
 
             yield return Level("WS001", RouteWS001());
@@ -94,7 +96,7 @@ namespace WildSummit.Game
             if (!_failed) yield return Next("WS005");
             if (!_failed) yield return Level("WS005", RouteWS005());
             Debug.Log(_failed ? $"{Tag} RESULT FAIL" : $"{Tag} RESULT PASS | {string.Join(" | ", _summary)}");
-            if (!_failed) yield return Showcase();
+            if (!_failed && s_mode != "shots") yield return Showcase();
         }
 
         /// <summary>After a passing run: back to the menu, show the level map (earned stars) and Settings, for screenshots.</summary>
@@ -322,6 +324,107 @@ namespace WildSummit.Game
             if (_gc.Level.Failed) { Fail("setback card did not respond to taps"); yield break; }
             Debug.Log($"{Tag} FAILCARD retried by tap; input suspended={_root.Input.Suspended}");
             Debug.Log($"{Tag} RESULT PASS (failcard)");
+        }
+
+        // ------------------------------------------------------------------ store screenshots: adb ... --es ws_autoplay shots
+        // Captured during the normal robot playthrough of all five levels (real gameplay, nothing staged): the view at each level
+        // start, the first climb, a gear badge up close, and each trap warning. Menus/results are skipped (they show a banner ad).
+        private readonly HashSet<string> _shots = new HashSet<string>();
+        private float _lastShot = -10f;
+
+        private bool Shot(string name)
+        {
+            if (_shots.Contains(name) || Time.realtimeSinceStartup - _lastShot < 0.7f) return false;
+            _shots.Add(name);
+            _lastShot = Time.realtimeSinceStartup;
+            string file = "shot_" + name + ".png";   // mobile: relative to persistentDataPath
+            ScreenCapture.CaptureScreenshot(Application.isMobilePlatform ? file : Path.Combine(Application.persistentDataPath, file));
+            Debug.Log($"{Tag} SHOT {name} {Screen.width}x{Screen.height}");
+            return true;
+        }
+
+        private IEnumerator ShotLater(string name, float delay)
+        {
+            yield return new WaitForSecondsRealtime(delay);
+            float end = Time.realtimeSinceStartup + 2f;
+            while (!Shot(name) && !_shots.Contains(name) && Time.realtimeSinceStartup < end) yield return null;
+        }
+
+        private IEnumerator ShotWatcher()
+        {
+            string level = null; float levelT = 0f, climbT = 0f;
+            while (!_failed)
+            {
+                var gc = FindAnyObjectByType<GameplayController>();
+                var lv = gc != null ? gc.Level : null;
+                if (lv == null || lv.Finished || lv.Failed || gc.IntroPlaying || gc.Overlays.AnyModalOpen) { yield return null; continue; }
+                float now = Time.realtimeSinceStartup;
+                if (lv.LevelId != level)
+                {
+                    level = lv.LevelId; levelT = now; climbT = 0f;
+                    string id = level;
+                    foreach (var b in FindObjectsByType<WildSummit.Game.Level.CollapsingBridge>(FindObjectsSortMode.None)) b.WarningStarted += _ => StartCoroutine(ShotLater(id + "_bridge", 0.8f));
+                    foreach (var w in FindObjectsByType<WildSummit.Game.Level.SurgeHazard>(FindObjectsSortMode.None)) w.WarningStarted += _ => StartCoroutine(ShotLater(id + "_surge", 1.2f));
+                    foreach (var r in FindObjectsByType<WildSummit.Game.Level.RockfallHazard>(FindObjectsSortMode.None)) r.WarningStarted += _ => StartCoroutine(ShotLater(id + "_rockfall", 1.9f));
+                }
+                if (now - levelT > 2.5f) Shot(level + "_start");
+                if (gc.Motor != null && gc.Motor.State == MotorState.Climbing) { if (climbT == 0f) climbT = now; else if (now - climbT > 1.2f) Shot(level + "_climb"); }
+                else climbT = 0f;
+                var cam = Camera.main;
+                if (cam != null)
+                    foreach (var g in lv.Gear)
+                    {
+                        if (!g || g.Collected) continue;
+                        Vector3 d = g.transform.position + Vector3.up * 1.1f - cam.transform.position;
+                        float dist = d.magnitude;
+                        if (dist > 3.5f && dist < 7.5f && Vector3.Dot(cam.transform.forward, d / dist) > 0.94f) { Shot(level + "_gear"); break; }
+                    }
+                yield return null;
+            }
+        }
+
+        /// <summary>Store screenshot candidates, guide arrows off: each checkpoint view, and standing a few metres in front of gear badges.</summary>
+        private IEnumerator StoreShots()
+        {
+            LevelRuntime.RequireGear = true;
+            foreach (var id in new[] { "WS001", "WS002", "WS003", "WS004", "WS005" })
+            {
+                yield return DemoLoad(id);
+                if (_failed) yield break;
+                var cps = FindObjectsByType<WildSummit.Game.Level.CheckpointMarker>(FindObjectsSortMode.None);
+                System.Array.Sort(cps, (a, b) => string.CompareOrdinal(a.checkpointId, b.checkpointId));
+                foreach (var cp in cps)
+                {
+                    if (cp.assistOnly) continue;
+                    Motor.Teleport(cp.transform.position + Vector3.up * 0.05f, cp.transform.eulerAngles.y);
+                    yield return new WaitForSecondsRealtime(1.6f);
+                    _lastShot = -10f; Shot($"{id}_{cp.checkpointId}");
+                    yield return new WaitForSecondsRealtime(0.4f);
+                }
+                var gear = _gc.Level.Gear;
+                var ps = _gc.Level.Scene.GetPhysicsScene();
+                foreach (int i in new[] { 0, 2, 4, 6, 8 })
+                {
+                    if (i >= gear.Count || !gear[i]) continue;
+                    Vector3 gp = gear[i].transform.position;
+                    // stand 4.5 m from the badge, on the side facing the nearest checkpoint (the way the player arrives)
+                    Vector3 from = cps.Length > 0 ? cps[0].transform.position : gp + Vector3.back;
+                    float best = float.MaxValue;
+                    foreach (var cp in cps) { float d = (cp.transform.position - gp).sqrMagnitude; if (d < best && d > 4f) { best = d; from = cp.transform.position; } }
+                    Vector3 dir = from - gp; dir.y = 0f;
+                    if (dir.sqrMagnitude < 0.01f) dir = Vector3.back;
+                    dir.Normalize();
+                    Vector3 stand = gp + dir * 4.5f;
+                    if (!ps.Raycast(stand + Vector3.up * 3f, Vector3.down, out var hit, 6f, ~0, QueryTriggerInteraction.Ignore) || Mathf.Abs(hit.point.y - gp.y) > 1.6f) continue;
+                    Vector3 look = gp - hit.point; look.y = 0f;
+                    float yaw = Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg + 14f;   // badge just right of Rowan, not behind him
+                    Motor.Teleport(hit.point + Vector3.up * 0.05f, yaw);
+                    yield return new WaitForSecondsRealtime(1.4f);
+                    _lastShot = -10f; Shot($"{id}_gear{i}");
+                    yield return new WaitForSecondsRealtime(0.4f);
+                }
+            }
+            Debug.Log($"{Tag} RESULT PASS (storeshots)");
         }
 
         // ------------------------------------------------------------------ forgotten gear: adb ... --es ws_autoplay beams (D-83)

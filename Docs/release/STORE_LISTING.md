@@ -1,6 +1,6 @@
 # Wild Summit 3D - Google Play Store Listing (Chapter 1 early access)
 
-Prepared: 1 December 2026, updated the same day for a **children-only audience (under 13)**. Everything in `[square brackets]` is a placeholder the owner must fill in.
+Prepared: 1 December 2026, updated the same day for a **children-only audience (under 13)**, and on 2 December 2026 for the climbing gear, map pins, red lights and the kids' guide (D-76, D-81…D-83). Everything in `[square brackets]` is a placeholder the owner must fill in.
 
 Where this goes in Play Console: **Grow users > Store presence > Store listings** (main store listing) and **Grow users > Store presence > Store settings** (category, tags, contact details). Menu names change from time to time; use the Play Console search bar if a path looks different.
 
@@ -31,21 +31,26 @@ Wild Summit 3D: Island Climb
 ## 2. Short description
 
 ```
-Climb, jump and explore a wild island! No chat, no purchases. Plays offline.
+Climb cliffs, jump gaps and find your lost gear on a wild island adventure!
 ```
 
-**76 / 80 characters** (counted with a script, spaces and punctuation included).
+**75 / 80 characters** (counted with a script, spaces and punctuation included).
 
 ---
 
 ## 3. Full description
 
-**2,753 / 4,000 characters** (counted with a script). Copy everything inside the box.
+**3,369 / 4,000 characters** (counted with a script). Copy everything inside the box.
 
 ```
-Rowan's boat has washed up on a wild island, and there is only one way home: up!
+Rowan's boat has washed up on a wild island, and his climbing gear is scattered everywhere. There is only one way home: find the gear, then climb!
 
-Wild Summit 3D is a climbing adventure for kids. Help Rowan the explorer climb rocky cliffs, jump across gaps and find notes left by earlier explorers. Follow a faint radio signal and climb your way across the island.
+Wild Summit 3D is a climbing adventure for kids. Help Rowan the explorer climb rocky cliffs, jump across gaps and follow a faint radio signal across the island.
+
+FIND YOUR GEAR
+• 10 pieces of climbing gear are hidden in every level: rope, helmet, gloves, carabiner, chalk bag, boots, crampons, harness, anchor and ice axe.
+• Walk into a glowing picture to pick it up. Collect all 10 to open the way on.
+• Missed one? Open the map to see every missing piece, and red lights shine above forgotten gear so you can always find it.
 
 EARLY ACCESS: CHAPTER 1
 This first release is Chapter 1, with 5 levels:
@@ -62,6 +67,11 @@ CLIMB AND JUMP
 • Jump across gaps and pull yourself up onto ledges.
 • Every trap warns you first. Look, listen, feel the rumble, then make your move.
 • Checkpoints help you try again close by if you slip.
+
+HELP WHEN YOU NEED IT
+• Simple "how to play" cards at the start of each level show what to do.
+• Golden arrows point the way when you are not sure where to go.
+• Stuck somewhere? The game offers to take you back to the last checkpoint.
 
 EARN STARS
 • Earn up to 3 stars in every level: finish it, finish with no setbacks, and find the hidden discovery.
@@ -90,7 +100,7 @@ FOR PARENTS
 • Offline, the game shows no ads and works the same.
 • The privacy policy is linked in the main menu.
 
-This is early access, so your ideas help shape the next chapters. Grown-ups can write to us at [support email] or visit [website].
+This is early access, so your ideas help shape the next chapters. Grown-ups can reach us through the contact email on this store page.
 ```
 
 Before you paste it, check that every sentence is true for the exact build you upload:
@@ -98,6 +108,7 @@ Before you paste it, check that every sentence is true for the exact build you u
 - If the build has no ads yet, remove the four ad lines in "FOR PARENTS" and keep the rest.
 - If vibration or the first-person camera is missing or renamed, edit that line.
 - Do not write "100 levels". Only Chapter 1 (5 levels) is available.
+- The gear lines are true from build 0.5.0 (1) of 2 December 2026: 10 required pieces in every level, missing pieces on the map, red lights above forgotten gear once the exit is reached.
 - Do not call the game "educational" or "learning" unless you add real learning content. Google's Families policy and Teacher Approved reviewers check that claims are true.
 
 ---
@@ -127,11 +138,12 @@ The target audience (children under 13) is set in **App content > Target audienc
 
 ## 6. "What's new" text (release notes for the first closed test)
 
-**385 / 500 characters** (counted with a script). Paste between the language tags Play Console shows, for example `<en-US>` and `</en-US>`.
+**438 / 500 characters** (counted with a script). Paste between the language tags Play Console shows, for example `<en-US>` and `</en-US>`.
 
 ```
 First test release: Chapter 1 early access, made for kids.
 • 5 levels: Wrecked Shore, Fern Trail, Moss Steps, River Bend and Broken Crossing
+• Find all 10 pieces of climbing gear in every level
 • Up to 3 stars per level and a Daily Climb with a streak
 • Kid-safe ads (G-rated, not personalised), never during play
 • No chat and no purchases
@@ -159,7 +171,20 @@ All sizes and rules below come from Play Console Help, "Add preview assets to sh
 | Preview video | One **YouTube URL** (a single video, not a playlist or channel; no timecode in the link). Public or unlisted, **monetization (ads) turned off**, not age-restricted, embeddable. | Optional for apps but "highly recommended" for games. Google says a video is required for games to appear in some parts of Google Play. Show real Chapter 1 gameplay only, with no ads in the video. On YouTube, set the video's audience honestly (a video aimed at children is "made for kids"), then check that it still plays in the store listing preview. |
 | Tablet screenshots (7" and 10") | At least **4** per device type (up to 8). Each side between **1,080 and 7,680 px**. 16:9 landscape. | Only needed if you want a better listing on tablets. You can reuse 2560 x 1440 captures. |
 
-### 7.3 Suggested screenshot plan (phone, 1920 x 1080 landscape, 6 shots)
+### 7.3 Phone screenshots ready to upload (2 December 2026)
+
+Four real gameplay captures from build 0.5.0 (1), in `Docs/release/screenshots/`. Each is **1920 x 1080**, 24-bit PNG (no alpha), under 1 MB, no ads, no development watermark. Upload them in this order:
+
+| # | File | Shows |
+|---|---|---|
+| 1 | `01_river_bend_stepping_stones.png` | River Bend: sandy beach, the river and the stepping stones, a gear badge on the first stone |
+| 2 | `02_climbing_the_cliff.png` | Wrecked Shore: Rowan climbing the rock wall, with the climb guide line and "Gear 9/10" |
+| 3 | `03_moss_steps_waterfall_gorge.png` | Moss Steps: the waterfall gorge and the mossy ledges to climb |
+| 4 | `04_broken_crossing_cracked_planks.png` | Broken Crossing: the old service bridge with the "Cracked plank! Keep moving!" warning |
+
+How they were made: the development build's robot played the real levels on the Pixel 6 emulator with its screen set to 1920 x 1112 (`adb shell wm size 1112x1920`, modes `--es ws_autoplay shots` and `storeshots`); the top 1920 x 1080 was kept, which removes the development-build label in the bottom strip. Nothing was painted or edited. The older `shot_1…8.png` (2160 x 1080, before the climbing gear) are superseded.
+
+### 7.4 Original screenshot plan (phone, 1920 x 1080 landscape, 6 shots)
 
 1. Wrecked Shore: Rowan climbing a rock face, stamina bar visible.
 2. Fern Trail: the old bridge warning just before it gives way.

@@ -43,6 +43,8 @@ Runs via the MCP test runner in the open 6000.3.29f1 Editor; device runs on the 
 | | PlayMode gear subset after the bolder beam (job 73437423) | **3/3** | Beam width 1.4–5.5 m, deeper red |
 | | Emulator `ws_autoplay beams` (debug APK 17:38, installed 17:39:08) | **PASS** | WS001: exit refused with 3/10, 7 beams lit, map 7 pins, title "Map · Gear 3/10". Screenshots from the cliff top and the start beach: bold red beams visible across the level. The first device run (17:12, thinner pale beams) led to the bolder beam |
 | | Release .aab 2026-12-02 18:34 | **Succeeded**, `jarsigner -verify` OK | 0.5.0 (1), 82.0 MB; bundle manifest permissions: INTERNET, VIBRATE, ACCESS_NETWORK_STATE, WAKE_LOCK, FOREGROUND_SERVICE (no `AD_ID` / `ACCESS_ADSERVICES_*`) |
+| Release with the owner's AdMob ids (2026-12-02 20:58) | `AndroidRelease.Build()` | **Succeeded**, `jarsigner -verify`: jar verified | 0.5.0 (1), 82.0 MB; AdsBuildStep: "REAL AdMob ids from .env"; the manifest's AdMob app id is not Google's test id; privacy URL set; no `AD_ID` / `ACCESS_ADSERVICES_*` permissions; the repo's ad config was restored to test ids after the build |
+| Store screenshots (2026-12-02) | Emulator `ws_autoplay shots` (robot playthrough of all 5 levels, RESULT PASS) + `storeshots` | **4 chosen**, 1920 x 1080 RGB PNG | See STORE_LISTING §7.3 |
 
 ### Device render counters at each level start (CP0), baseline → optimised (D-75)
 
