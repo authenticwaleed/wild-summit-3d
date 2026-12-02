@@ -36,6 +36,7 @@ namespace WildSummit.Tests.PlayMode
             WildSummit.Game.Level.LevelIntro.Enabled = false;   // bots start playing at once; the intro has its own test
             WildSummit.Game.LevelCoach.Enabled = false;          // the "how to play" cards pause the game; they have their own test
             WildSummit.Game.LevelRuntime.StuckPromptOverride = 100000f;   // bots wait out hazards; the stuck card has its own test
+            WildSummit.Game.LevelRuntime.RequireGear = false;             // shortcut tests; full-route runs switch the gear lock back on
             Application.runInBackground = true;      // keep simulating while the Editor window is in the background
             SceneManager.LoadScene("Boot");
             yield return null; yield return null;
@@ -53,6 +54,7 @@ namespace WildSummit.Tests.PlayMode
             WildSummit.Game.Level.LevelIntro.Enabled = true;
             WildSummit.Game.LevelCoach.Enabled = true;
             WildSummit.Game.LevelRuntime.StuckPromptOverride = 0f;
+            WildSummit.Game.LevelRuntime.RequireGear = true;
             if (_root != null) UnityEngine.Object.Destroy(_root.gameObject);
             if (EventSystem.current != null) UnityEngine.Object.Destroy(EventSystem.current.gameObject);
             GameRoot.AutoLoadMenu = true;
@@ -738,6 +740,7 @@ namespace WildSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator WS001_ExitLockedUntilAllTenGear_GuideFindsTheMissingPiece()
         {
+            WildSummit.Game.LevelRuntime.RequireGear = true;   // D-81: every piece of gear required
             yield return StartLevel("WS001");
             Time.timeScale = 1f;
             var gear = _gc.Level.Gear;
@@ -776,6 +779,7 @@ namespace WildSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator WS001_Gear_RestoresFromCheckpoint()
         {
+            WildSummit.Game.LevelRuntime.RequireGear = true;   // D-81: every piece of gear required
             yield return StartLevel("WS001");
             Time.timeScale = 1f;
             var gear = _gc.Level.Gear;
@@ -976,6 +980,7 @@ namespace WildSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator WS001_WreckedShore_CompletesFromCP0_WithToken()
         {
+            WildSummit.Game.LevelRuntime.RequireGear = true;   // D-81: every piece of gear required
             yield return StartLevel("WS001");
             Assert.IsFalse(Motor.Vitals.DamageEnabled, "WS001 is a safe level (no damage)");
             Assert.AreEqual(10, _gc.Level.GearTotal, "10 pieces of climbing gear (D-81)");
@@ -1102,6 +1107,7 @@ namespace WildSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator WS002_FernTrail_FollowsFiveMarkers_SafeRoutes_Completes()
         {
+            WildSummit.Game.LevelRuntime.RequireGear = true;   // D-81: every piece of gear required
             yield return StartLevel("WS002");
             Assert.IsTrue(Motor.Vitals.EnergyEnabled, "energy on from L2 (D-05)");
             Assert.IsTrue(_gc.Level.MarkerBeamVisible(1) && !_gc.Level.MarkerBeamVisible(2), "only the current marker shows its beam");
@@ -1184,6 +1190,7 @@ namespace WildSummit.Tests.PlayMode
             Assert.AreEqual("CP2", _gc.Level.LastSnapshot.checkpointId);
             yield return MoveTo(-19f, 9.5f, 143.4f);
             yield return WaitFinished();
+            Assert.AreEqual(10, _gc.Level.GearCollected, "all 10 pieces of gear collected on the route (D-81)");
             Assert.IsFalse(_gc.Level.TokenFound, "survey tag deliberately skipped");
             Assert.IsTrue(_root.Progression.IsUnlocked("WS003"));
         }
@@ -1249,6 +1256,7 @@ namespace WildSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator WS003_MossSteps_DryRouteToken_SteppedLine_Completes()
         {
+            WildSummit.Game.LevelRuntime.RequireGear = true;   // D-81: every piece of gear required
             yield return StartLevel("WS003");
             yield return WS003_ToCP1();
             yield return MoveTo(0f, 3f, 30.3f);
@@ -1283,6 +1291,7 @@ namespace WildSummit.Tests.PlayMode
             Assert.AreEqual("CP2", _gc.Level.LastSnapshot.checkpointId);
             yield return MoveTo(0f, 25.2f, 146.6f);
             yield return WaitFinished();
+            Assert.AreEqual(10, _gc.Level.GearCollected, "all 10 pieces of gear collected on the route (D-81)");
             Assert.IsTrue(_root.Progression.HasToken("WS003.OPT"));
         }
 
@@ -1337,6 +1346,7 @@ namespace WildSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator WS005_BrokenCrossing_AnchorClimbPlanksWreck_Completes()
         {
+            WildSummit.Game.LevelRuntime.RequireGear = true;   // D-81: every piece of gear required
             yield return StartLevel("WS005");
             EnsureRunning();
             Assert.IsNull(_gc.Level.Route, "no route guide line (D-65)");
@@ -1344,6 +1354,7 @@ namespace WildSummit.Tests.PlayMode
             yield return WS005_ToCP1();
             yield return WS005_Bridge(wreck: true);
             yield return WaitFinished();
+            Assert.AreEqual(10, _gc.Level.GearCollected, "all 10 pieces of gear collected on the route (D-81)");
             Assert.AreEqual(3, _gc.Level.LastStars.Count, "clean run with the wreck = 3 stars");
         }
 
@@ -1592,6 +1603,7 @@ namespace WildSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator WS004_RiverBend_RockfallInCover_StonesAndCrate_Completes()
         {
+            WildSummit.Game.LevelRuntime.RequireGear = true;   // D-81: every piece of gear required
             yield return StartLevel("WS004");
             EnsureRunning();
             Assert.IsNull(_gc.Level.Route, "no route guide line from Level 4 on (D-65)");
@@ -1600,6 +1612,7 @@ namespace WildSummit.Tests.PlayMode
             yield return WS004_DescentAndRockfall();
             yield return WS004_Stones(crate: true);
             yield return WaitFinished();
+            Assert.AreEqual(10, _gc.Level.GearCollected, "all 10 pieces of gear collected on the route (D-81)");
             Assert.AreEqual(100f, Motor.Vitals.Health, 0.01f, "a careful run takes no damage");
         }
 

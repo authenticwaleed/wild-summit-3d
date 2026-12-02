@@ -1067,6 +1067,14 @@
     {
       "key": "coach.gear.body",
       "value": "Your climbing gear is scattered around the beach. Walk into each glowing picture to collect all 10!"
+    },
+    {
+      "key": "coach.gear2.title",
+      "value": "Find your gear"
+    },
+    {
+      "key": "coach.gear2.body",
+      "value": "The wind scattered your climbing gear again! Collect all 10 pieces to open the way on."
     }
   ]
 }

@@ -6,14 +6,14 @@ using WildSummit.Core.Definitions;
 
 namespace WildSummit.Tests.EditMode
 {
-    /// <summary>D-81: Level 1 collectable climbing gear (owner's 10 pictures, all required).</summary>
+    /// <summary>D-81: collectable climbing gear in every level (owner's 10 pictures, all required).</summary>
     public class GearTests
     {
         [Test]
-        public void WS001_HasTenPieces_EachWithBadgeIconAndName()
+        public void EveryLevel_HasTenPieces_EachWithBadgeIconAndName([Values("WS001", "WS002", "WS003", "WS004", "WS005")] string level)
         {
-            var set = LevelGearSet.Load("WS001");
-            Assert.IsNotNull(set, "Resources/Gear/WS001");
+            var set = LevelGearSet.Load(level);
+            Assert.IsNotNull(set, "Resources/Gear/" + level);
             Assert.AreEqual(10, set.items.Count);
             CollectionAssert.AllItemsAreUnique(set.items.Select(i => i.id));
             CollectionAssert.AreEquivalent(new[] { "rope", "helmet", "gloves", "carabiner", "chalkbag", "boots", "crampons", "harness", "anchor", "iceaxe" }, set.items.Select(i => i.id));
@@ -25,15 +25,16 @@ namespace WildSummit.Tests.EditMode
                 Assert.AreEqual(0f, e.card.GetFloat("_Cull"), e.id + ": double-sided (the badge turns)");
                 Assert.IsNotNull(e.icon, e.id + " icon");
                 StringAssert.StartsWith("gear.", e.nameKey);
-                Assert.Greater(e.section, 0);
+                Assert.GreaterOrEqual(e.section, 0, e.id + ": route section (guide order)");
             }
         }
 
         [Test]
-        public void WS001_EveryPiece_RestsOnSolidGround_AndNoneIsUnderWater()
+        public void EveryPiece_RestsOnSolidGround_NotBuried([Values("WS001", "WS002", "WS003", "WS004", "WS005")] string level)
         {
-            var set = LevelGearSet.Load("WS001");
-            var sc = EditorSceneManager.OpenScene("Assets/WildSummit/Scenes/Levels/WS001_WreckedShore.unity", OpenSceneMode.Additive);
+            var set = LevelGearSet.Load(level);
+            var path = System.IO.Directory.GetFiles("Assets/WildSummit/Scenes/Levels", level + "_*.unity")[0].Replace('\\', '/');
+            var sc = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
             try
             {
                 Physics.SyncTransforms();

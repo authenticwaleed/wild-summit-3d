@@ -32,6 +32,12 @@ Runs via the MCP test runner in the open 6000.3.29f1 Editor; device runs on the 
 | | Emulator `ws_autoplay 1` | **PASS** | All five levels done; WS001 1:08 with all 10 pieces (the exit refuses otherwise) |
 | | Emulator `ws_autoplay guide` | **PASS** | WS001 shows 5 cards incl. "Find your gear"; banner "Gear 0/10 · …"; helmet badge by the tent visible at the start |
 | | Release .aab 2026-12-02 00:45 | **Succeeded**, `jarsigner -verify` OK | 0.5.0 (1), 82.0 MB |
+| Gear in every level (2026-12-02, D-82) | EditMode full | **91/91** | `GearTests` for WS001–WS005: 10 pieces each with badge/icon/name, all on solid ground, none buried (WS002 crampons moved under the crawl roof after this check caught them inside it) |
+| | PlayMode: five full-route runs | **5/5** | Each robot collects all 10 pieces and finishes (gear required) |
+| | PlayMode full | **67 passed, 0 failed**, 2 skipped (explicit) | Shortcut tests run with the gear lock off |
+| | Emulator `ws_autoplay 1` (gear required) | **PASS** | All five levels done (WS001 1:08, WS002 1:26, WS003 1:07, …) with all 10 pieces in each |
+| | Emulator `ws_autoplay guide` | **PASS** | WS004 opens with "Find your gear" (card 1/3); banner "Gear 0/10 · …"; arrows lead to the first piece |
+| | Release .aab 2026-12-02 14:35 | **Succeeded**, `jarsigner -verify` OK | 0.5.0 (1), 82.0 MB |
 
 ### Device render counters at each level start (CP0), baseline → optimised (D-75)
 

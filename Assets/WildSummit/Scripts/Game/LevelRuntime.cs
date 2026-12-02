@@ -64,6 +64,8 @@ namespace WildSummit.Game
         public int GearCollected { get { int n = 0; foreach (var g in _gear) if (g && g.Collected) n++; return n; } }
         public bool AllGearCollected => GearCollected >= _gear.Count;
         public event Action<GearPickup> GearPicked;
+        /// <summary>Tests that take shortcuts (teleports, later checkpoints) switch the gear lock off; the full-route runs keep it.</summary>
+        public static bool RequireGear = true;
         private static string GearKey(GearPickup g) => "gear:" + g.Id;
 
         // kids' 3D guide arrows (D-76): at the start and whenever the player makes no progress for a while
@@ -481,7 +483,7 @@ namespace WildSummit.Game
         {
             if (_finished || _failed) return;
             if (!_obj.AllComplete) { _hud.ShowToast(L("prompt.exit_locked"), 2f); return; }
-            int missing = _gear.Count - GearCollected;
+            int missing = RequireGear ? _gear.Count - GearCollected : 0;
             if (missing > 0)
             {
                 _hud.ShowToast(missing == 1 ? L("prompt.gear_missing_one") : string.Format(L("prompt.gear_missing"), missing), 2.5f);

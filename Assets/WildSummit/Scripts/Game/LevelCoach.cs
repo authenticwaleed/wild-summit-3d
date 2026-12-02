@@ -30,22 +30,26 @@ namespace WildSummit.Game
             },
             ["WS002"] = new[]
             {
+                new Step { Key = "coach.gear2", Target = Control.None, Icon = t => t.glyphInventory },   // D-81: 10 pieces in every level
                 new Step { Key = "coach.climb", Target = Control.Grab, Icon = t => t.glyphGrab },
                 new Step { Key = "coach.use", Target = Control.Use, Icon = t => t.glyphUse },
                 new Step { Key = "coach.bridge", Target = Control.Sprint, Icon = t => t.hazardBridge },
             },
             ["WS003"] = new[]
             {
+                new Step { Key = "coach.gear2", Target = Control.None, Icon = t => t.glyphInventory },   // D-81: 10 pieces in every level
                 new Step { Key = "coach.waterfall", Target = Control.None, Icon = t => t.glyphDiamond },
                 new Step { Key = "coach.stamina", Target = Control.Grab, Icon = t => t.glyphBolt },
             },
             ["WS004"] = new[]
             {
+                new Step { Key = "coach.gear2", Target = Control.None, Icon = t => t.glyphInventory },   // D-81: 10 pieces in every level
                 new Step { Key = "coach.rocks", Target = Control.None, Icon = t => t.hazardRockfall },
                 new Step { Key = "coach.run", Target = Control.Sprint, Icon = t => t.glyphRun },
             },
             ["WS005"] = new[]
             {
+                new Step { Key = "coach.gear2", Target = Control.None, Icon = t => t.glyphInventory },   // D-81: 10 pieces in every level
                 new Step { Key = "coach.ownway", Target = Control.None, Icon = t => t.glyphFlag },
                 new Step { Key = "coach.planks", Target = Control.Jump, Icon = t => t.hazardBridge },
             },
