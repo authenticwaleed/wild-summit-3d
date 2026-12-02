@@ -184,6 +184,8 @@ Four real gameplay captures from build 0.5.0 (1), in `Docs/release/screenshots/`
 
 How they were made: the development build's robot played the real levels on the Pixel 6 emulator with its screen set to 1920 x 1112 (`adb shell wm size 1112x1920`, modes `--es ws_autoplay shots` and `storeshots`); the top 1920 x 1080 was kept, which removes the development-build label in the bottom strip. Nothing was painted or edited. The older `shot_1…8.png` (2160 x 1080, before the climbing gear) are superseded.
 
+**Feature graphic:** `Docs/release/screenshots/feature_graphic_1024x500.png`, 1024 x 500, 24-bit PNG (no alpha). A clean in-engine render of River Bend (CP1 view, no HUD, 2x supersampled) with the owner's Rowan art and the game logo (`Art/UI/Owner/rowan_full.png`, `logo.png`). Logo kept near the centre; no small text, no badges.
+
 ### 7.4 Original screenshot plan (phone, 1920 x 1080 landscape, 6 shots)
 
 1. Wrecked Shore: Rowan climbing a rock face, stamina bar visible.
