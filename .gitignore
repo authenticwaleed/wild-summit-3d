@@ -154,3 +154,7 @@ keystore.properties
 /[Pp]rofiler[Cc]aptures/
 # Editor-generated IDE settings (machine-specific)
 .vscode/
+
+# owner's upload key copied into the project for Unity Publishing Settings (never commit)
+Assets/Keystore/
+Assets/Keystore.meta
