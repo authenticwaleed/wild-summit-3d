@@ -43,7 +43,16 @@ namespace WildSummit.EditorTools.Build
             return d;
         }
 
-        public static string Build()
+        public static string Build() => Build(false);
+
+        /// <summary>
+        /// Signs with the keystore set in Unity's Publishing Settings (path, alias and passwords entered in the Editor) instead of
+        /// the .env keystore. AdMob ids and the privacy URL still come from .env; the version is left exactly as set.
+        /// </summary>
+        [MenuItem("Wild Summit/Build/Android Release AAB (Editor keystore)")]
+        public static void BuildEditorKeystoreMenu() => Build(true);
+
+        public static string Build(bool useEditorKeystore)
         {
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 throw new InvalidOperationException("Active build target is not Android.");
@@ -53,8 +62,20 @@ namespace WildSummit.EditorTools.Build
                 if (!env.TryGetValue(k, out var v) || string.IsNullOrEmpty(v)) throw new InvalidOperationException($"{EnvFile} is missing {k} (see .env.example)");
                 return v;
             }
-            string ks = Need("WS_KEYSTORE_PATH");
-            if (!File.Exists(ks)) throw new FileNotFoundException("Upload keystore not found: " + ks);
+            string ks;
+            if (useEditorKeystore)
+            {
+                ks = PlayerSettings.Android.keystoreName;
+                if (!PlayerSettings.Android.useCustomKeystore || string.IsNullOrEmpty(ks) || !File.Exists(ks))
+                    throw new FileNotFoundException("No custom keystore set in Publishing Settings (or the file is missing): " + ks);
+                if (string.IsNullOrEmpty(PlayerSettings.Android.keyaliasName) || string.IsNullOrEmpty(PlayerSettings.Android.keystorePass) || string.IsNullOrEmpty(PlayerSettings.Android.keyaliasPass))
+                    throw new InvalidOperationException("Enter the keystore alias and both passwords in Publishing Settings first.");
+            }
+            else
+            {
+                ks = Need("WS_KEYSTORE_PATH");
+                if (!File.Exists(ks)) throw new FileNotFoundException("Upload keystore not found: " + ks);
+            }
 
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             if (scenes.Length == 0) throw new InvalidOperationException("No enabled scenes in Build Settings.");
@@ -69,11 +90,14 @@ namespace WildSummit.EditorTools.Build
             bool prevBundle = EditorUserBuildSettings.buildAppBundle, prevDev = EditorUserBuildSettings.development;
             try
             {
-                PlayerSettings.Android.useCustomKeystore = true;
-                PlayerSettings.Android.keystoreName = ks;
-                PlayerSettings.Android.keystorePass = Need("WS_KEYSTORE_PASS");
-                PlayerSettings.Android.keyaliasName = Need("WS_KEY_ALIAS");
-                PlayerSettings.Android.keyaliasPass = Need("WS_KEY_PASS");
+                if (!useEditorKeystore)
+                {
+                    PlayerSettings.Android.useCustomKeystore = true;
+                    PlayerSettings.Android.keystoreName = ks;
+                    PlayerSettings.Android.keystorePass = Need("WS_KEYSTORE_PASS");
+                    PlayerSettings.Android.keyaliasName = Need("WS_KEY_ALIAS");
+                    PlayerSettings.Android.keyaliasPass = Need("WS_KEY_PASS");
+                }
                 EditorUserBuildSettings.buildAppBundle = true;
                 EditorUserBuildSettings.development = false;
                 BeforeReleaseBuild?.Invoke(env);
@@ -98,8 +122,11 @@ namespace WildSummit.EditorTools.Build
             }
             finally
             {
-                PlayerSettings.Android.keystorePass = string.Empty;
-                PlayerSettings.Android.keyaliasPass = string.Empty;
+                if (!useEditorKeystore)   // .env passwords never stay in memory; the owner's own Editor entries are left alone
+                {
+                    PlayerSettings.Android.keystorePass = string.Empty;
+                    PlayerSettings.Android.keyaliasPass = string.Empty;
+                }
                 PlayerSettings.Android.useCustomKeystore = prevCustom;
                 PlayerSettings.Android.keystoreName = prevKeystore;
                 PlayerSettings.Android.keyaliasName = prevAlias;
