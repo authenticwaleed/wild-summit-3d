@@ -186,6 +186,18 @@ How they were made: the development build's robot played the real levels on the 
 
 **Feature graphic:** `Docs/release/screenshots/feature_graphic_1024x500.png`, 1024 x 500, 24-bit PNG (no alpha). A clean in-engine render of River Bend (CP1 view, no HUD, 2x supersampled) with the owner's Rowan art and the game logo (`Art/UI/Owner/rowan_full.png`, `logo.png`). Logo kept near the centre; no small text, no badges.
 
+**Foldable screenshots** (`Docs/release/screenshots/foldable/`, real gameplay, PNG RGB, under 1.1 MB each, every side 960–3,840 px):
+
+| File | Size | Play slot |
+|---|---|---|
+| `01_unfolded_1x1_river_bend.png` | 1800 x 1800 | required: unfolded 1:1 |
+| `02_unfolded_4x3_moss_steps_gorge.png` | 2048 x 1536 | required: unfolded 4:3 |
+| `03_folded_portrait_10x16_broken_crossing.png` | 1200 x 1920 | required: outer screen portrait 10:16 |
+| `04_unfolded_4x3_river_bend.png` | 2048 x 1536 | extra (4:3) |
+| `05_landscape_16x10_wrecked_shore_stream.png` | 1920 x 1200 | extra (16:10) |
+
+Captured like the phone set (emulator `wm size` 1832x1832, 1568x2048 and 1232x1920, top rows kept to drop the development label). The game is landscape-only, so the 10:16 portrait image is the 16:10 capture turned 90° (how the game appears on a folded phone held upright). Known issue in the 1:1 shot: on a square screen the objective banner overlaps the camera-view button (HUD layout fix offered, not yet made).
+
 ### 7.4 Original screenshot plan (phone, 1920 x 1080 landscape, 6 shots)
 
 1. Wrecked Shore: Rowan climbing a rock face, stamina bar visible.
