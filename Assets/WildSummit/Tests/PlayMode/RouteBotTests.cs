@@ -775,6 +775,75 @@ namespace WildSummit.Tests.PlayMode
             yield return WaitFinished();
         }
 
+        /// <summary>
+        /// D-83 (owner request): forgotten gear is easy to find. The map always pins every missing piece; once the locked exit
+        /// refuses, a tall red beam rises from each missing piece and goes out as soon as that piece is collected.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator WS001_ForgottenGear_RedBeamsAtTheLockedExit_AndPinnedOnTheMap()
+        {
+            WildSummit.Game.LevelRuntime.RequireGear = true;
+            yield return StartLevel("WS001");
+            Time.timeScale = 1f;
+            var gear = _gc.Level.Gear;
+            Assert.AreEqual(10, gear.Count);
+            Motor.Teleport(new Vector3(6f, 12.2f, 80.0f), 180f);   // receiver first (the original objective)
+            for (int i = 0; i < 4; i++) yield return new WaitForFixedUpdate();
+            yield return Interact(new Vector3(6f, 13.26f, 78.8f));
+            Assert.IsTrue(_gc.Level.Objectives.AllComplete);
+            for (int i = 0; i < 7; i++)
+            {
+                Motor.Teleport(gear[i].transform.position + Vector3.up * 0.05f, 0f);
+                for (int f = 0; f < 3; f++) yield return null;
+            }
+            Assert.AreEqual(7, _gc.Level.GearCollected);
+            Assert.IsFalse(_gc.Level.GearBeaconsOn, "no beams before the exit (kids explore first)");
+            foreach (var g in gear) Assert.IsFalse(g.BeamVisible, g.Id + ": no beam yet");
+
+            // the map pins the 3 missing pieces
+            _gc.OpenMap();
+            yield return null;
+            Assert.IsTrue(_gc.Overlays.MapOpen);
+            Assert.AreEqual(3, _gc.Overlays.MapGearMarks, "map pins every missing piece");
+            StringAssert.Contains("7/10", _gc.Overlays.MapTitleText);
+            _gc.Overlays.HideMap();
+            yield return null;
+            Time.timeScale = 1f;
+
+            // the locked exit refuses and lights the beams
+            Motor.Teleport(new Vector3(12f, 12.2f, 92f), 0f);
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsFalse(_gc.Level.Finished, "exit locked with pieces missing");
+            Assert.IsTrue(_gc.Level.GearBeaconsOn);
+            for (int i = 0; i < gear.Count; i++) Assert.AreEqual(i >= 7, gear[i].BeamVisible, gear[i].Id + (i >= 7 ? ": red beam" : ": collected, no beam"));
+            var beam = gear[9].Beam.GetComponent<MeshRenderer>();
+            Assert.AreEqual("WildSummit/GearBeam", beam.sharedMaterial.shader.name);
+            Assert.Greater(beam.bounds.max.y - gear[9].transform.position.y, 60f, "the beam rises high over the level");
+            var cam = Camera.main;
+            Vector3 toCam = cam.transform.position - gear[9].Beam.position; toCam.y = 0f;
+            Assert.Greater(Vector3.Dot(gear[9].Beam.forward, toCam.normalized), 0.98f, "the beam faces the camera");
+            Assert.GreaterOrEqual(gear[9].Beam.localScale.x, WildSummit.Game.Level.GearPickup.MinBeamWidth, "bold, and wider far away so it stays visible");
+
+            // collecting a piece puts its beam out; the others stay lit
+            Motor.Teleport(gear[7].transform.position + Vector3.up * 0.05f, 0f);
+            for (int f = 0; f < 3; f++) yield return null;
+            Assert.IsTrue(gear[7].Collected);
+            Assert.IsFalse(gear[7].BeamVisible, "collected: beam out");
+            Assert.IsTrue(gear[8].BeamVisible && gear[9].BeamVisible, "the others still shine");
+
+            // a retry from the checkpoint keeps the beams over the pieces still missing
+            _gc.Level.RetryFromCheckpoint(false);
+            yield return new WaitForSeconds(0.5f);
+            Time.timeScale = 1f;
+            foreach (var g in gear) Assert.AreEqual(!g.Collected, g.BeamVisible, g.Id + ": beam shows exactly while missing");
+
+            _gc.OpenMap();
+            yield return null;
+            Assert.AreEqual(10 - _gc.Level.GearCollected, _gc.Overlays.MapGearMarks);
+            _gc.Overlays.HideMap();
+            yield return null;
+        }
+
         /// <summary>D-81: gear collected before a checkpoint stays collected after a retry; gear after it comes back.</summary>
         [UnityTest]
         public IEnumerator WS001_Gear_RestoresFromCheckpoint()

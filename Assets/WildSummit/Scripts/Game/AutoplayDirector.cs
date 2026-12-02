@@ -80,6 +80,7 @@ namespace WildSummit.Game
             if (s_mode == "stats") { yield return RenderStats(); yield break; }
             if (s_mode == "guide") { yield return GuidePreview(); yield break; }
             if (s_mode == "failcard") { yield return FailCardCheck(); yield break; }
+            if (s_mode == "beams") { yield return GearBeamsCheck(); yield break; }
             Debug.Log($"{Tag} main menu reached after {Time.realtimeSinceStartup - t0:0.0}s; starting New Expedition");
             _root.NewExpedition();
 
@@ -321,6 +322,41 @@ namespace WildSummit.Game
             if (_gc.Level.Failed) { Fail("setback card did not respond to taps"); yield break; }
             Debug.Log($"{Tag} FAILCARD retried by tap; input suspended={_root.Input.Suspended}");
             Debug.Log($"{Tag} RESULT PASS (failcard)");
+        }
+
+        // ------------------------------------------------------------------ forgotten gear: adb ... --es ws_autoplay beams (D-83)
+        /// <summary>WS001: objective done and 3 pieces collected, the locked exit refuses, then screenshots of the red beams and the map pins.</summary>
+        private IEnumerator GearBeamsCheck()
+        {
+            LevelRuntime.RequireGear = true;
+            yield return DemoLoad("WS001");
+            if (_failed) yield break;
+            Motor.Teleport(new Vector3(6f, 12.2f, 80.0f), 180f);
+            yield return new WaitForSecondsRealtime(0.3f);
+            yield return Interact(new Vector3(6f, 13.26f, 78.8f));
+            var gear = _gc.Level.Gear;
+            for (int i = 0; i < 3; i++) { Motor.Teleport(gear[i].transform.position + Vector3.up * 0.05f, 0f); yield return new WaitForSecondsRealtime(0.3f); }
+            Motor.Teleport(new Vector3(12f, 12.2f, 92f), 0f);   // the exit refuses: beams on
+            yield return new WaitForSecondsRealtime(0.8f);
+            int lit = 0; foreach (var g in gear) if (g && g.BeamVisible) lit++;
+            Debug.Log($"{Tag} BEAMS objective={_gc.Level.Objectives.AllComplete} gear={_gc.Level.GearCollected}/{_gc.Level.GearTotal} beaconsOn={_gc.Level.GearBeaconsOn} lit={lit} finished={_gc.Level.Finished}");
+            Motor.Teleport(new Vector3(8f, 12.2f, 86f), 200f);   // on the cliff top, looking back over the level
+            yield return new WaitForSecondsRealtime(1.5f);
+            ScreenCapture.CaptureScreenshot("beams_cliff.png");
+            yield return new WaitForSecondsRealtime(0.5f);
+            Motor.Teleport(new Vector3(0f, 0f, -1f), 0f);        // back at the start, looking up the beach
+            yield return new WaitForSecondsRealtime(1.5f);
+            ScreenCapture.CaptureScreenshot("beams_start.png");
+            yield return new WaitForSecondsRealtime(0.5f);
+            _gc.OpenMap();
+            yield return new WaitForSecondsRealtime(1.2f);
+            ScreenCapture.CaptureScreenshot("beams_map.png");
+            Debug.Log($"{Tag} BEAMS map pins={_gc.Overlays.MapGearMarks} title='{_gc.Overlays.MapTitleText}'");
+            yield return new WaitForSecondsRealtime(0.5f);
+            _gc.Overlays.HideMap();
+            bool ok = _gc.Level.GearBeaconsOn && lit == gear.Count - _gc.Level.GearCollected && lit > 0 && _gc.Overlays.MapGearMarks == lit && !_gc.Level.Finished;
+            if (!ok) { Fail("forgotten gear not highlighted"); yield break; }
+            Debug.Log($"{Tag} RESULT PASS (beams)");
         }
 
         // ------------------------------------------------------------------ render stats: adb ... --es ws_autoplay stats (D-75)

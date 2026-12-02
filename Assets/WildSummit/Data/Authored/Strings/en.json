@@ -601,6 +601,14 @@
       "value": "Exit"
     },
     {
+      "key": "ui.map.gear",
+      "value": "Missing gear"
+    },
+    {
+      "key": "ui.map.title_gear",
+      "value": "Map  ·  Gear {0}/{1}"
+    },
+    {
       "key": "button.map",
       "value": "Map"
     },
@@ -1050,11 +1058,11 @@
     },
     {
       "key": "prompt.gear_missing",
-      "value": "Find {0} more pieces of gear first!"
+      "value": "Find {0} more pieces of gear first! Follow the red lights."
     },
     {
       "key": "prompt.gear_missing_one",
-      "value": "Find 1 more piece of gear first!"
+      "value": "Find 1 more piece of gear first! Follow the red light."
     },
     {
       "key": "ui.results.gear",

@@ -67,6 +67,8 @@ namespace WildSummit.Game
         /// <summary>Tests that take shortcuts (teleports, later checkpoints) switch the gear lock off; the full-route runs keep it.</summary>
         public static bool RequireGear = true;
         private static string GearKey(GearPickup g) => "gear:" + g.Id;
+        /// <summary>D-83: red beams over the pieces still missing, switched on once the locked exit refuses (stays on for this run).</summary>
+        public bool GearBeaconsOn { get; private set; }
 
         // kids' 3D guide arrows (D-76): at the start and whenever the player makes no progress for a while
         private GuideArrows _arrows;
@@ -231,10 +233,11 @@ namespace WildSummit.Game
                         ringMesh = _ring.ring.GetComponent<MeshFilter>()?.sharedMesh;
                         ringMat = _ring.ring.GetComponent<MeshRenderer>()?.sharedMaterial;
                     }
+                    var beamMat = Resources.Load<Material>("Gear/GearBeam");   // D-83: red beam over forgotten pieces
                     foreach (var e in set.items)
                     {
                         if (e == null || e.card == null) continue;
-                        var g = GearPickup.Create(e, ringMesh, ringMat);
+                        var g = GearPickup.Create(e, ringMesh, ringMat, beamMat);
                         SceneManager.MoveGameObjectToScene(g.gameObject, _scene);   // unloads with the level
                         _gear.Add(g);
                     }
@@ -486,7 +489,8 @@ namespace WildSummit.Game
             int missing = RequireGear ? _gear.Count - GearCollected : 0;
             if (missing > 0)
             {
-                _hud.ShowToast(missing == 1 ? L("prompt.gear_missing_one") : string.Format(L("prompt.gear_missing"), missing), 2.5f);
+                ShowGearBeacons();                     // D-83: red light beams over every forgotten piece
+                _hud.ShowToast(missing == 1 ? L("prompt.gear_missing_one") : string.Format(L("prompt.gear_missing"), missing), 3.5f);
                 _arrows?.ShowFor(StuckArrowSeconds);   // the arrows lead to the closest missing piece
                 return;
             }
@@ -699,6 +703,13 @@ namespace WildSummit.Game
                 GearPicked?.Invoke(g);
                 UpdateObjectiveHud();
             }
+        }
+
+        /// <summary>D-83: a tall red beam rises from every piece still missing (visible from anywhere in the level).</summary>
+        public void ShowGearBeacons()
+        {
+            GearBeaconsOn = true;
+            foreach (var g in _gear) if (g) g.SetBeacon(true);
         }
 
         /// <summary>The closest piece still missing whose route section is at or before <paramref name="maxSection"/> (null = none).</summary>

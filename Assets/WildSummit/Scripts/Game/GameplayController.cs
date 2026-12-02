@@ -321,10 +321,13 @@ namespace WildSummit.Game
             foreach (var cp in _level.Checkpoints.Values) if (cp && !cp.assistOnly) cps.Add(Uv(cp.transform.position));
             var target = _level.GuideTarget();
             var exit = _level.ExitPosition();
+            // D-83: every piece of gear still missing is pinned on the map with its own picture
+            var gear = new System.Collections.Generic.List<WildSummit.UI.Overlays.MapGear>();
+            foreach (var g in _level.Gear) if (g && !g.Collected) gear.Add(new WildSummit.UI.Overlays.MapGear { Uv = Uv(g.transform.position), Icon = g.Icon });
             _ov.OnMapClosed = () => { if (rt != null) { rt.Release(); Destroy(rt); } Resume(); };
             _ov.ShowMap(rt, Uv(_motor.transform.position), _motor.transform.eulerAngles.y,
                         target.HasValue && (_level == null || _level.GuideAllowed) ? Uv(target.Value) : (Vector2?)null, cps,
-                        exit.HasValue ? Uv(exit.Value) : (Vector2?)null);
+                        exit.HasValue ? Uv(exit.Value) : (Vector2?)null, gear, _level.GearCollected, _level.GearTotal);
         }
 
         private void OnAppPaused()

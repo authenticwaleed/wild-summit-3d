@@ -51,5 +51,20 @@ namespace WildSummit.Tests.EditMode
             }
             finally { EditorSceneManager.CloseScene(sc, true); }
         }
+
+        /// <summary>D-83: the red beam over forgotten gear: material in Resources, its own fog-free shader compiles.</summary>
+        [Test]
+        public void RedBeam_MaterialAndShader_AreReady()
+        {
+            var m = Resources.Load<Material>("Gear/GearBeam");
+            Assert.IsNotNull(m, "Resources/Gear/GearBeam.mat");
+            Assert.AreEqual("WildSummit/GearBeam", m.shader.name);
+            Assert.IsTrue(m.shader.isSupported, "beam shader supported");
+            Assert.IsFalse(UnityEditor.ShaderUtil.ShaderHasError(m.shader), "beam shader compiles");
+            var c = m.GetColor("_BaseColor");
+            Assert.Greater(c.r, 0.9f); Assert.Less(c.g, 0.3f); Assert.Less(c.b, 0.3f);   // red
+            Assert.GreaterOrEqual(m.renderQueue, 3000, "drawn after the opaque world (transparent)");
+            Assert.Greater(WildSummit.Game.Level.GearPickup.BeamHeight, 50f, "rises above cliffs and trees");
+        }
     }
 }

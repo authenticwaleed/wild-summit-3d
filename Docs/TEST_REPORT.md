@@ -1,6 +1,6 @@
 # Test Report
 
-Status: IN PROGRESS · Last updated 2026-12-01 (D-74…D-77)
+Status: IN PROGRESS · Last updated 2026-12-02 (D-74…D-83)
 
 Rules: record the command, exit code, results and log path for every run. Static data checks are **not** gameplay validation. Unrun tests are never reported as passed.
 
@@ -38,6 +38,11 @@ Runs via the MCP test runner in the open 6000.3.29f1 Editor; device runs on the 
 | | Emulator `ws_autoplay 1` (gear required) | **PASS** | All five levels done (WS001 1:08, WS002 1:26, WS003 1:07, …) with all 10 pieces in each |
 | | Emulator `ws_autoplay guide` | **PASS** | WS004 opens with "Find your gear" (card 1/3); banner "Gear 0/10 · …"; arrows lead to the first piece |
 | | Release .aab 2026-12-02 14:35 | **Succeeded**, `jarsigner -verify` OK | 0.5.0 (1), 82.0 MB |
+| Forgotten gear highlight (2026-12-02, D-83) | EditMode full (job b390e3bd) | **92/92** | New `RedBeam_MaterialAndShader_AreReady`: material in Resources, `WildSummit/GearBeam` supported, no shader errors, red, transparent queue |
+| | PlayMode full (job 8efbfc11) | **68 passed, 0 failed**, 2 skipped (explicit) | New `WS001_ForgottenGear_RedBeamsAtTheLockedExit_AndPinnedOnTheMap`: map pins 3 missing pieces and shows 7/10; no beams before the exit; after the exit refuses, beams on exactly the 3 missing pieces, 60 m+ tall, facing the camera; collecting one puts its beam out; checkpoint retry keeps beams exactly on missing pieces. All five route robots still pass |
+| | PlayMode gear subset after the bolder beam (job 73437423) | **3/3** | Beam width 1.4–5.5 m, deeper red |
+| | Emulator `ws_autoplay beams` (debug APK 17:38, installed 17:39:08) | **PASS** | WS001: exit refused with 3/10, 7 beams lit, map 7 pins, title "Map · Gear 3/10". Screenshots from the cliff top and the start beach: bold red beams visible across the level. The first device run (17:12, thinner pale beams) led to the bolder beam |
+| | Release .aab 2026-12-02 18:34 | **Succeeded**, `jarsigner -verify` OK | 0.5.0 (1), 82.0 MB; bundle manifest permissions: INTERNET, VIBRATE, ACCESS_NETWORK_STATE, WAKE_LOCK, FOREGROUND_SERVICE (no `AD_ID` / `ACCESS_ADSERVICES_*`) |
 
 ### Device render counters at each level start (CP0), baseline → optimised (D-75)
 

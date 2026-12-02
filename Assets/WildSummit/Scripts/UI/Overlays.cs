@@ -54,7 +54,13 @@ namespace WildSummit.UI
         // quick mute (pause card) + map
         private Button _pauseMute;
         public Action OnToggleMute;
-        private GameObject _map; private RawImage _mapImage; private RectTransform _mapMarks;
+        private GameObject _map; private RawImage _mapImage; private RectTransform _mapMarks; private TextMeshProUGUI _mapTitle;
+        /// <summary>D-83: a piece of climbing gear still missing, pinned on the map.</summary>
+        public struct MapGear { public Vector2 Uv; public Sprite Icon; }
+        public static readonly Color GearPinRed = new Color(1f, 0.2f, 0.15f, 1f);
+        /// <summary>For tests: gear pins on the open map, and its title.</summary>
+        public int MapGearMarks { get; private set; }
+        public string MapTitleText => _mapTitle != null ? _mapTitle.text : null;
         public Action OnMapClosed;
 
         public Overlays(Func<string, string> localize) { L = localize; }
@@ -137,7 +143,8 @@ namespace WildSummit.UI
             // map (top-down render + markers + legend)
             card = UiKit.Modal(root, "Map", new Vector2(1240, 860), out o._map);
             var mt = UiKit.Title(card, "Title", L("ui.map.title"), 54, UiPalette.Gold);
-            UiKit.Place(mt.rectTransform, new Vector2(0.5f, 1f), new Vector2(600, 80), new Vector2(0, -24), new Vector2(0.5f, 1f));
+            UiKit.Place(mt.rectTransform, new Vector2(0.5f, 1f), new Vector2(760, 80), new Vector2(0, -24), new Vector2(0.5f, 1f));
+            o._mapTitle = mt;
             var frame = UiKit.Panel(card, "Frame", new Color(0.02f, 0.06f, 0.11f, 1f), 24f);
             UiKit.Place(frame.rectTransform, new Vector2(0f, 0f), new Vector2(700, 700), new Vector2(40, 40), new Vector2(0f, 0f));
             var clip = UiKit.Panel(frame.transform, "Clip", Color.white, 20f); UiKit.Stretch(clip.rectTransform, 8, 8, 8, 8);
@@ -146,7 +153,7 @@ namespace WildSummit.UI
             o._mapImage = rawGo.GetComponent<RawImage>(); o._mapImage.raycastTarget = false; UiKit.Stretch(o._mapImage.rectTransform);
             o._mapMarks = UiKit.Stretch(UiKit.Rect(clip.transform, "Marks"));
             var legend = UiKit.Rect(card, "Legend");
-            UiKit.Place(legend, new Vector2(1f, 1f), new Vector2(420, 360), new Vector2(-40, -140), new Vector2(1f, 1f));
+            UiKit.Place(legend, new Vector2(1f, 1f), new Vector2(420, 400), new Vector2(-40, -140), new Vector2(1f, 1f));
             void LegendRow(int i, Sprite s, Color c, string text)
             {
                 var ic = UiKit.Icon(legend, "Icon" + i, s, 46, c);
@@ -158,6 +165,7 @@ namespace WildSummit.UI
             LegendRow(1, th?.glyphDiamond, UiPalette.Gold, L("ui.map.objective"));
             LegendRow(2, th?.glyphFlag, UiPalette.Cream, L("ui.map.checkpoint"));
             LegendRow(3, th?.glyphStar, UiPalette.Gold, L("ui.map.exit"));
+            LegendRow(4, th?.ring, GearPinRed, L("ui.map.gear"));   // D-83
             var mclose = UiKit.Button(card, "Close", L("ui.close"), () => o.HideMap(), new Vector2(420, 96), 40, null, ButtonStyle.Primary);
             UiKit.Place((RectTransform)mclose.transform, new Vector2(1f, 0f), new Vector2(420, 96), new Vector2(-40, 40), new Vector2(1f, 0f));
             o._map.SetActive(false);
@@ -207,7 +215,8 @@ namespace WildSummit.UI
         public void SetMuted(bool muted) => UiKit.SetIcon(_pauseMute, UiKit.Theme == null ? null : muted ? UiKit.Theme.glyphSpeakerOff : UiKit.Theme.glyphSpeaker);
 
         /// <summary>Shows the level map. UVs are 0..1 over the rendered area (x → right, z → up).</summary>
-        public void ShowMap(Texture tex, Vector2 playerUv, float playerYawDeg, Vector2? targetUv, IList<Vector2> checkpointUvs, Vector2? exitUv)
+        public void ShowMap(Texture tex, Vector2 playerUv, float playerYawDeg, Vector2? targetUv, IList<Vector2> checkpointUvs, Vector2? exitUv,
+                            IList<MapGear> gear = null, int gearGot = 0, int gearTotal = 0)
         {
             for (int i = _mapMarks.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(_mapMarks.GetChild(i).gameObject);
             _mapImage.texture = tex;
@@ -222,7 +231,26 @@ namespace WildSummit.UI
             }
             if (checkpointUvs != null) foreach (var cp in checkpointUvs) Mark(th?.glyphFlag, cp, 40, UiPalette.Cream);
             if (exitUv.HasValue) Mark(th?.glyphStar, exitUv.Value, 50, UiPalette.Gold);
-            if (targetUv.HasValue) Mark(th?.glyphDiamond, targetUv.Value, 46, UiPalette.Gold);
+            // D-83: missing gear: the piece's own picture on a cream disc inside a pulsing red ring
+            MapGearMarks = 0;
+            bool targetOnGear = false;
+            if (gear != null)
+                foreach (var g in gear)
+                {
+                    var pin = UiKit.Rect(_mapMarks, "Gear");
+                    pin.anchorMin = pin.anchorMax = new Vector2(Mathf.Clamp01(g.Uv.x), Mathf.Clamp01(g.Uv.y));
+                    pin.sizeDelta = new Vector2(64, 64); pin.anchoredPosition = Vector2.zero;
+                    var ring = UiKit.Icon(pin, "Ring", th?.ring, 66, GearPinRed);
+                    ring.gameObject.AddComponent<UiPulse>();
+                    var disc = UiKit.Circle(pin, "Disc", UiPalette.Cream, 48);
+                    UiKit.DropShadow(disc, 3f, 0.6f);
+                    UiKit.Icon(pin, "Picture", g.Icon, 42);
+                    MapGearMarks++;
+                    if (targetUv.HasValue && (targetUv.Value - g.Uv).sqrMagnitude < 0.0004f) targetOnGear = true;
+                }
+            // the guide's next stop is usually a piece of gear: its pin already marks it
+            if (targetUv.HasValue && !targetOnGear) Mark(th?.glyphDiamond, targetUv.Value, 46, UiPalette.Gold);
+            if (_mapTitle != null) _mapTitle.text = gearTotal > 0 ? string.Format(L("ui.map.title_gear"), gearGot, gearTotal) : L("ui.map.title");
             Mark(th?.glyphArrow, playerUv, 50, UiPalette.StaminaCyan, -playerYawDeg);
             _map.SetActive(true);
             _map.transform.SetAsLastSibling();

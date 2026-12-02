@@ -21,6 +21,13 @@ Status: **M1 implementation complete — gate BLOCKED on a device** (install + 5
 
 **Known gaps:** greybox levels are likely shorter than the target times (KI-012); touch feel is unverified (KI-013); INTERNET permission source still to trace (KI-007).
 
+## Forgotten gear: map pins + red light beams (2026-12-02, D-83)
+- **VERIFIED** (EditMode, PlayMode, emulator screenshots). Owner chose both highlights, with the beams switched on at the locked exit.
+  - Map: every missing piece is pinned with its own picture inside a pulsing red ring; title "Map · Gear n/10"; legend row "Missing gear".
+  - Beams: when the exit refuses ("Find N more pieces of gear first! Follow the red lights."), a tall red beam (70 m, own fog-free unlit shader) rises from every missing piece; it goes out when the piece is collected and stays on after a checkpoint retry.
+  - Tests: EditMode 92/92 (new beam material/shader test); PlayMode full 68 passed / 0 failed / 2 explicit skips (new `WS001_ForgottenGear_RedBeamsAtTheLockedExit_AndPinnedOnTheMap`); emulator `ws_autoplay beams` PASS with screenshots.
+  - First device check showed the beams too thin and pale on a phone; widened (1.4–5.5 m) and made a deeper, more solid red, then re-checked.
+
 ## Kids audience, new main menu, rendering optimisation, kids' guide (2026-12-01, D-74…D-76)
 - **Children-only audience + main menu (D-74): VERIFIED** (tests + aapt).
   - Child-directed ads: rating G, child treatment, under-age-of-consent tag in the UMP request, non-personalised. Advertising-ID permissions (AD_ID, ACCESS_ADSERVICES_*) removed from the built manifest; aapt on the built APK shows none.

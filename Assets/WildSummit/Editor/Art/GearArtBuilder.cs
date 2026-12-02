@@ -18,6 +18,28 @@ namespace WildSummit.EditorTools.Art
     {
         public const string Root = "Assets/WildSummit/Art/Gear";
         public const string ResourcesDir = "Assets/WildSummit/Resources/Gear";
+        public const string BeamMaterialPath = ResourcesDir + "/GearBeam.mat";
+
+        /// <summary>D-83: the red light beam over forgotten gear (shader WildSummit/GearBeam), loaded at runtime from Resources/Gear.</summary>
+        [MenuItem("Wild Summit/Art/Rebuild Gear Beam Material")]
+        public static void EnsureBeamMaterialMenu() => Debug.Log("[WS-ART] gear beam: " + AssetDatabase.GetAssetPath(EnsureBeamMaterial()));
+
+        public static Material EnsureBeamMaterial()
+        {
+            var shader = Shader.Find("WildSummit/GearBeam");
+            if (shader == null) throw new System.InvalidOperationException("Shader WildSummit/GearBeam not found (Art/Gear/Shaders/GearBeam.shader)");
+            var m = AssetDatabase.LoadAssetAtPath<Material>(BeamMaterialPath);
+            if (m == null) { m = new Material(shader) { name = "GearBeam" }; AssetDatabase.CreateAsset(m, BeamMaterialPath); }
+            m.shader = shader;
+            m.SetColor("_BaseColor", new Color(1f, 0.08f, 0.05f, 1f));
+            m.SetColor("_CoreColor", new Color(1f, 0.42f, 0.32f, 1f));
+            m.SetFloat("_Opacity", 0.95f);
+            m.SetFloat("_PulseSpeed", 3.5f);
+            m.enableInstancing = false;
+            EditorUtility.SetDirty(m);
+            AssetDatabase.SaveAssets();
+            return m;
+        }
 
         /// <summary>WS001 placement (D-81): 8 pieces on the guided path, the rope behind the start (look around) and the helmet by the tent.</summary>
         public static readonly (string id, Vector3 pos, int section, float height, float size)[] WS001 =
@@ -80,6 +102,7 @@ namespace WildSummit.EditorTools.Art
         /// <summary>Badge art once, then every level's gear set.</summary>
         public static string BuildAll(IDictionary<string, string> sources)
         {
+            EnsureBeamMaterial();
             var log = new List<string> { Build(sources, "WS001") };
             foreach (var lv in Levels.Keys) if (lv != "WS001") log.Add(Build(null, lv));
             return string.Join("\n", log);
