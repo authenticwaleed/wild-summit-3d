@@ -15,6 +15,7 @@ namespace WildSummit.Player
         public float speedDamp = 0.08f;
 
         private static readonly int SpeedId = Animator.StringToHash("Speed");
+        public const float SprintClipSpeed = 5.0f;   // RowanRigBuilder: sprint clip threshold
         private static readonly int GroundedId = Animator.StringToHash("Grounded");
         private static readonly int ClimbingId = Animator.StringToHash("Climbing");
         private static readonly int ClimbXId = Animator.StringToHash("ClimbX");
@@ -78,6 +79,9 @@ namespace WildSummit.Player
             float h = state == MotorState.Grounded ? new Vector2(v.x, v.z).magnitude : 0f;
             CurrentSpeed = h;
             animator.SetFloat(SpeedId, h, speedDamp, dt);
+            // the sprint clip was authored for 5 m/s (blend threshold): above that, play it faster so the feet keep up (no sliding)
+            float rate = state == MotorState.Grounded && !_motor.Crouching && h > SprintClipSpeed ? Mathf.Min(1.3f, h / SprintClipSpeed) : 1f;
+            animator.speed = Mathf.MoveTowards(animator.speed, rate, dt * 2f);
             animator.SetBool(GroundedId, state == MotorState.Grounded || state == MotorState.Incapacitated || state == MotorState.Respawning);
             animator.SetBool(ClimbingId, state == MotorState.Climbing);
             animator.SetFloat(ClimbXId, _motor.ClimbInput.x, 0.08f, dt);

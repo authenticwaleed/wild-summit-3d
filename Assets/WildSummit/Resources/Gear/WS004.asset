@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7cda2f107c1ed4b5e91f4b20bd3b5998, type: 3}
+  m_Name: WS004
+  m_EditorClassIdentifier: WildSummit.Core::WildSummit.Core.Definitions.LevelGearSet
+  items:
+  - id: rope
+    nameKey: gear.rope
+    card: {fileID: 2100000, guid: 042e6525728f444a89b8114deb648e9a, type: 2}
+    icon: {fileID: -9081271341338242482, guid: 18f270636a97f4a8aa28bf31203c2054, type: 3}
+    position: {x: -10, y: 4.8, z: 6}
+    height: 1.15
+    size: 0.85
+    section: 1
+  - id: helmet
+    nameKey: gear.helmet
+    card: {fileID: 2100000, guid: 750b0874bf12d45af87428d9209cbe2f, type: 2}
+    icon: {fileID: -1257912910656224304, guid: 33a6f816f294341ae9f7f8032bf52d5e, type: 3}
+    position: {x: -3, y: 2, z: 10}
+    height: 1.15
+    size: 0.85
+    section: 1
+  - id: gloves
+    nameKey: gear.gloves
+    card: {fileID: 2100000, guid: 4a43603e3ebb54bdcb75a9ecfd8ceb02, type: 2}
+    icon: {fileID: -9095135663933883788, guid: 8472179e75b97471a98ea61bc0edae64, type: 3}
+    position: {x: -2, y: 0, z: 21}
+    height: 1.15
+    size: 0.85
+    section: 2
+  - id: carabiner
+    nameKey: gear.carabiner
+    card: {fileID: 2100000, guid: 5b8fb8bc3f9aa4d7e858733fd833bded, type: 2}
+    icon: {fileID: 7237632800444338281, guid: f4a83d4caf78940b3b44675773e8a789, type: 3}
+    position: {x: -5.6, y: 0, z: 33.5}
+    height: 1.15
+    size: 0.85
+    section: 3
+  - id: chalkbag
+    nameKey: gear.chalkbag
+    card: {fileID: 2100000, guid: 38e5457b77cb9461b86b0d9ee5fee106, type: 2}
+    icon: {fileID: 391957798186627274, guid: 53ce33aaf9deb442086958e695b4aff0, type: 3}
+    position: {x: -5.6, y: 0, z: 42.5}
+    height: 1.15
+    size: 0.85
+    section: 4
+  - id: boots
+    nameKey: gear.boots
+    card: {fileID: 2100000, guid: 78cc24d5d8c40495e9520a82f016dfd0, type: 2}
+    icon: {fileID: 3569191693050591954, guid: d9d31ffb0f6b94fffb7cdc44e12fccc9, type: 3}
+    position: {x: -3.7, y: 0, z: 58}
+    height: 1.15
+    size: 0.85
+    section: 5
+  - id: crampons
+    nameKey: gear.crampons
+    card: {fileID: 2100000, guid: 8649e847803ac448397f9471fe015dd5, type: 2}
+    icon: {fileID: 3901099746903497734, guid: 5d87d71ac240047aea0318ea45e2ded5, type: 3}
+    position: {x: -2, y: -0.20000005, z: 79.4}
+    height: 1.15
+    size: 0.85
+    section: 7
+  - id: harness
+    nameKey: gear.harness
+    card: {fileID: 2100000, guid: 7e8992233537c49a7bd56141a9125b68, type: 2}
+    icon: {fileID: -6155911840688519862, guid: 44acee025802e40b9a4541bc63b7893e, type: 3}
+    position: {x: -5.8, y: -0.099999905, z: 86.2}
+    height: 1.15
+    size: 0.85
+    section: 8
+  - id: anchor
+    nameKey: gear.anchor
+    card: {fileID: 2100000, guid: c62e618044ef647d8be10dbf826d9724, type: 2}
+    icon: {fileID: -5390401890491992478, guid: de261fbb94ab64bc0aba948f3a92e6ef, type: 3}
+    position: {x: 2, y: -0.20000005, z: 95.2}
+    height: 1.15
+    size: 0.85
+    section: 8
+  - id: iceaxe
+    nameKey: gear.iceaxe
+    card: {fileID: 2100000, guid: b467f50ab9d4a4ca78c7a9ed67a05eea, type: 2}
+    icon: {fileID: -3832901477767086803, guid: fa197ede87fa84634b9d15a6e656a896, type: 3}
+    position: {x: 0, y: 0, z: 109}
+    height: 1.15
+    size: 0.85
+    section: 9

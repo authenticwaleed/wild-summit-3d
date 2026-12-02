@@ -22,6 +22,22 @@ Runs via the MCP test runner in the open 6000.3.29f1 Editor; device runs on the 
 | `ws_autoplay 1` | Emulator, optimised build | **PASS** | Robot playthrough of all five levels: WS001 1:06, WS002 1:25, WS003 1:07, WS004 and WS005 done, falls 0, hp 100 (same as before the optimisation) |
 | Release .aab | `Wild Summit/Build/Android Release AAB (signed)` | **Succeeded**, `jarsigner -verify` OK | 0.5.0 (1), target API 36, 80.7 MB; combiner ran on every scene; bundle manifest has no `AD_ID` / `ACCESS_ADSERVICES_*` |
 | Privacy link (release .aab, 22:32) | bundletool `build-apks --connected-device` + `install-apks` on the emulator, tap main menu **Privacy policy** | **PASS** | The grown-up check appears (7 × 6); the right answer sends `android.intent.action.VIEW` with the Blogger policy URL to Chrome. The page itself returns HTTP 200 publicly |
+| Owner phone bugs (23:00–23:45) | EditMode full | **81/81** | After the walking-sound change (D-78) and the bug fixes |
+| | PlayMode full (sprint 5.6 m/s) | **65 passed, 0 failed**, 2 skipped (explicit) | New: `FailCard_TakesRealTaps_NotBlockedByFade_AllButtonsInsideCard` (KI-031), `WS004_PocketBelowShelf_IsNoLongerATrap_ClimbOutToTheRoute` and `Stuck_ForAWhile_OffersCheckpoint_YesTakesYouBack` (KI-032); all route bots pass at the faster sprint (D-80) |
+| | Emulator `ws_autoplay failcard` + `adb input tap` | **PASS** | Setback card bright (fade 0.00); a real tap on Retry hands control back |
+| | Emulator: real tap on the HUD map button | **PASS** | Map renders; no `samples were requested` / `EndRenderPass` errors in logcat (KI-033), so no development-console popup |
+| | Release .aab 23:42 | **Succeeded**, `jarsigner -verify` OK | 0.5.0 (1), privacy link set, test ads |
+| Level 1 gear (2026-12-02, D-81) | EditMode full | **83/83** | New `GearTests`: 10 pieces with badge, icon and name; every piece on solid ground, none buried |
+| | PlayMode full | **67 passed, 0 failed**, 2 skipped (explicit) | WS001 route bot collects all 10 (rope and helmet detours, 8 on the route) and finishes; `WS001_ExitLockedUntilAllTenGear_GuideFindsTheMissingPiece`; `WS001_Gear_RestoresFromCheckpoint`; guide test updated (first stretch's gear before the first waypoint); kids-guide test: 5 cards |
+| | Emulator `ws_autoplay 1` | **PASS** | All five levels done; WS001 1:08 with all 10 pieces (the exit refuses otherwise) |
+| | Emulator `ws_autoplay guide` | **PASS** | WS001 shows 5 cards incl. "Find your gear"; banner "Gear 0/10 · …"; helmet badge by the tent visible at the start |
+| | Release .aab 2026-12-02 00:45 | **Succeeded**, `jarsigner -verify` OK | 0.5.0 (1), 82.0 MB |
+| Gear in every level (2026-12-02, D-82) | EditMode full | **91/91** | `GearTests` for WS001–WS005: 10 pieces each with badge/icon/name, all on solid ground, none buried (WS002 crampons moved under the crawl roof after this check caught them inside it) |
+| | PlayMode: five full-route runs | **5/5** | Each robot collects all 10 pieces and finishes (gear required) |
+| | PlayMode full | **67 passed, 0 failed**, 2 skipped (explicit) | Shortcut tests run with the gear lock off |
+| | Emulator `ws_autoplay 1` (gear required) | **PASS** | All five levels done (WS001 1:08, WS002 1:26, WS003 1:07, …) with all 10 pieces in each |
+| | Emulator `ws_autoplay guide` | **PASS** | WS004 opens with "Find your gear" (card 1/3); banner "Gear 0/10 · …"; arrows lead to the first piece |
+| | Release .aab 2026-12-02 14:35 | **Succeeded**, `jarsigner -verify` OK | 0.5.0 (1), 82.0 MB |
 
 ### Device render counters at each level start (CP0), baseline → optimised (D-75)
 

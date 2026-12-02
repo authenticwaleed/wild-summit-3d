@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: PlayerTuning
   m_EditorClassIdentifier: WildSummit.Core::WildSummit.Core.Definitions.PlayerTuning
   walkSpeed: 3.5
-  sprintSpeed: 5
+  sprintSpeed: 5.6
   climbSpeed: 1.8
   jumpHeight: 1
   gravity: -18

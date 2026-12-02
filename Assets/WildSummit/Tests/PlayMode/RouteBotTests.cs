@@ -35,6 +35,8 @@ namespace WildSummit.Tests.PlayMode
             GameRoot.PauseOnFocusLoss = false;      // results must not depend on desktop focus
             WildSummit.Game.Level.LevelIntro.Enabled = false;   // bots start playing at once; the intro has its own test
             WildSummit.Game.LevelCoach.Enabled = false;          // the "how to play" cards pause the game; they have their own test
+            WildSummit.Game.LevelRuntime.StuckPromptOverride = 100000f;   // bots wait out hazards; the stuck card has its own test
+            WildSummit.Game.LevelRuntime.RequireGear = false;             // shortcut tests; full-route runs switch the gear lock back on
             Application.runInBackground = true;      // keep simulating while the Editor window is in the background
             SceneManager.LoadScene("Boot");
             yield return null; yield return null;
@@ -51,6 +53,8 @@ namespace WildSummit.Tests.PlayMode
             Time.timeScale = 1f;
             WildSummit.Game.Level.LevelIntro.Enabled = true;
             WildSummit.Game.LevelCoach.Enabled = true;
+            WildSummit.Game.LevelRuntime.StuckPromptOverride = 0f;
+            WildSummit.Game.LevelRuntime.RequireGear = true;
             if (_root != null) UnityEngine.Object.Destroy(_root.gameObject);
             if (EventSystem.current != null) UnityEngine.Object.Destroy(EventSystem.current.gameObject);
             GameRoot.AutoLoadMenu = true;
@@ -111,6 +115,14 @@ namespace WildSummit.Tests.PlayMode
             var wp1 = GameObject.Find("wp_01");
             Assert.IsNotNull(wp1, "route waypoints generated");
             Assert.AreEqual(0, _gc.Level.WaypointReached, "the CP0 waypoint counts as reached at the start");
+            // D-81: the first stretch's climbing gear comes before the first waypoint
+            bool onFirstGear = false;
+            foreach (var g in _gc.Level.Gear)
+                if (g.Section == 1 && Vector3.Distance(target.Value, g.transform.position + Vector3.up) < 0.1f) onFirstGear = true;
+            Assert.IsTrue(onFirstGear, "arrow points at a piece of gear from the first stretch");
+            foreach (var g in _gc.Level.Gear) g.SetCollected(true, false);   // with the gear found, the arrow follows the route
+            yield return null;
+            target = _gc.Level.GuideTarget();
             Assert.Less(Vector3.Distance(target.Value, wp1.transform.position), 1f, "arrow follows the route, not a straight line through the cliffs");
             Assert.IsTrue(_gc.Hud.GuideVisible, "waypoint marker visible on the HUD");
             // near the end of the route the arrow switches to the objective itself
@@ -563,10 +575,12 @@ namespace WildSummit.Tests.PlayMode
             Assert.IsTrue(_gc.CoachOpen, "cards open on the first play");
             Assert.AreEqual(0f, Time.timeScale, "game frozen while reading");
             Assert.IsTrue(_root.Input.Suspended);
-            Assert.AreEqual(4, _gc.Coach.Count);
+            Assert.AreEqual(5, _gc.Coach.Count, "walk, look, jump, gear, arrows");
             Assert.IsTrue(_gc.Coach.RingVisible, "card 1 highlights the move stick");
             var hud = _gc.Hud;
             for (int i = 0; i < 3; i++) _gc.Coach.Next();
+            Assert.IsFalse(_gc.Coach.RingVisible, "the gear card has no control to highlight");
+            _gc.Coach.Next();
             Assert.IsFalse(_gc.Coach.RingVisible, "the arrows card has no control to highlight");
             _gc.Coach.Next();
             Assert.IsFalse(_gc.CoachOpen, "closed after the last card");
@@ -610,6 +624,178 @@ namespace WildSummit.Tests.PlayMode
             yield return StartLevel("WS005");
             Assert.IsFalse(_gc.Level.StartArrowsAllowed, "WS005 stays 'find your own way'");
             Assert.AreEqual(40f, _gc.Level.StuckSeconds);
+        }
+
+        /// <summary>
+        /// Regression (owner's phone, 2026-12-01, KI-031): after the WS003 waterfall swept Rowan away, the setback card showed under the
+        /// 85 % fade layer, which also caught every tap, so no button worked and the game looked frozen. The card must be on top, bright,
+        /// fully inside its panel (with the optional revive button) and take real taps; Android Back retries.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator FailCard_TakesRealTaps_NotBlockedByFade_AllButtonsInsideCard()
+        {
+            yield return StartLevel("WS003");
+            Time.timeScale = 1f;
+            _gc.Level.Fail("fail.surge");
+            float end = Time.realtimeSinceStartup + 3f;
+            while (Time.realtimeSinceStartup < end && (!_gc.Overlays.FailOpen || _gc.Overlays.FadeAlpha > 0.01f)) yield return null;
+            Assert.IsTrue(_gc.Overlays.FailOpen, "setback card shown");
+            Assert.Less(_gc.Overlays.FadeAlpha, 0.02f, "the fade layer is cleared once the card is up");
+            _gc.Overlays.SetReviveAvailable(true);                         // worst case: three buttons
+            yield return null;
+            var root = _gc.Overlays.Canvas.transform.Find("Fail/Card");
+            Assert.IsNotNull(root, "Fail/Card");
+            var card = (RectTransform)root;
+            var cc = new Vector3[4]; card.GetWorldCorners(cc);
+            foreach (var name in new[] { "Retry", "Revive", "Quit" })
+            {
+                var b = (RectTransform)root.Find("Col/" + name);
+                Assert.IsNotNull(b, name);
+                var bc = new Vector3[4]; b.GetWorldCorners(bc);
+                Assert.GreaterOrEqual(bc[0].y, cc[0].y - 1f, name + " stays inside the card (bottom)");
+                Assert.LessOrEqual(bc[1].y, cc[1].y + 1f, name + " stays inside the card (top)");
+                var ped = new PointerEventData(EventSystem.current) { position = RectTransformUtility.WorldToScreenPoint(null, b.TransformPoint(b.rect.center)) };
+                var hits = new System.Collections.Generic.List<RaycastResult>();
+                EventSystem.current.RaycastAll(ped, hits);
+                Assert.IsNotEmpty(hits, name + ": the tap hits something");
+                Assert.IsTrue(hits[0].gameObject.transform.IsChildOf(b), $"{name}: a tap reaches the button (top hit was '{hits[0].gameObject.name}')");
+            }
+            // a real tap on Retry gets the player going again
+            var retry = (RectTransform)root.Find("Col/Retry");
+            var tap = new PointerEventData(EventSystem.current) { position = RectTransformUtility.WorldToScreenPoint(null, retry.TransformPoint(retry.rect.center)) };
+            var top = new System.Collections.Generic.List<RaycastResult>(); EventSystem.current.RaycastAll(tap, top);
+            ExecuteEvents.ExecuteHierarchy(top[0].gameObject, tap, ExecuteEvents.pointerClickHandler);
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.IsFalse(_gc.Level.Failed, "retried from the checkpoint");
+            Assert.IsFalse(_gc.Overlays.FailOpen);
+            Assert.IsFalse(_root.Input.Suspended, "controls work again");
+            // Android Back on the card also retries
+            _gc.Level.Fail("fail.surge");
+            end = Time.realtimeSinceStartup + 3f;
+            while (Time.realtimeSinceStartup < end && !_gc.Overlays.FailOpen) yield return null;
+            _gc.Overlays.OnFailRetry?.Invoke();   // the Back key path calls the same action (GameplayController.Update)
+            yield return null;
+            Assert.IsFalse(_gc.Level.Failed);
+        }
+
+        /// <summary>
+        /// Regression (owner's phone, 2026-12-01, KI-032): dropping off the WS004 start shelf into the small ground pocket below left the
+        /// player boxed in by 2-9 m walls. The pocket now has a 1.4 m step: from it the next ledge is a short mantle and the route goes on.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator WS004_PocketBelowShelf_IsNoLongerATrap_ClimbOutToTheRoute()
+        {
+            yield return StartLevel("WS004");
+            Time.timeScale = 1f;
+            Motor.Teleport(new Vector3(-3f, 1.45f, 5.5f), 0f);   // inside the former pocket
+            for (int i = 0; i < 6; i++) yield return new WaitForFixedUpdate();
+            Assert.GreaterOrEqual(Motor.transform.position.y, 1.3f, "standing on the new step, not on the 0 m pocket floor");
+            // a child just runs at the ledge and taps Jump: 0.6 m up onto ledge_3 (top 2.0)
+            yield return MoveTo(-3f, 1.4f, 7.3f, timeout: 6f);
+            yield return JumpTo(new Vector3(-3f, 2.0f, 9.2f));
+            Assert.GreaterOrEqual(Motor.transform.position.y, 1.95f, "jumped out of the pocket");
+            // grabbing the ledge works too
+            Motor.Teleport(new Vector3(-3f, 1.45f, 7.2f), 0f);
+            for (int i = 0; i < 6; i++) yield return new WaitForFixedUpdate();
+            yield return Mantle(new Vector3(-3f, 2.2f, 8.05f), 1.95f);
+            yield return MoveTo(-3f, 2.0f, 11.0f, timeout: 6f);
+            yield return MoveTo(-3f, 0.8f, 13.6f, timeout: 8f);          // down to ledge_4 = the route (wp_01)
+            Assert.Less(Vector3.Distance(Motor.transform.position, new Vector3(-3f, 0.8f, 13.6f)), 1.2f, "back on the route");
+        }
+
+        /// <summary>KI-032 safety net: a long time without progress toward the goal offers "go back to the last checkpoint flag?".</summary>
+        [UnityTest]
+        public IEnumerator Stuck_ForAWhile_OffersCheckpoint_YesTakesYouBack()
+        {
+            WildSummit.Game.LevelRuntime.StuckPromptOverride = 3f;
+            try
+            {
+                yield return StartLevel("WS004");
+                Time.timeScale = 1f;
+                Motor.Teleport(new Vector3(-3f, 1.45f, 5.5f), 0f);
+                float end = Time.realtimeSinceStartup + 12f;
+                while (Time.realtimeSinceStartup < end && !_gc.Level.StuckPromptOpen) yield return null;
+                Assert.IsTrue(_gc.Level.StuckPromptOpen, "the stuck card appears");
+                Assert.IsTrue(_gc.Overlays.ConfirmOpen);
+                var yes = _gc.Overlays.Canvas.transform.Find("Confirm/Card/Col/Row/Yes")?.GetComponent<UnityEngine.UI.Button>();
+                Assert.IsNotNull(yes, "Yes button");
+                yes.onClick.Invoke();
+                yield return new WaitForSecondsRealtime(0.6f);
+                Assert.IsFalse(_gc.Level.StuckPromptOpen);
+                var cp0 = _gc.Level.Checkpoints["CP0"].transform.position;
+                Assert.Less(Vector3.Distance(Motor.transform.position, cp0), 3f, "back at the checkpoint flag");
+                // "No" keeps exploring and closes the card
+                Motor.Teleport(new Vector3(-3f, 1.45f, 5.5f), 0f);
+                end = Time.realtimeSinceStartup + 12f;
+                while (Time.realtimeSinceStartup < end && !_gc.Level.StuckPromptOpen) yield return null;
+                Assert.IsTrue(_gc.Level.StuckPromptOpen);
+                _gc.Overlays.Canvas.transform.Find("Confirm/Card/Col/Row/No").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                for (int i = 0; i < 3; i++) yield return null;
+                Assert.IsFalse(_gc.Level.StuckPromptOpen, "No closes it");
+            }
+            finally { WildSummit.Game.LevelRuntime.StuckPromptOverride = 100000f; }
+        }
+
+        /// <summary>D-81: the WS001 exit stays shut until all 10 pieces are found; the guide points at the missing one; checkpoints keep them.</summary>
+        [UnityTest]
+        public IEnumerator WS001_ExitLockedUntilAllTenGear_GuideFindsTheMissingPiece()
+        {
+            WildSummit.Game.LevelRuntime.RequireGear = true;   // D-81: every piece of gear required
+            yield return StartLevel("WS001");
+            Time.timeScale = 1f;
+            var gear = _gc.Level.Gear;
+            Assert.AreEqual(10, gear.Count);
+            // receiver first (the original objective)
+            Motor.Teleport(new Vector3(6f, 12.2f, 80.0f), 180f);
+            for (int i = 0; i < 4; i++) yield return new WaitForFixedUpdate();
+            yield return Interact(new Vector3(6f, 13.26f, 78.8f));
+            Assert.IsTrue(_gc.Level.Objectives.AllComplete);
+            // collect 9 of 10 by visiting them
+            for (int i = 0; i < gear.Count - 1; i++)
+            {
+                Motor.Teleport(gear[i].transform.position + Vector3.up * 0.05f, 0f);
+                for (int f = 0; f < 3; f++) yield return null;
+            }
+            Assert.AreEqual(9, _gc.Level.GearCollected);
+            var missing = gear[gear.Count - 1];
+            var target = _gc.Level.GuideTarget();
+            Assert.IsTrue(target.HasValue);
+            Assert.Less(Vector3.Distance(target.Value, missing.transform.position), 1.5f, "the guide points at the last missing piece");
+            // the exit refuses
+            Motor.Teleport(new Vector3(12f, 12.2f, 92f), 0f);
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsFalse(_gc.Level.Finished, "exit locked with a piece missing");
+            // collect the last one, then the exit opens
+            Motor.Teleport(missing.transform.position + Vector3.up * 0.05f, 0f);
+            for (int f = 0; f < 3; f++) yield return null;
+            Assert.AreEqual(10, _gc.Level.GearCollected);
+            Motor.Teleport(new Vector3(12f, 12.2f, 88f), 0f);
+            for (int f = 0; f < 4; f++) yield return new WaitForFixedUpdate();
+            yield return MoveTo(12f, 12.2f, 92f);
+            yield return WaitFinished();
+        }
+
+        /// <summary>D-81: gear collected before a checkpoint stays collected after a retry; gear after it comes back.</summary>
+        [UnityTest]
+        public IEnumerator WS001_Gear_RestoresFromCheckpoint()
+        {
+            WildSummit.Game.LevelRuntime.RequireGear = true;   // D-81: every piece of gear required
+            yield return StartLevel("WS001");
+            Time.timeScale = 1f;
+            var gear = _gc.Level.Gear;
+            Motor.Teleport(gear[0].transform.position + Vector3.up * 0.05f, 0f);   // rope (before CP1)
+            for (int f = 0; f < 3; f++) yield return null;
+            Motor.Teleport(new Vector3(-24f, 0.9f, 68f), 0f);                        // CP1
+            for (int f = 0; f < 6; f++) yield return new WaitForFixedUpdate();
+            Assert.AreEqual("CP1", _gc.Level.LastSnapshot.checkpointId);
+            Motor.Teleport(gear[7].transform.position + Vector3.up * 0.05f, 0f);   // harness (after CP1)
+            for (int f = 0; f < 3; f++) yield return null;
+            Assert.AreEqual(2, _gc.Level.GearCollected);
+            _gc.Level.RetryFromCheckpoint(false);
+            yield return new WaitForSeconds(0.5f);
+            Assert.IsTrue(gear[0].Collected, "rope (saved at CP1) stays collected");
+            Assert.IsFalse(gear[7].Collected, "harness (after CP1) is back to find again");
+            Assert.IsTrue(gear[7].gameObject.activeSelf);
         }
 
         private IEnumerator WaitForLevel(string id)
@@ -794,15 +980,24 @@ namespace WildSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator WS001_WreckedShore_CompletesFromCP0_WithToken()
         {
+            WildSummit.Game.LevelRuntime.RequireGear = true;   // D-81: every piece of gear required
             yield return StartLevel("WS001");
             Assert.IsFalse(Motor.Vitals.DamageEnabled, "WS001 is a safe level (no damage)");
+            Assert.AreEqual(10, _gc.Level.GearTotal, "10 pieces of climbing gear (D-81)");
 
-            // 1-3: wrecked camp, crew note (optional token), supplies
+            // 0: climbing gear behind the start (rope by the boat)
+            yield return MoveTo(2.5f, 0f, -2.6f);
+            Assert.AreEqual(1, _gc.Level.GearCollected, "rope collected by walking into it");
+
+            // 1-3: wrecked camp, crew note (optional token), helmet by the tent, supplies
             yield return MoveTo(-6f, 0f, -1.7f);
             yield return Interact(new Vector3(-6f, 0.85f, -3f));
             Assert.IsTrue(_gc.Overlays.NoteOpen, "crew note opened");
             _gc.Overlays.CloseNote();
             Assert.IsTrue(_gc.Level.TokenFound, "crew note awards the optional token");
+            yield return MoveTo(-6.4f, 0f, 3.0f);
+            yield return MoveTo(-6.4f, 0f, 5.6f);
+            Assert.AreEqual(2, _gc.Level.GearCollected, "helmet by the tent");
             yield return MoveTo(2.5f, 0f, 12.2f);
             yield return Interact(new Vector3(2.5f, 0.25f, 13f));
             yield return MoveTo(-2.5f, 0f, 14.2f);
@@ -834,6 +1029,7 @@ namespace WildSummit.Tests.PlayMode
             yield return Interact(new Vector3(6f, 13.26f, 78.8f));
             Assert.IsTrue(_gc.Level.Inventory.HasTool(Ids.Tools.Receiver), "receiver recovered");
             Assert.IsTrue(_gc.Level.Objectives.AllComplete);
+            Assert.AreEqual(10, _gc.Level.GearCollected, "every piece of gear lies on the route (or a short detour)");
             yield return MoveTo(12f, 12.2f, 84.2f);
             Assert.AreEqual("CP2", _gc.Level.LastSnapshot.checkpointId);
             yield return MoveTo(12f, 12.2f, 92f);
@@ -911,6 +1107,7 @@ namespace WildSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator WS002_FernTrail_FollowsFiveMarkers_SafeRoutes_Completes()
         {
+            WildSummit.Game.LevelRuntime.RequireGear = true;   // D-81: every piece of gear required
             yield return StartLevel("WS002");
             Assert.IsTrue(Motor.Vitals.EnergyEnabled, "energy on from L2 (D-05)");
             Assert.IsTrue(_gc.Level.MarkerBeamVisible(1) && !_gc.Level.MarkerBeamVisible(2), "only the current marker shows its beam");
@@ -993,6 +1190,7 @@ namespace WildSummit.Tests.PlayMode
             Assert.AreEqual("CP2", _gc.Level.LastSnapshot.checkpointId);
             yield return MoveTo(-19f, 9.5f, 143.4f);
             yield return WaitFinished();
+            Assert.AreEqual(10, _gc.Level.GearCollected, "all 10 pieces of gear collected on the route (D-81)");
             Assert.IsFalse(_gc.Level.TokenFound, "survey tag deliberately skipped");
             Assert.IsTrue(_root.Progression.IsUnlocked("WS003"));
         }
@@ -1058,6 +1256,7 @@ namespace WildSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator WS003_MossSteps_DryRouteToken_SteppedLine_Completes()
         {
+            WildSummit.Game.LevelRuntime.RequireGear = true;   // D-81: every piece of gear required
             yield return StartLevel("WS003");
             yield return WS003_ToCP1();
             yield return MoveTo(0f, 3f, 30.3f);
@@ -1092,6 +1291,7 @@ namespace WildSummit.Tests.PlayMode
             Assert.AreEqual("CP2", _gc.Level.LastSnapshot.checkpointId);
             yield return MoveTo(0f, 25.2f, 146.6f);
             yield return WaitFinished();
+            Assert.AreEqual(10, _gc.Level.GearCollected, "all 10 pieces of gear collected on the route (D-81)");
             Assert.IsTrue(_root.Progression.HasToken("WS003.OPT"));
         }
 
@@ -1146,6 +1346,7 @@ namespace WildSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator WS005_BrokenCrossing_AnchorClimbPlanksWreck_Completes()
         {
+            WildSummit.Game.LevelRuntime.RequireGear = true;   // D-81: every piece of gear required
             yield return StartLevel("WS005");
             EnsureRunning();
             Assert.IsNull(_gc.Level.Route, "no route guide line (D-65)");
@@ -1153,6 +1354,7 @@ namespace WildSummit.Tests.PlayMode
             yield return WS005_ToCP1();
             yield return WS005_Bridge(wreck: true);
             yield return WaitFinished();
+            Assert.AreEqual(10, _gc.Level.GearCollected, "all 10 pieces of gear collected on the route (D-81)");
             Assert.AreEqual(3, _gc.Level.LastStars.Count, "clean run with the wreck = 3 stars");
         }
 
@@ -1401,6 +1603,7 @@ namespace WildSummit.Tests.PlayMode
         [UnityTest]
         public IEnumerator WS004_RiverBend_RockfallInCover_StonesAndCrate_Completes()
         {
+            WildSummit.Game.LevelRuntime.RequireGear = true;   // D-81: every piece of gear required
             yield return StartLevel("WS004");
             EnsureRunning();
             Assert.IsNull(_gc.Level.Route, "no route guide line from Level 4 on (D-65)");
@@ -1409,6 +1612,7 @@ namespace WildSummit.Tests.PlayMode
             yield return WS004_DescentAndRockfall();
             yield return WS004_Stones(crate: true);
             yield return WaitFinished();
+            Assert.AreEqual(10, _gc.Level.GearCollected, "all 10 pieces of gear collected on the route (D-81)");
             Assert.AreEqual(100f, Motor.Vitals.Health, 0.01f, "a careful run takes no damage");
         }
 

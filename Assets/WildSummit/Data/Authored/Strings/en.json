@@ -987,6 +987,94 @@
     {
       "key": "coach.planks.body",
       "value": "Cracked planks fall soon after you step on them. Keep going and jump to the next one!"
+    },
+    {
+      "key": "ui.stuck.ask",
+      "value": "Stuck? Go back to the last checkpoint flag?"
+    },
+    {
+      "key": "gear.rope",
+      "value": "Rope"
+    },
+    {
+      "key": "gear.helmet",
+      "value": "Helmet"
+    },
+    {
+      "key": "gear.gloves",
+      "value": "Gloves"
+    },
+    {
+      "key": "gear.carabiner",
+      "value": "Carabiner"
+    },
+    {
+      "key": "gear.chalkbag",
+      "value": "Chalk bag"
+    },
+    {
+      "key": "gear.boots",
+      "value": "Boots"
+    },
+    {
+      "key": "gear.crampons",
+      "value": "Crampons"
+    },
+    {
+      "key": "gear.harness",
+      "value": "Harness"
+    },
+    {
+      "key": "gear.anchor",
+      "value": "Anchor bolt"
+    },
+    {
+      "key": "gear.iceaxe",
+      "value": "Ice axe"
+    },
+    {
+      "key": "hud.gear_count",
+      "value": "Gear {0}/{1}"
+    },
+    {
+      "key": "hud.find_gear",
+      "value": "Find the rest of your gear"
+    },
+    {
+      "key": "toast.gear_got",
+      "value": "{0}!  {1}/{2}"
+    },
+    {
+      "key": "toast.gear_all",
+      "value": "All 10 pieces of gear! Now head for the goal."
+    },
+    {
+      "key": "prompt.gear_missing",
+      "value": "Find {0} more pieces of gear first!"
+    },
+    {
+      "key": "prompt.gear_missing_one",
+      "value": "Find 1 more piece of gear first!"
+    },
+    {
+      "key": "ui.results.gear",
+      "value": "All {0} pieces of climbing gear collected!"
+    },
+    {
+      "key": "coach.gear.title",
+      "value": "Find your gear"
+    },
+    {
+      "key": "coach.gear.body",
+      "value": "Your climbing gear is scattered around the beach. Walk into each glowing picture to collect all 10!"
+    },
+    {
+      "key": "coach.gear2.title",
+      "value": "Find your gear"
+    },
+    {
+      "key": "coach.gear2.body",
+      "value": "The wind scattered your climbing gear again! Collect all 10 pieces to open the way on."
     }
   ]
 }

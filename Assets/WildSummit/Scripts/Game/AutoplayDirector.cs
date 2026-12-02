@@ -73,11 +73,13 @@ namespace WildSummit.Game
             _root.Settings.ratePromptShown = true;   // keep the one-time rating ask out of robot runs and showcase shots
             LevelCoach.Enabled = s_mode == "guide";              // the cards pause the game: only the guide preview shows them
             LevelRuntime.ArrowsEnabled = s_mode != "stats";      // render counters measure the level itself
+            LevelRuntime.StuckPromptOverride = 100000f;          // robots wait out hazards: no "stuck?" card
             yield return new WaitForSecondsRealtime(1f);
             if (s_mode == "traps") { yield return TrapDemo(); yield break; }
             if (s_mode == "ads") { yield return AdsSmoke(); yield break; }
             if (s_mode == "stats") { yield return RenderStats(); yield break; }
             if (s_mode == "guide") { yield return GuidePreview(); yield break; }
+            if (s_mode == "failcard") { yield return FailCardCheck(); yield break; }
             Debug.Log($"{Tag} main menu reached after {Time.realtimeSinceStartup - t0:0.0}s; starting New Expedition");
             _root.NewExpedition();
 
@@ -124,9 +126,13 @@ namespace WildSummit.Game
         private IEnumerable<IEnumerator> RouteWS001()
         {
             // WS001 v2 (D-59): camp, note, supplies, crouch, jumps, CP1, mantle, wall, traverse, rest, summit, receiver
+            // + D-81 climbing gear: rope behind the start and helmet by the tent are short detours; the rest lie on the route
+            yield return MoveTo(2.5f, 0f, -2.6f);
             yield return MoveTo(-6f, 0f, -1.7f);
             yield return Interact(new Vector3(-6f, 0.85f, -3f));
             yield return Do(() => _gc.Overlays.CloseNote());
+            yield return MoveTo(-6.4f, 0f, 3.0f);
+            yield return MoveTo(-6.4f, 0f, 5.6f);
             yield return MoveTo(2.5f, 0f, 12.2f);
             yield return Interact(new Vector3(2.5f, 0.25f, 13f));
             yield return MoveTo(-2.5f, 0f, 14.2f);
@@ -297,6 +303,24 @@ namespace WildSummit.Game
                 yield return new WaitForSecondsRealtime(1f);
             }
             Debug.Log($"{Tag} RESULT PASS (guide)");
+        }
+
+        // ------------------------------------------------------------------ setback card with real taps: adb ... --es ws_autoplay failcard (KI-031)
+        /// <summary>WS003 waterfall setback, then waits for a REAL tap (adb input tap) on Retry to bring the level back.</summary>
+        private IEnumerator FailCardCheck()
+        {
+            yield return DemoLoad("WS003");
+            if (_failed) yield break;
+            _gc.Level.Fail("fail.surge");
+            float t0 = Time.realtimeSinceStartup;
+            while (!_gc.Overlays.FailOpen && Time.realtimeSinceStartup - t0 < 5f) yield return null;
+            yield return new WaitForSecondsRealtime(0.6f);
+            Debug.Log($"{Tag} FAILCARD shown fade={_gc.Overlays.FadeAlpha:0.00} revive={_gc.Overlays.ReviveVisible}");
+            t0 = Time.realtimeSinceStartup;
+            while (_gc.Level.Failed && Time.realtimeSinceStartup - t0 < 60f) yield return null;
+            if (_gc.Level.Failed) { Fail("setback card did not respond to taps"); yield break; }
+            Debug.Log($"{Tag} FAILCARD retried by tap; input suspended={_root.Input.Suspended}");
+            Debug.Log($"{Tag} RESULT PASS (failcard)");
         }
 
         // ------------------------------------------------------------------ render stats: adb ... --es ws_autoplay stats (D-75)

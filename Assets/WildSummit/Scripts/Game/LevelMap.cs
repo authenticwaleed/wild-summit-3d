@@ -14,9 +14,11 @@ namespace WildSummit.Game
         {
             area = PlayArea(scene);
             half = Mathf.Max(area.extents.x, area.extents.z) + 4f;
-            var rt = new RenderTexture(pixels, pixels, 24, RenderTextureFormat.ARGB32) { name = "LevelMap", antiAliasing = 2 };
+            // single-sample like the mobile pipeline (MSAA off): a 2x target made URP log attachment/render-pass errors on Android
+            var rt = new RenderTexture(pixels, pixels, 24, RenderTextureFormat.ARGB32) { name = "LevelMap", antiAliasing = 1 };
             var go = new GameObject("__MapCamera");
             var cam = go.AddComponent<Camera>();
+            cam.allowMSAA = false;
             cam.orthographic = true;
             cam.orthographicSize = half;
             cam.aspect = 1f;

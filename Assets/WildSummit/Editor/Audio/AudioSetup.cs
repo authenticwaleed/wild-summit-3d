@@ -15,6 +15,8 @@ namespace WildSummit.EditorTools.Audio
     public static class AudioSetup
     {
         public const string Folder = "Assets/WildSummit/Audio/Generated";
+        /// <summary>Owner-supplied recordings (D-78): walking steps cut from the owner's Mixkit footsteps file.</summary>
+        public const string ImportedFolder = "Assets/WildSummit/Audio/Imported";
         public const string SetPath = "Assets/WildSummit/Data/AudioSet.asset";
 
         [MenuItem("Wild Summit/Audio/Build Audio Set")]
@@ -26,7 +28,9 @@ namespace WildSummit.EditorTools.Audio
         {
             if (!Directory.Exists(Folder)) return "[WS-AUDIO] missing " + Folder + " (run tools/audio/synth_audio.py)";
             int configured = 0;
-            foreach (var path in Directory.GetFiles(Folder, "*.wav").Select(p => p.Replace('\\', '/')))
+            var files = Directory.GetFiles(Folder, "*.wav").AsEnumerable();
+            if (Directory.Exists(ImportedFolder)) files = files.Concat(Directory.GetFiles(ImportedFolder, "*.wav"));
+            foreach (var path in files.Select(p => p.Replace('\\', '/')))
             {
                 var ai = (AudioImporter)AssetImporter.GetAtPath(path);
                 if (ai == null) continue;
@@ -55,9 +59,15 @@ namespace WildSummit.EditorTools.Audio
             if (set == null) { set = ScriptableObject.CreateInstance<AudioSet>(); AssetDatabase.CreateAsset(set, SetPath); }
             AudioClip C(string n) => AssetDatabase.LoadAssetAtPath<AudioClip>($"{Folder}/{n}.wav");
             AudioClip[] Many(string prefix) => Enumerable.Range(1, 8).Select(i => C(prefix + i)).Where(c => c != null).ToArray();
+            AudioClip[] Imported(string prefix) => Enumerable.Range(1, 16).Select(i => AssetDatabase.LoadAssetAtPath<AudioClip>($"{ImportedFolder}/{prefix}{i}.wav")).Where(c => c != null).ToArray();
             set.music = C("music_island_theme"); set.ambientOcean = C("amb_ocean"); set.ambientJungle = C("amb_jungle");
             set.jump = C("sfx_jump"); set.land = C("sfx_land");
-            set.grab = Many("sfx_grab_"); set.stepSand = Many("sfx_step_sand_"); set.stepGrass = Many("sfx_step_grass_"); set.stepRock = Many("sfx_step_rock_"); set.stepWood = Many("sfx_step_wood_");
+            set.grab = Many("sfx_grab_"); set.stepWood = Many("sfx_step_wood_");
+            // owner's walking sound (D-78) on all normal ground; the synthesised surface sets stay as the fallback
+            var walk = Imported("sfx_step_walk_");
+            set.stepSand = walk.Length > 0 ? walk : Many("sfx_step_sand_");
+            set.stepGrass = walk.Length > 0 ? walk : Many("sfx_step_grass_");
+            set.stepRock = walk.Length > 0 ? walk : Many("sfx_step_rock_");
             set.pickup = C("sfx_pickup"); set.checkpoint = C("sfx_checkpoint"); set.complete = C("sfx_complete"); set.uiClick = C("sfx_ui_click");
             set.trapCreak = C("sfx_trap_creak"); set.trapRumble = C("sfx_trap_rumble"); set.trapRockfall = C("sfx_trap_rockfall");
             set.stars = new[] { C("sfx_star_1"), C("sfx_star_2"), C("sfx_star_3") };
